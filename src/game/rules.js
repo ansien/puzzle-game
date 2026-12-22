@@ -1,9 +1,16 @@
 import { names } from './collectibles.js'
 import { catalog, roomsPerChapter } from './catalog.js'
-import { height, fitToArea, furnish, placeDisplayItem } from './placement.js'
+import { settlePiles, height, fitToArea, furnish, placeDisplayItem } from './placement.js'
 import { buildPiles, difficulty, uncover } from './piles.js'
 const edition = 9
 function createRun(level, random = Math.random) {
+  for (let trial = 0; trial < 20; trial++) {
+    const run = candidateRun(level, random, trial)
+    if (run) return run
+  }
+  throw Error('No stable opening for ' + catalog[level - 1].title)
+}
+function candidateRun(level, random, trial) {
   const room = level - 1,
     chapter = Math.floor(room / roomsPerChapter),
     spec = catalog[room]
@@ -15,6 +22,9 @@ function createRun(level, random = Math.random) {
     return a
   }
   const order = spec.items.slice(0, 2).concat(shuffle(spec.items.slice(2)))
+  // A spherical opening item can roll away on every attempt. Try flatter
+  // goals in that room if the first drops didn't leave a playable deal.
+  if (trial >= 2) order.sort((a, b) => height({ k: a, v: 0 }) - height({ k: b, v: 0 }))
   // Choose low-profile covers first. A book can support a camera,
   // while a camera balanced on a balloon would roll off.
   const sorted = order.slice(2).sort((a, b) => height({ k: a, v: 0 }) - height({ k: b, v: 0 }))
@@ -44,8 +54,9 @@ function createRun(level, random = Math.random) {
     counts: Array(names.length).fill(0),
     time: 0,
   }
-  buildPiles(run, order, shuffle, random)
-  if (!solve(run, peak) || solve(run, peak - 1)) throw Error('Invalid tray pressure in ' + spec.title)
+  buildPiles(run, order, shuffle, random, trial > 0)
+  if (!settlePiles(pieces, random)) return
+  if (!solve(run, peak) || solve(run, peak - 1)) return
   return run
 }
 function deal(level, random = Math.random, area) {

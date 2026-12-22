@@ -46,11 +46,11 @@ Use Node.js 24 and run `npm ci` in this directory. The checked-in files in `publ
 ### Where to make changes
 
 - `src/main.js` starts the game and registers the service worker. `src/app.js` connects the active run, undo history, timer and UI commands.
-- `src/game/catalog.js` lists the rooms in level order. Append rooms to preserve saved level numbers. Each line contains a title, scene settings and inventory separated by pipes. The first two items become the opening goals. Add chapter labels as needed.
+- `src/game/catalog.js` lists the rooms in level order. Append rooms to preserve saved level numbers. Each line contains a title, scene settings and inventory separated by pipes. The first two items are the preferred opening goals. A deal that repeatedly tumbles apart can use flatter items from the same inventory instead. Add chapter labels as needed.
 - `src/game/collectibles.js` defines persistent numeric item IDs by array position. Append new names, add their meshes in `src/render/models.js` and review their size and handling in `src/game/placement.js`.
 - `src/game/piles.js` builds the cover relationships and sets tray pressure. `src/game/placement.js` places each pile as a group and preserves its geometry on resize.
 - `src/game/rules.js` owns deals, moves, hints, scoring and board migrations. The solver tries the prerequisites of each active goal and verifies the minimum peak tray use without Move Aside. `src/game/progress.js` validates saved runs and undo entries. Keep the existing storage key when migrating saves.
-- `src/game/physics.js` uses Cannon-es to drop and settle each pile independently at 90 simulation steps per second. It fits contact heights to the mesh surfaces and retries unstable piles with constrained lateral movement. Saves retain settled poses. Both renderers play the same trajectories unless reduced motion is enabled.
+- `src/game/physics.js` uses Cannon-es to drop and settle each pile independently at 90 simulation steps per second. Objects can roll, slide and tip. After each drop, the game samples the visible mesh surfaces for contact and checks tray pressure against the resulting covers. It retries an opening that loses its intended puzzle when items fall off. Saves retain settled poses. Both renderers play the same trajectories unless reduced motion is enabled.
 - `src/render/` contains the camera, mesh primitives, furnishings, WebGL renderer, software fallback and preview renderer. The tests and gallery import these same modules.
 - `src/ui/` owns board layout, gestures, touch assistance, HUD, dialogs, installation and audio. Resolve media through `asset()` so standalone and hosted builds work alike.
 

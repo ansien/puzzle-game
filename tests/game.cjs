@@ -103,6 +103,7 @@ for (const name of names) {
   }
   assert(Math.abs(bottom) < 0.00001, name)
 }
+let tipped = 0
 const ctx = {
   createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
   putImageData() {},
@@ -119,10 +120,12 @@ for (const spec of catalog) {
   const camera = roomCamera(spec.index, ...views[0])
   const run = deal(spec.index + 1, random, camera.area)
   const { pieces } = run
+  tipped += pieces.filter((p) => p.rotation && Math.hypot(p.rotation[0], p.rotation[1]) > 0.55).length
   const top = pieces.find((p) => p.layer && p.cover == null)
   const fall = takeFall(top)
   assert(fall.length > 3)
-  assert(fall[0].position.z > top.position.z)
+  // Rotating a tall body can raise its model origin as its center drops.
+  assert(fall.some((f) => Math.abs(f.position.z - top.position.z) > 0.1))
   assert(Math.abs(fall.at(-1).position.z - top.position.z) < 1e-6)
   assert.equal(takeFall(top), undefined)
   release(top, contactRadius(top), 45)
@@ -193,6 +196,7 @@ for (const spec of catalog) {
     assert(!view.ids.includes(first + 1))
   }
 }
+assert(tipped > 120, 'Unstable items must be free to tumble onto their sides')
 assert.deepEqual([300, 301, 420, 421].map(rating), [3, 2, 2, 1])
 const runsPerRoom = 20
 for (let level = 1; level <= levels; level++) {
@@ -266,16 +270,17 @@ for (let level = 1; level <= levels; level++) {
         for (const q of lower) {
           assert.equal(q.pile, p.pile)
           assert.equal(q.position.support, support)
-          assert(q.position.z < z, spec.title + ' ' + names[q.k] + ' supports ' + names[p.k])
+          assert(z > (boxes.find((b) => b.id === support)?.z ?? 0), spec.title + ' lifted support')
         }
       }
       const r = contactRadius(p),
         shape = footprint(p)
       assert(fitsSupport(boxes, p.position, r))
       for (const q of placed) {
-        if (q.z === z) assert(separate(shape, q.shape, u - q.u, v - q.v), spec.title)
+        if (q.z === z && (p.pile == null || p.pile !== q.pile))
+          assert(separate(shape, q.shape, u - q.u, v - q.v), spec.title)
       }
-      placed.push({ u, v, z, shape })
+      placed.push({ u, v, z, shape, pile: p.pile })
       {
         const [x, y, side] = piecePose(spec, p)
         const px = (x - cam.left) * cam.scale,

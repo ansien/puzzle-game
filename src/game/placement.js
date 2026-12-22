@@ -155,7 +155,17 @@ function piecePose(spec, p) {
   const { u, v, z } = p.position
   const [x, y] = projectPoint(u, v, z)
   const r = contactRadius(p)
-  return [x, y - (p.side ? 0.4 : Math.max(0.22, height(p) * 0.45)) * r, 3 * r]
+  return [
+    x,
+    y -
+      (p.span != null
+        ? Math.max(0.18, p.span * 0.47)
+        : p.side
+          ? 0.4
+          : Math.max(0.22, height(p) * 0.45)) *
+        r,
+    3 * r,
+  ]
 }
 function contactRadius(p) {
   const name = names[p.k]
@@ -163,13 +173,13 @@ function contactRadius(p) {
 }
 // Use a real piece for the cabinet display so picking, dragging and Undo all
 // work normally. Move it toward the front to clear the goal cards above it.
-function placeDisplayItem(spec, pieces, id) {
+function placeDisplayItem(spec, pieces, id, first = spec.items[0]) {
   const cabinet = roomGeometry(spec).find((b) => b.id === 'hero' && b.kind === 'cabinet')
   if (!cabinet) return
   const p =
     id == null
-      ? (pieces.find((p) => p.pile == null && p.k === spec.items[0] && p.v === spec.index % 8) ??
-        pieces.find((p) => p.pile == null && p.k === spec.items[0]))
+      ? (pieces.find((p) => p.pile == null && p.k === first && p.v === spec.index % 8) ??
+        pieces.find((p) => p.pile == null && p.k === first))
       : pieces.find((p) => p.id === id)
   if (!p) return
   const { u, v, z, kind } = cabinet
@@ -274,7 +284,7 @@ function dropTargets(spec, pieces, p, area = defaultArea) {
 function fitToArea(spec, run, area = defaultArea, random = Math.random) {
   const previous = run.area ?? defaultArea
   if (!run.pieces[0]?.position) {
-    furnish(spec, run.pieces, random, area)
+    furnish(spec, run.pieces, random, area, false, run.goals[0])
   } else if (previous.width !== area.width || previous.height !== area.height) {
     for (const p of run.pieces) {
       p.anchor ??= { position: p.position, size: p.size, area: previous }
@@ -299,12 +309,14 @@ export function height(p) {
 }
 function arrange(group, random) {
   const fork = group[1]?.layer === 0
+  const required = group.some((p) => p.required)
   let rise = 0,
     forward = 0
   const sign = random() < 0.5 ? 1 : -1
   for (const [i, p] of group.entries()) {
     if (
-      (p.cover != null &&
+      (required &&
+        p.cover != null &&
         (height(p) > 1.1 || names[p.k] === 'Glasses') &&
         !roundItems.has(names[p.k])) ||
       height(p) > 3.4
@@ -321,15 +333,31 @@ function arrange(group, random) {
         : !p.layer
           ? 0
           : sign * (p.layer % 2 ? 1 : -0.55) * (random() * 0.36 + 0.28) * r
-    p.offset = [forward + spread / 2, forward - spread / 2, rise, p.size]
+    const x = required ? spread : spread * 1.95
+    p.offset = [forward + x / 2, forward - x / 2, rise, p.size]
     if (fork && !i) continue
     const h = base * r
     rise += h
     forward += Math.min(0.22 * r, h * 0.3)
   }
-  dropPile(group, group.map(contactRadius))
+  if (group.length > 1 && !dropPile(group, group.map(contactRadius), required)) return false
+  for (const p of group) delete p.required
+  return true
 }
-function furnish(spec, pieces, random, area = defaultArea, resizing = false) {
+export function settlePiles(pieces, random) {
+  const groups = new Map()
+  for (const p of pieces)
+    if (p.pile != null) {
+      if (!groups.has(p.pile)) groups.set(p.pile, [])
+      groups.get(p.pile).push(p)
+    }
+  for (const group of groups.values()) {
+    group.sort((a, b) => a.layer - b.layer || a.id - b.id)
+    if (!arrange(group, random)) return false
+  }
+  return true
+}
+function furnish(spec, pieces, random, area = defaultArea, resizing = false, firstGoal) {
   const { floor, tops } = roomSpots(spec, area),
     boxes = roomGeometry(spec)
   const allSpots = floor.concat(tops)
@@ -337,7 +365,7 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false) {
   const piles = new Map()
   const display = resizing
     ? pieces.find((p) => p.anchor.position.support === 'hero')?.id
-    : placeDisplayItem(spec, pieces)
+    : placeDisplayItem(spec, pieces, undefined, firstGoal)
   for (const p of pieces) {
     if (p.id === display) {
       if (resizing) {
@@ -355,7 +383,7 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false) {
   const groups = [...piles.values()]
   for (const group of groups) {
     group.sort((a, b) => a.layer - b.layer || a.id - b.id)
-    if (!resizing) arrange(group, random)
+    if (!resizing && !group[0].offset) arrange(group, random)
   }
   function extent(group) {
     return group.length * 40 + Math.max(...group.map((p) => contactRadius(p)))
@@ -400,11 +428,7 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false) {
           const x = 720 + u - v,
             y = (u + v) / 2 - z + dy
           if (!inPlayArea(area, x, y, size) || !fitsSupport(boxes, { ...spot, u, v, z }, shape.r)) return
-          if (
-            part.z === 0 &&
-            (part.u || part.v) &&
-            surfaceAt(boxes, x, y - dy)?.support !== spot.support
-          )
+          if ((part.u || part.v) && surfaceAt(boxes, x, y - dy + part.z)?.support !== spot.support)
             return
           for (const q of placed) {
             if (spot.support === q.spot.support && !separate(shape, q.shape, u - q.spot.u, v - q.spot.v))

@@ -116,6 +116,8 @@ export function createGame(renderRoom) {
     uncover(game.run.pieces, p.id)
     p.position = spot.spot
     delete p.rotation
+    delete p.origin
+    delete p.span
     delete p.pile
     delete p.layer
     // Establish a fresh, common resize anchor after the layout changes.

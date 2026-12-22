@@ -18,12 +18,13 @@ export function difficulty(level) {
 
 // Each item has at most one direct cover. A wide cover may have two items
 // beneath it. Never infer these relationships from camera-space intersections.
-export function buildPiles(run, order, shuffle, random) {
+export function buildPiles(run, order, shuffle, random, simple) {
   const { depth, peak, fraction } = difficulty(run.level)
   const pools = order.map((k) => shuffle(run.pieces.filter((p) => p.k === k)))
   const target = Math.round(run.pieces.length * fraction)
   let stacked = 0
-  function pile(bottom, above, sibling) {
+  function pile(bottom, above, sibling, required = false) {
+    if (required) bottom.required = true
     const stack = [bottom, ...above]
     for (const [i, p] of stack.entries()) {
       p.pile = bottom.id
@@ -61,15 +62,16 @@ export function buildPiles(run, order, shuffle, random) {
       let left = cost
       while (left) {
         const tall = height(base.at(-1)) > 1 || height(covers[0]) > 1
-        const layers = Math.min(left, tall ? 1 : depth - 1)
+        const layers = Math.min(left, tall || (simple && !i) ? 1 : depth - 1)
         const n = Math.max(Math.ceil(left / base.length), 1 + Math.floor(random() * layers))
         const above = covers.splice(0, n).sort((a, b) => height(a) - height(b))
         const share =
+          !simple &&
           base.length > left + 1 &&
           !tall &&
           !smallItems.has(names[above[0].k]) &&
           (stacked === 0 || random() < 0.2)
-        pile(base.pop(), above, share ? base.pop() : null)
+        pile(base.pop(), above, share ? base.pop() : null, i === 0)
         left -= n
       }
     }

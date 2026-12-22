@@ -138,7 +138,9 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
       const [x, y, h, w] = p.rotation
       mesh.quaternion.set(-x, y, -h, w)
     } else mesh.rotation.set(0, 0, (-p.a * Math.PI) / 180)
-    mesh.position.set(u, -v, z)
+    const [du, dv, dz] = p.origin ?? [0, 0, 0],
+      r = contactRadius(p)
+    mesh.position.set(u + r * du, -v - r * dv, z + r * dz)
   }
   function addPiece(p) {
     const mesh = add(geometry(p.k + '-' + p.v + (p.side ? '-side' : ''), pieceMesh(names[p.k], p)))

@@ -148,6 +148,10 @@ export function addPieceMesh(model, source, p, u, v, z, r) {
     model.add(source, u, v, z, (p.a * Math.PI) / 180, r)
     return
   }
+  const [du, dv, dz] = p.origin ?? [0, 0, 0]
+  u += r * du
+  v += r * dv
+  z += r * dz
   const [a, b, c, w] = p.rotation
   const rotate = ([x, y, h]) => {
     const i = 2 * (b * h - c * y),
