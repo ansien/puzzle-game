@@ -190,10 +190,16 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
             [x, -36],
             [-36, x],
           ]) {
+            const top = h + 78
+            const next = 322 + 45 * Math.cos((i + 1) * 1.57)
+            if (i % 4 === 0) D(u, v, top / 2, 9, top, trim)
+            if (i < 13) m.rod(u, v, top, u === x ? u + 167 : u, v === x ? v + 167 : v, next, 4, ink)
+            D(u, v, h + 66, 4, 26, ink)
             E(u, v, h, 40, 40, 55, i % 2 ? accent : '#ffc769')
             D(u, v, h + 51, 23, 11, trim)
             D(u, v, h - 51, 23, 11, trim)
-            D(u, v, h - 71, 6, 33, oak)
+            D(u, v, h - 71, 6, 33, oak, 10)
+            D(u, v, h, 40.5, 6, cream, 40.5, 16)
           }
         }
       } else if (view !== 'court') {
@@ -283,23 +289,61 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
       } else {
         for (let i = 0; i < 4; i++) {
           const x = 482 + 620 * i
+          if (i === 0 && (layout === 'wood' || layout === 'craft')) {
+            panel(x, 315, 466, 307, wood)
+            panel(x, 315, 437, 278, layout === 'wood' ? '#9c6246' : '#cc905c', 14)
+            if (layout === 'wood') {
+              for (let k = -4; k <= 4; k++)
+                for (let row = 0; row < 5; row++) panel(x + k * 44, 208 + row * 52, 8, 8, trim, 19)
+              for (let k = -2; k <= 2; k++) {
+                const px = x + k * 79
+                panel(px, 389, 12, 39, '#b8ced7', 24)
+                panel(px, 339, 19, 85, '#b8ced7', 24)
+                if (k % 2 === 0) {
+                  panel(px, 391, 65, 35, ink, 28)
+                  panel(px, 285, 28, 92, oak, 28)
+                } else {
+                  panel(px, 271, 37, 83, accent, 28)
+                  panel(px, 313, 39, 14, ink, 30)
+                }
+              }
+            } else {
+              for (let k = -2; k <= 2; k++) {
+                const px = x + k * 80,
+                  h = 331 + 31 * Math.cos(k * 3)
+                panel(px, h, 69, 101, cream, 22)
+                panel(px, h + 10, 53, 61, k % 2 ? detail : accent, 27)
+                panel(px, h + 49, 12, 13, ink, 29)
+              }
+              panel(x, 204, 367, 11, oak, 21)
+            }
+            panel(x, 163, 491, 18, oak, 25)
+            continue
+          }
           panel(x, 320, 463, 347, wood)
           panel(x, 320, 431, 315, night ? '#595893' : '#98dded', 12)
           const shape = (offset, h, r, height, color) =>
             E(j ? 16 : x + offset, j ? x + offset : 16, h, j ? 2 : r, j ? r : 2, height, color, 10)
-          shape(95, 393, 40, 40, night ? '#fff5cd' : '#ffdd72')
+          // Keep the landscape inside the frame. Only one window faces the sun.
+          if (i === 1 && j === 0) shape(91, 393, 40, 40, night ? '#fff5cd' : '#ffdd72')
           for (let k = -2; k <= 2; k++)
             shape(
               k * 61,
-              173,
-              82,
-              48 + 26 * Math.sin(i + 3 * k),
+              200,
+              79,
+              43 + 6 * Math.sin(i + 3 * k),
               night ? '#514977' : k % 2 ? '#68b596' : '#8eca83',
             )
+          panel(x, 184, 403, 44, night ? '#514977' : '#68b596', 17)
           if (!night) {
-            shape(-97, 353, 75, 19, '#e4faff')
-            shape(-84, 371, 39, 25, '#e4faff')
-          }
+            const dx = (i + j) % 2 ? 66 : -91
+            shape(dx, 350, 73, 18, '#e4faff')
+            shape(dx + 11, 366, 36, 26, '#e4faff')
+          } else
+            for (let k = 0; k < 8; k++) {
+              const offset = ((k * 107 + i * 47) % 350) - 175
+              shape(offset, 332 + ((37 * k + i * 13) % 129), 5, 5, cream)
+            }
           if (['day', 'stars', 'shop', 'parlor', 'loft'].includes(view)) {
             for (const sign of [-1, 1]) {
               panel(x + sign * 210, 325, 51, 349, accent, 22)
@@ -307,8 +351,8 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
               panel(x + sign * 207, 286, 56, 17, cream, 25)
             }
           }
-          panel(x, 320, 16, 317, cream, 17)
-          panel(x, 305, 431, 14, cream, 16)
+          panel(x, 320, 16, 317, cream, 22)
+          panel(x, 305, 431, 14, cream, 22)
           panel(x, 149, 492, 22, oak, 21)
         }
       }

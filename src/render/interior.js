@@ -30,44 +30,68 @@ function buildInterior(spec) {
     const w = turned ? b.d : b.w,
       d = turned ? b.w : b.d,
       h = b.z
-    const body = theme === 'washer' || theme === 'fridge'
-    const finish = body ? cream : wood
-    box(0, 0, 45, w - 12, d - 9, 90, finish, 4)
-    box(0, d / 2, 47, w - 24, 9, 67, body ? detail : oak, 4)
+    const front = d / 2
+    if (theme === 'washer' || theme === 'fridge' || theme === 'piano') {
+      const piano = theme === 'piano'
+      const face = piano ? ink : cream
+      box(0, 0, h / 2, w, d, h - 18, face, 10)
+      box(0, 0, h - 8, w, d, 16, piano ? '#574362' : detail, 5)
+      box(0, 0, 10, w - 8, d - 4, 20, piano ? trim : '#849cb1', 5)
+      if (piano) {
+        box(0, front, 102, w - 12, 65, 21, '#302939', 5)
+        box(0, front + 4, 149, w - 36, 6, 6, goldWood)
+        const key = (w - 39) / 21
+        for (let i = 0; i < 21; i++) {
+          box((i - 10) * key, front + 15, 118, key - 1, 36, 12, cream, 1)
+          if (![2, 6].includes(i % 7)) box((i - 9.5) * key, front + 10, 127, key * 0.57, 21, 9, ink, 1)
+        }
+        for (const s of [-1, 0, 1]) box(s * 21, front + 10, 11, 13, 28, 8, goldWood, 3)
+      } else if (theme === 'washer') {
+        const cy = h * 0.42,
+          r = h * 0.315
+        for (const [i, c] of ['#849cb1', ink, '#477493', '#86cede'].entries())
+          unit.rod(0, front + i * 4, cy, 0, front + i * 4 + 5, cy, r * [1, 0.88, 0.76, 0.62][i], c, 32)
+        ball(-23, front + 18, cy + 21, 19, 3, 9, '#defaff')
+        box(0, front, h - 47, w - 18, 8, 49, detail, 4)
+        box(-w * 0.26, front + 6, h - 46, w * 0.27, 8, 25, cream, 4)
+        box(w * 0.23, front + 6, h - 46, w * 0.22, 7, 23, ink, 3)
+        for (let i = 0; i < 3; i++)
+          ball(w * 0.23 - 18 + i * 17, front + 11, h - 46, 5, 3, 5, modelPalette[i])
+        unit.rod(0, front, h - 46, 0, front + 13, h - 46, 16, cream, 16)
+      } else {
+        box(0, front, 83, w - 19, 9, 129, detail, 6)
+        box(0, front, 167, w - 19, 9, 32, cream, 4)
+        for (const x of [-1, 1]) box(70 * x, front + 9, 122, 90, 11, 9, ink, 3)
+        box(0, front + 7, 166, 63, 7, 19, '#637788', 3)
+        for (const x of [-1, 0, 1]) ball(16 * x, front + 12, 166, 4, 3, 4, modelPalette[x + 1])
+      }
+      m.add(unit.faces, b.u, b.v, 0, turned ? -Math.PI / 2 : 0)
+      return
+    }
+
+    box(0, 0, 45, w - 12, d - 9, 90, wood, 4)
+    box(0, d / 2, 47, w - 24, 9, 67, oak, 4)
     ball(0, d / 2 + 7, 49, 11, 7, 8, '#ffbd38')
     box(0, -d / 2 + 7, (h - 18) / 2, w - 35, 14, h - 18, trim)
-    pair((i) => box(i * (w / 2 - 9), 0, (h - 18) / 2, 16, d - 4, h - 18, finish, 3))
-    box(0, 0, h - 9, w, d, 18, body ? detail : oak, 4)
+    pair((i) => box(i * (w / 2 - 9), 0, (h - 18) / 2, 16, d - 4, h - 18, wood, 3))
+    box(0, 0, h - 9, w, d, 18, oak, 4)
     const inside = h - 108
-    if (body) {
-      box(0, 0, 90 + inside / 2, w - 32, d, inside, cream, 3)
-      if (theme === 'washer') {
-        unit.rod(0, d / 2, 112, 0, d / 2 + 13, 112, 82, ink, 24)
-        unit.rod(0, d / 2 + 12, 112, 0, d / 2 + 19, 112, 65, '#629cb8', 24)
-        ball(-22, d / 2 + 20, 134, 25, 5, 12, '#b3e8ec')
+    if (theme === 'books') {
+      for (let i = 0; i < 11; i++) {
+        const x = (i - 5) * 26,
+          H = inside - 12 - ((i * 13) % 37),
+          D = 83 + ((i * 7) % 18)
+        box(x, 7, 90 + H / 2, 23, D, H, modelPalette[(i + index) % 8], 2)
+        box(x, 6, 90 + H, 18, D - 9, 1, cream)
+        box(x, 7 + D / 2, 90 + H * 0.66, 14, 2, 14, cream)
+        box(x, 7 + D / 2, 103, 23, 2, 4, cream)
       }
-      for (let i = 0; i < 3; i++) ball(92 + i * 18, d / 2 + 4, h - 36, 6, 5, 6, modelPalette[i])
-    } else if (theme === 'piano') {
-      box(0, 0, h / 2, w - 20, d, h - 19, ink)
-      for (let i = 0; i < 18; i++) box((i - 8.5) * 16, d / 2, 127, 15, 51, 13, cream)
     } else {
-      if (theme === 'books') {
-        for (let i = 0; i < 11; i++) {
-          const x = (i - 5) * 26,
-            H = inside - 12 - ((i * 13) % 37),
-            D = 83 + ((i * 7) % 18)
-          box(x, 7, 90 + H / 2, 23, D, H, modelPalette[(i + index) % 8], 2)
-          box(x, 6, 90 + H, 18, D - 9, 1, cream)
-          box(x, 7 + D / 2, 90 + H * 0.66, 14, 2, 14, cream)
-          box(x, 7 + D / 2, 103, 23, 2, 4, cream)
-        }
-      } else {
-        // Built-in fabric bins are visually distinct from loose collectibles.
-        for (let i = -1; i <= 1; i++) {
-          box(i * 93, 9, 90 + inside * 0.35, 87, 104, inside * 0.7, i ? detail : accent, 6)
-          box(i * 93, 61, 90 + inside * 0.43, 39, 4, 15, cream, 2)
-          box(i * 93, 64, 90 + inside * 0.43, 26, 2, 4, trim)
-        }
+      // Built-in fabric bins are visually distinct from loose collectibles.
+      for (let i = -1; i <= 1; i++) {
+        box(i * 93, 9, 90 + inside * 0.35, 87, 104, inside * 0.7, i ? detail : accent, 6)
+        box(i * 93, 61, 90 + inside * 0.43, 39, 4, 15, cream, 2)
+        box(i * 93, 64, 90 + inside * 0.43, 26, 2, 4, trim)
       }
     }
     m.add(unit.faces, b.u, b.v, 0, turned ? -Math.PI / 2 : 0)
@@ -85,14 +109,22 @@ function buildInterior(spec) {
       return
     }
     if (hero === 'chandelier') {
-      R(u, v, 60, u, v, 762, 5, goldWood)
+      // A floor-standing candelabrum fits the reserved height in the hall.
+      D(u, v, 13, 87, 26, trim, 72)
+      D(u, v, 31, 70, 14, goldWood, 42)
+      D(u, v, 112, 19, 161, goldWood, 11)
+      for (const h of [48, 145, 192]) E(u, v, h, 28, 28, 18, goldWood)
       for (let i = 0; i < 6; i++) {
-        const x = u + 86 * Math.cos(i * 1.047),
-          y = v + 86 * Math.sin(i * 1.047)
-        R(u, v, 79, x, y, 126, 5, goldWood)
-        D(x, y, 146, 11, 40, cream)
-        E(x, y, 171, 7, 7, 13, goldWood)
+        const x = Math.cos((i * Math.PI) / 3),
+          y = Math.sin((i * Math.PI) / 3)
+        R(u, v, 144, u + 81 * x, v + 81 * y, 174, 7, goldWood)
+        R(u + 81 * x, v + 81 * y, 174, u + 92 * x, v + 92 * y, 203, 7, goldWood)
+        D(u + 92 * x, v + 92 * y, 207, 14, 14, goldWood, 25)
+        D(u + 92 * x, v + 92 * y, 235, 12, 46, cream)
+        E(u + 92 * x, v + 92 * y, 270, 8, 8, 14, '#ffb438')
       }
+      D(u, v, 230, 14, 65, cream)
+      E(u, v, 281, 10, 10, 18, goldWood)
       return
     }
     B(u, v, 74, b.w, b.d, 148, accent, 11)
@@ -116,8 +148,15 @@ function buildInterior(spec) {
     if (id === 'chair-back' || id === 'sofa-back') {
       const couch = id === 'sofa-back'
       B(u, v, (z + 64) / 2, w, d, z - 64, couch ? sofa : trim, 11)
-      if (!couch) B(u - 10, v, 182, 14, d - 22, 111, accent, 6)
-      else for (let j = -1; j <= 1; j++) B(u + j * 172, v + 17, 200, 170, 54, 148, sofa, 25)
+      if (!couch) {
+        B(u + 12, v, 170, 9, d - 27, 122, wood, 4)
+        B(u + 16, v, 170, 6, d - 44, 102, trim, 3)
+        for (const sign of [-1, 1]) E(u + 20, v + sign * 64, 209, 4, 6, 6, goldWood)
+      } else
+        for (let j = -1; j <= 1; j++) {
+          B(u + j * 173, v + 32, 198, 171, 56, 152, sofa, 23)
+          for (const dx of [-38, 38]) E(u + j * 173 + dx, v + 60, 205, 7, 4, 7, detail)
+        }
       continue
     }
     if (id === 'chair-arm') {
@@ -130,12 +169,16 @@ function buildInterior(spec) {
       continue
     }
     if (id === 'pillows') {
-      B(u, v, 74, w, d, 148, wood, 6)
-      pair((s) => B(u + (s * w) / 4, v, 175, w / 2 - 18, d - 12, 54, cream, 26))
+      B(u, v, 68, w, d, 136, trim, 7)
+      B(u, v, 137, w, d, 22, cream, 9)
+      B(u, v - d / 2 + 8, 99, w, 16, 198, wood, 7)
+      pair((s) => {
+        B(u + (s * w) / 4, v + 5, 175, w / 2 - 18, d - 12, 54, cream, 23)
+        B(u + (s * w) / 4, v + 5, 174, w / 2 - 19, d - 11, 4, detail, 2)
+      })
       continue
     }
     if (id === 'chair') {
-      pair((i) => pair((j) => shadows.push([u + 74 * i, v + 90 * j, 0, 31, 31, 0.45])))
       B(u, v, 61, w, d, 26, trim, 4)
       B(u, v, 88, w, d, 30, detail, 11)
       continue
@@ -166,7 +209,23 @@ function buildInterior(spec) {
     )
     B(u, v, z - thick + 5, w - 20, d - 20, 14, trim, 4)
     B(u, v, z - thick / 2 + 4, w, d, thick - 8, bed ? accent : oak, bed ? 24 : 5)
-    if (!bed) for (let i = -1; i <= 1; i++) B(u + (i * w) / 4, v, z - 0.44, 1.5, d - 20, 1, '#da914b')
+    if (bed) {
+      B(u, v - d * 0.39, z - 9, w - 4, d * 0.22, 18, cream, 8)
+      for (const k of [0.31, 0.36]) B(u, v - d * k, z - 0.3, w - 14, 6, 1, detail)
+      for (let i = -2; i <= 2; i++)
+        for (let j = 0; j < 4; j++) {
+          const x = u + i * w * 0.18,
+            y = v + (0.17 * j - 0.16) * d
+          B(x, y, z - 0.32, 14, 14, 1, detail, 0, Math.PI / 4)
+        }
+      B(u, v + d / 2, z - 40, w - 36, 4, 9, detail, 2)
+    } else {
+      for (let i = -1; i <= 1; i++) B(u + (i * w) / 4, v, z - 0.44, 2, d - 20, 1, '#da914b')
+      for (const sign of [-1, 1]) {
+        B(u + sign * (w / 2 - 26), v, z - 35, 17, d - 49, 31, wood, 3)
+        B(u, v + sign * (d / 2 - 26), z - 35, w - 49, 17, 31, wood, 3)
+      }
+    }
   }
   return { ...m, shadows }
 }
