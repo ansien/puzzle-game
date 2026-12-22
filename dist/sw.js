@@ -1,13 +1,28 @@
 const prefix='pocket-tidy-'+self.registration.scope+'-'
-const version=prefix+'5'
+const release='local'
+const version=prefix+release
 const files=['./install-share.png','./install-more.png','./install-home.png','./install-add.png','./','./index.html','./style.css','./art.js','./rooms.js','./rules.js','./play.js','./music.js','./track1.mp3','./track2.mp3','./track3.mp3','./manifest.webmanifest','./apple.png','./icon.png','./small.png','./mask.png','./title.woff2','./text.woff2']
+const pages=['','index.html','play.html'].map(path=>new URL(path,self.registration.scope).href)
+const assets=new Set(files.map(path=>new URL(path,self.registration.scope).href))
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return
  const url=new URL(e.request.url)
- if(!files.some(f=>new URL(f,self.registration.scope).href===url.origin+url.pathname))return
- e.respondWith(caches.open(version).then(cache=>cache.match(e.request,{ignoreSearch:true})).then(async hit=>{
+ if(e.request.mode==='navigate'&&pages.includes(url.origin+url.pathname)){
+  // Check for a new release on launch. Keep the last complete game for offline use.
+  e.respondWith((async()=>{
+   try{
+    const response=await fetch(e.request,{cache:'no-store'})
+    if(response.ok)return response
+   }catch{}
+   const cache=await caches.open(version)
+   return await cache.match(files.find(path=>path.endsWith('/index.html'))) || Response.error()
+  })())
+  return
+ }
+ if(!assets.has(url.href))return
+ e.respondWith(caches.open(version).then(cache=>cache.match(e.request)).then(async hit=>{
   if(!hit)return fetch(e.request)
   // Mobile Safari requests portions of audio files even during offline playback.
   const range=e.request.headers.get('range')

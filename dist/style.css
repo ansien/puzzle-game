@@ -32,7 +32,7 @@ dialog::backdrop{background:#36201885;backdrop-filter:blur(3px)}h1{font:800 34px
 
 #install{position:absolute;z-index:5;bottom:28px;left:max(12px,env(safe-area-inset-left));width:auto;margin:0;padding:7px 16px;font-size:18px}
 #install[hidden]{display:none}
-@media(max-width:940px){#install{bottom:calc(max(19px,env(safe-area-inset-bottom)) + 137px);font-size:16px;padding:7px 12px}}
+@media(max-width:940px){#install{bottom:calc(max(19px,env(safe-area-inset-bottom)) + 74px);font-size:16px;padding:7px 12px}main:has(#install:not([hidden])) #message{left:54%;max-width:54vw;font-size:12px;padding:6px}}
 @media(max-height:550px){#install{bottom:12px}}
 @media(max-height:550px) and (max-width:680px){#install{bottom:100px}}
 dialog:has(.guide){padding:15px 18px;overflow-y:auto}

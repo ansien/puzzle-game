@@ -22,8 +22,8 @@ Choose the level name to replay an unlocked room with a shuffled layout. There a
 
 ## Publish and maintain
 
-The contents of **dist** are the complete static site, including the game source. Each push to `main` runs the game checks and publishes this directory to GitHub Pages.
+The contents of **dist** are the complete static site, including the game source. Each push to `main` runs the game checks and runs `node publish.cjs` to package **dist** into **site** for GitHub Pages. Each release has content-derived URLs for the assets and service worker. Online launches check for the latest page. Offline launches use the last fully cached release. [Open the updated game](https://andries.io/puzzle-game/play.html) if an older installation keeps showing the original version.
 
-For local development, run `python -m http.server 8242 --bind 127.0.0.1 --directory dist` from this folder. Visit http://127.0.0.1:8242/ on that computer. Increment the version in dist/sw.js after changing cached files. Run `node check.cjs` to validate the rules and asset list. Run `npm ci` and `node build.cjs` to regenerate the PNG icons and desktop HTML. The static game has no build-time dependencies at runtime.
+For local development, run `python -m http.server 8242 --bind 127.0.0.1 --directory dist` from this folder. Visit http://127.0.0.1:8242/ on that computer. For a production preview, run `node publish.cjs` and serve **site** instead. Run `node check.cjs` to validate the rules and asset list. Run `npm ci` and `node build.cjs` to regenerate the PNG icons and desktop HTML. The static game has no build-time dependencies at runtime.
 
 Graphics and synthesized sounds are original. Baloo 2 and Nunito font licenses are included. No APK files, proprietary scripts, extracted audio or gameplay frames ship in the game.

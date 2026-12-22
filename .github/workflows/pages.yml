@@ -15,9 +15,10 @@ jobs:
         with:
           persist-credentials: false
       - run: node check.cjs
+      - run: node publish.cjs
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: check
