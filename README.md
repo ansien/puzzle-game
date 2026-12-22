@@ -1,0 +1,29 @@
+# Pocket Tidy
+
+[Play Pocket Tidy](https://ansien.github.io/puzzle-game/)
+
+For a standalone desktop copy, run `npm ci` and `node build.cjs`, then open **Pocket Tidy.html**. A browser may limit progress storage for local files.
+
+## Install on iPhone
+
+Use the hosted HTTPS game address, not the ZIP or the desktop HTML file. In Safari, tap Share (or open the page menu and tap Share), choose **Add to Home Screen**, turn on **Open as Web App** if available, then tap **Add**. Launch the new icon once while connected. The game caches its files and saves progress locally on that device. If the action is missing, check Edit Actions in the share sheet.
+
+[Apple's instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
+
+## Web and Android
+
+Visit the hosted link in a modern browser. Use Install app in the browser menu if available. The installation guide is also in the game's pause menu. Progress and best times are stored per browser and device.
+
+## Play
+
+Select objects matching either goal. The tray holds other items until their category appears. Filling it pauses play until you undo or replay. Two extra spaces unlock after levels 2 and 4. Pinch or use the wheel to zoom, then drag. The bulb reveals an item. Three hints are free per run, then each reveal adds 15 seconds. The timer starts on your first move. Complete a room in five minutes for three stars or seven minutes for two.
+
+Choose the level name to replay an unlocked room with a shuffled layout. There are 60 stages across six room themes. Later stages increase variety and pile size. Saved times and stars are personal bests.
+
+## Publish and maintain
+
+The contents of **dist** are the complete static site, including the game source. Each push to `main` runs the game checks and publishes this directory to GitHub Pages.
+
+For local development, run `python -m http.server 8242 --bind 127.0.0.1 --directory dist` from this folder. Visit http://127.0.0.1:8242/ on that computer. Increment the version in dist/sw.js after changing cached files. Run `node check.cjs` to validate the rules and asset list. Run `npm ci` and `node build.cjs` to regenerate the PNG icons and desktop HTML. The static game has no build-time dependencies at runtime.
+
+Graphics and synthesized sounds are original. Baloo 2 and Nunito font licenses are included. No APK files, proprietary scripts, extracted audio or gameplay frames ship in the game.

@@ -1,0 +1,28 @@
+{
+  "name": "Pocket Tidy",
+  "short_name": "Pocket Tidy",
+  "description": "Sort little treasures in 60 cozy room puzzles.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#ffedc5",
+  "background_color": "#ffedc5",
+  "icons": [
+    {
+      "src": "small.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

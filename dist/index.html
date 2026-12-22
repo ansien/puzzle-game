@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffedc5"><meta name="apple-mobile-web-app-capable" content="yes"><title>Pocket Tidy · Room sorting game</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple.png"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head>
+<body><main id="game">
+<div id="space"><div id="world"><div id="room"></div><div id="pile"></div></div></div>
+<header><div class="left"><button id="pause" aria-label="Pause and menu"></button><button id="level" aria-label="Level list"></button></div><div id="goals"></div><div class="right"><span id="timer"></span><button id="music" aria-label="Music"></button><button id="sound" aria-label="Sound effects"></button></div></header>
+<div id="message" role="status"></div>
+<footer><button id="undo" aria-label="Undo"></button><div id="slots"></div><button id="hint" aria-label="Hint"></button></footer>
+<div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+<dialog id="panel" aria-labelledby="heading"></dialog>
+</main><script src="art.js"></script><script src="rooms.js"></script><script src="rules.js"></script><script src="music.js"></script><script src="play.js"></script></body></html>
