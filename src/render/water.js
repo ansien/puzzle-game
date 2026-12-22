@@ -154,11 +154,11 @@ export function waterfront(m, view) {
           )
         }
       }
-      for (const x of [710, 872]) {
+      for (const x of [330, 492]) {
         m.hoop(x, -32, 41, 69, 76, 9, '#d3e6ee', 'yz', Math.PI)
         for (const y of [-101, 37]) R(x, y, 0, x, y, 42, 9, '#739ab7')
       }
-      R(710, -101, 22, 872, -101, 22, 9, '#b9d1da')
+      R(330, -101, 22, 492, -101, 22, 9, '#b9d1da')
     }
   }
   if (!sea)

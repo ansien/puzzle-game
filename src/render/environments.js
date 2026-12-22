@@ -120,6 +120,7 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
       }
     }
     if (grass || view === 'street' || view === 'festival') {
+      B(1200, 1200, -2, 2890, 2890, 2, night ? '#354355' : '#498348')
       for (let i = 0; i < 14; i++) {
         const j = i * 174 + 65
         for (const [u, v] of [
@@ -128,14 +129,51 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
         ]) {
           const tall = ['camp', 'pines'].includes(view)
           if (tall) {
-            D(u, v, 114, 100, 250, '#276d61', 6)
-            D(u, v, 250, 88, 230, '#378366', 3)
-          } else
-            E(u, v, 24, 106, 108, 87 + (i % 3) * 34, night ? '#386377' : i % 2 ? '#5ea66b' : '#72b85d')
+            const scale = 0.86 + 0.15 * Math.sin(j + v)
+            D(u, v, 36, 19, 78, trim)
+            for (const [k, c] of ['#226155', '#2c8066', '#46a074'].entries()) {
+              const r = 110 - 18 * k
+              m.profile(
+                u,
+                v,
+                (46 + k * 76) * scale,
+                c,
+                [
+                  [0, 0],
+                  [0, r * 0.91],
+                  [11, r],
+                  [48, r * 0.7],
+                  [165, 3],
+                ],
+                10,
+              )
+            }
+          } else {
+            const h = 65 + 24 * Math.sin(i * 3.7 + v)
+            E(u, v, 24, 106, 108, h, night ? '#31556e' : '#418e54', 8)
+            for (const s of [-1, 1])
+              E(
+                u + s * 44,
+                v - s * 31,
+                h * 0.75,
+                64,
+                69,
+                h * 0.69,
+                night ? '#386377' : s === 1 ? '#5ea66b' : '#72b85d',
+                8,
+              )
+          }
         }
         if (['park', 'street', 'garden'].includes(view)) {
           B(j, 6, 56, 159, 12, 112, cream, 5)
           B(6, j, 56, 12, 159, 112, cream, 5)
+          for (const [x, y] of [
+            [j + 87, 6],
+            [6, j + 87],
+          ]) {
+            B(x, y, 63, 23, 23, 126, '#dfaf70', 3)
+            B(x, y, 127, 29, 29, 12, cream, 4)
+          }
         }
       }
       if (view === 'street' || view === 'festival') {

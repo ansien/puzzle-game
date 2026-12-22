@@ -24,37 +24,78 @@ export function landmark(
     R(0, 0, 165, 0, -98, 4, 10, wood)
   }
   switch (style) {
-    case 'plant':
     case 'tree':
+      D(0, 0, 85, 32, 170, '#935739', 18)
+      for (const sign of signs) R(0, 0, 85, sign * 67, sign * 31, 169, 14, '#995833')
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257,
+          x = 69 * Math.cos(a),
+          y = 69 * Math.sin(a)
+        E(x, y, 164 + 12 * Math.sin(i * 3.5), 74, 69, 61, i % 2 ? '#409553' : '#54a455')
+      }
+      E(-34, 27, 220, 88, 84, 67, '#72b94c')
+      E(43, -31, 214, 78, 87, 72, '#66af50')
+      E(24, 36, 246, 63, 64, 54, '#88c752')
+      break
+    case 'plant':
     case 'palm': {
-      const small = style === 'plant'
-      if (small) {
+      const palm = style === 'palm'
+      if (palm) {
+        // A tapered, gently leaning trunk with overlapping leaf scars.
+        for (let i = 0; i < 8; i++) {
+          const x = 21 * (1 - i / 8) ** 2
+          D(x, -x, 14 + i * 27, 28 - i * 1.45, 32, i % 2 ? '#bb753c' : '#d18a48', 23 - i * 1.45, 12)
+        }
+        for (const [x, y, h] of [
+          [-21, 22, 203],
+          [23, 18, 195],
+          [13, -22, 211],
+        ])
+          E(x, y, h, 19, 19, 22, '#89512c')
+      } else {
         D(0, 0, 57, 69, 114, cream, 97)
         D(0, 0, 111, 104, 18, accent)
         D(0, 0, 121, 91, 5, trim)
-      } else R(0, 0, 0, 0, 0, 228, 27, trim)
-      if (style === 'tree') {
-        E(0, 0, 219, 107, 103, 81, green)
-        for (let i = 0; i < 5; i++)
-          E(
-            73 * Math.cos(i * 1.26),
-            73 * Math.sin(i * 1.26),
-            174 + i * 7,
-            72,
-            72,
-            66,
-            i % 2 ? '#75ba58' : '#62ac58',
-          )
-      } else
-        for (let i = 0; i < 9; i++) {
-          const a = i * 2.4,
-            x = 119 * Math.cos(a),
-            y = 119 * Math.sin(a),
-            h = small ? 157 + i * 13 : 198 + (i % 3) * 22
-          R(0, 0, small ? 91 : 207, x * 0.61, y * 0.61, h, 9, green)
-          R(x * 0.23, y * 0.23, h, x * 0.85, y * 0.85, h - 14, 35, i % 2 ? '#78bf56' : green)
-          E(x * 0.82, y * 0.82, h - 15, 33, 33, 33, i % 2 ? '#78bf56' : green)
+      }
+      // Two folded halves share a raised central vein. Cut into the
+      // margins of each palm leaflet without interrupting the spine.
+      for (let i = 0; i < 10; i++) {
+        const upper = i >= 6
+        const angle = upper ? ((i - 6) * Math.PI) / 2 + 0.63 : (i * Math.PI) / 3 + 0.12
+        const length = (upper ? 92 : 143) + 6 * Math.sin(i * 3.7)
+        const rise = (palm ? (upper ? 35 : -58) : upper ? 157 : 60) + 11 * Math.cos(i * 4)
+        const arch = palm ? 48 : 36
+        const point = (t, side) => {
+          const width = Math.sin(Math.PI * t) ** 0.72 * (upper ? 30 : 37)
+          const x = length * t,
+            y = width * side + 11 * Math.sin(t * Math.PI + i) * t
+          const h =
+            (palm ? 216 : 123) + rise * t + 4 * t * (1 - t) * arch - Math.abs(side) * width * 0.36
+          return [
+            x * Math.cos(angle) - y * Math.sin(angle),
+            x * Math.sin(angle) + y * Math.cos(angle),
+            h,
+          ]
         }
+        for (const side of signs) {
+          const color = upper ? (side > 0 ? '#99ce48' : '#70b83e') : side > 0 ? '#53b852' : '#239455'
+          const stops = palm
+            ? [0, 0.2, 0.39, 0.42, 0.46, 0.63, 0.66, 0.7, 0.84, 1]
+            : [0, 0.2, 0.4, 0.6, 0.8, 1]
+          let center = point(0, 0),
+            edge = center
+          for (const t of stops.slice(1)) {
+            const end = point(t, 0),
+              outer = point(t, side * (t === 0.42 || t === 0.66 ? 0.42 : 1))
+            const face = [center, end]
+            if (t < 1) face.push(outer)
+            if (edge !== center) face.push(edge)
+            part.faces.push([color, ...(side > 0 ? face : face.reverse())])
+            center = end
+            edge = outer
+          }
+        }
+      }
       break
     }
     case 'fountain':
@@ -82,10 +123,31 @@ export function landmark(
       }
       for (const s of signs) {
         R(-87, s * 66, 25, 87, -s * 66, 24, 24, trim)
-        D(35 * s, 12, 100, 54, 143, red, 2)
+        R(77, -s * 58, 24, 90, -s * 68, 24, 18, '#dfa46b')
       }
-      D(0, 0, 155, 78, 251, '#fc7c33', 1)
-      D(31, 35, 117, 43, 173, '#ffd344', 1)
+      for (const [x, y, h, r, color] of [
+        [0, 0, 234, 68, '#ff762e'],
+        [-55, 20, 127, 36, red],
+        [43, -24, 145, 35, '#f65423'],
+        [34, 37, 133, 44, '#ffd344'],
+        [56, 57, 79, 22, '#fff093'],
+      ]) {
+        part.profile(
+          x,
+          y,
+          36,
+          color,
+          [
+            [0, r * 0.5],
+            [h * 0.19, r],
+            [h * 0.4, r * 0.89],
+            [h * 0.64, r * 0.46],
+            [h, 0],
+          ],
+          12,
+        )
+      }
+      for (const s of signs) E(50 * s, 22, 242 + s * 22, 6, 6, 13, gold, 8)
       break
     case 'coral':
       for (let i = -2; i <= 2; i++) {
