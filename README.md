@@ -16,6 +16,8 @@ Visit the hosted link in a modern browser. Tap **Install** above Undo or in the 
 
 ## Play
 
+During play, press **Shift+N** to skip to the next room without recording a score. The last room wraps to level 1.
+
 Clear the tops of piles first. Tap a buried item to highlight its cover. Tap a free item to collect it, or hold to peek underneath and drag it to the matching goal or the tray. Releasing elsewhere puts it back. A broad cover can reveal two items at once.
 
 Finish either goal to bring in the category shown under **Next**. Its items leave the tray automatically. From level 3, tap **Move Aside** and then a cover to park it on a spare surface once per room. Undo restores the item and the charge.

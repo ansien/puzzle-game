@@ -208,6 +208,19 @@ async function exercise() {
   )
   suggested.click()
   check(game.run.tray.length === 1, 'hint stores blocker')
+  const skip = (options = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'N', shiftKey: true, ...options }))
+  const scores = JSON.stringify(game.data.best)
+  skip({ ctrlKey: true })
+  check(game.run.level === 1, 'ignore browser shortcut')
+  skip()
+  skip({ repeat: true })
+  check(game.run.level === 2 && !app.undo.length, 'skip exactly one room')
+  check(
+    JSON.parse(localStorage.getItem(storeKey)).run.level === 2 &&
+      JSON.stringify(game.data.best) === scores,
+    'save skipped destination without scoring',
+  )
   await checkFeedback(app, check)
   // Keep the timer and status nodes mounted while the test result is displayed.
   $('game').hidden = true

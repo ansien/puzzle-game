@@ -26,7 +26,9 @@ export function createGame(renderRoom) {
   }
   let undo = [],
     hintCount = 3
-  const capacity = () => trayCapacity(data.best)
+  // A skipped room can require slots the player hasn't permanently earned.
+  const capacity = () =>
+    Math.max(trayCapacity(data.best), game.run?.level > 4 ? 7 : game.run?.level > 2 ? 6 : 5)
   const cancelGesture = () => gestures.cancelGesture()
   const board = createBoard(data, save, renderRoom, cancelGesture)
   const dialogs = createDialogs(game, board, { save, capacity, cancelGesture })
@@ -289,6 +291,20 @@ export function createGame(renderRoom) {
     board.layout()
   }
   window.onkeydown = (e) => {
+    if (
+      !game.modal &&
+      e.shiftKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      e.key.toLowerCase() === 'n'
+    ) {
+      e.preventDefault()
+      if (e.repeat) return
+      cancelGesture()
+      start((game.run.level % catalog.length) + 1)
+      return
+    }
     if (e.key === 'Escape' && game.modal === 'finish') {
       dialogs.finale.skip()
       return
