@@ -105,7 +105,12 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
         if (!norm) continue
         const dir = Math.sign(nx + ny + nz) / norm
         const sun = (-nx * 0.19 + ny * 0.46 + nz * 0.83) * dir
-        paint = light(pigment(hex), 0.82 + 0.29 * sun, 6 + Math.max(0, sun - 0.74) * 39)
+        if (spec.shiny) {
+          const shine = Math.max(0, (-nx * 0.12 + ny * 0.61 + nz * 0.78) * dir) ** 16
+          paint = light(pigment(hex), 0.72 + 0.45 * sun, 8 + 130 * shine)
+        } else {
+          paint = light(pigment(hex), 0.82 + 0.29 * sun, 6 + Math.max(0, sun - 0.74) * 39)
+        }
       }
       const ax = X(720 + a[0] - a[1]),
         ay = Y((a[0] + a[1]) / 2 - a[2])
@@ -228,6 +233,9 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
       casting = false
       mesh(m.faces)
     }
+    // At icon scale a single pixel can span several units on a sloped face.
+    // Scale the depth cutoff so a continuous surface doesn't become ink.
+    const depthCutoff = spec.preview ? Math.max(4, 1.5 / density) : 4
     const edge = Math.max(1, Math.round(density * 1.6)),
       ink = rgb(72, 40, 37)
     function outlined(i) {
@@ -241,7 +249,7 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
         (ids[i - r] !== item || ids[i + r] !== item || ids[i - step] !== item || ids[i + step] !== item)
       const jump = Math.max(z - depth[i - r], z - depth[i + r], z - depth[i - step], z - depth[i + step])
       if (spec.preview && !item) return 0
-      return boundary ? ink : jump > 4 ? light(p, 0.39, 23) : p
+      return boundary ? ink : jump > depthCutoff ? light(p, 0.39, 23) : p
     }
     for (let y = top; y < bottom; y += samples)
       for (let x = left; x < right; x += samples) {

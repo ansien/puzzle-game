@@ -12,8 +12,19 @@ const showTop = new Set([
 ])
 function modelPreview(canvas, k, v, size = 26, samples = 1) {
   const model = meshBuilder()
-  const top = showTop.has(names[k])
-  model.add(itemMesh(names[k], v), 0, 0, 0, top ? -0.65 : -0.48, 60, top ? -0.82 : 0.17)
+  const name = names[k]
+  const top = showTop.has(name)
+  const source = itemMesh(name, v)
+  if (name === 'Coins') {
+    // Use distinct gold tones for the rim and raised face at icon scale.
+    const coin = source.map(([color, ...points]) => {
+      const rim = points.some((p) => Math.hypot(p[0], p[1]) > 0.8)
+      return [rim ? '#ff9c12' : color, ...points]
+    })
+    model.add(coin, 0, 0, 0, -0.65, 60, -0.29)
+  } else {
+    model.add(source, 0, 0, 0, top ? -0.65 : -0.48, 60, top ? -0.82 : 0.17)
+  }
   let l = Infinity,
     r = -Infinity,
     t = Infinity,
@@ -28,7 +39,14 @@ function modelPreview(canvas, k, v, size = 26, samples = 1) {
     }
   const w = Math.max(r - l, b - t) * 1.085
   const view = { width: w, height: w, left: (l + r - w) / 2, upper: (t + b - w) / 2 }
-  return roomRenderer(canvas, view, { preview: model.faces }, [], size / w, samples)
+  return roomRenderer(
+    canvas,
+    view,
+    { preview: model.faces, shiny: name === 'Coins' || name === 'Gems' },
+    [],
+    size / w,
+    samples,
+  )
 }
 const previewCache = new Map()
 function renderPreviews(root) {

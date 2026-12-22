@@ -84,6 +84,21 @@ for (let k = 0; k < names.length; k++) {
   modelPreview(canvas, k, k % 8, 48)
   const pixels = new Uint32Array(data.buffer)
   assert(pixels.some((p) => p >>> 24 === 255) && pixels[0] === 0, names[k])
+  if (names[k] === 'Coins' || names[k] === 'Gems') {
+    modelPreview(canvas, k, 4)
+    let visible = 0,
+      gold = 0,
+      highlights = 0
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b, a] = data.subarray(i, i + 4)
+      if (!a) continue
+      visible++
+      if (r > 230 && g > 145 && b < 100) gold++
+      if (r > 230 && g > 170 && b > 180) highlights++
+    }
+    if (names[k] === 'Coins') assert(gold > visible / 2, 'gold coin face at HUD size')
+    else assert(highlights > visible * 0.05, 'bright facet on pink HUD gem')
+  }
 }
 assert(levels >= 60, 'Keep all released rooms')
 assert.equal(new Set(names).size, names.length, 'Collectible names must be unique')
