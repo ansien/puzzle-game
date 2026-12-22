@@ -24,6 +24,10 @@ Choose the level name to replay an unlocked room with a shuffled layout. The 60 
 
 ## Publish and maintain
 
+The rooms use a fixed orthographic Three.js camera. `dist/isometric.js` defines the surfaces and checks placement using model footprints. `dist/interior.js` builds the furnishings and `dist/models.js` builds the collectibles. `dist/world.js` handles GPU rendering, shadows, outlines and picking. The software renderer in `dist/mesh.js` also renders the item previews and runs the board when WebGL 2 is unavailable. Pinch or use the wheel to adjust zoom from 1× to 3×. The game remembers the zoom level until you change it.
+
+Run `node build.cjs` after updating Three.js to refresh the bundled library and standalone file. Run `node atlas.cjs` to regenerate the room gallery and collectible sheet in `review`. The gallery uses the software renderer. Earlier saved layouts are repacked on load, keeping collected items, tray contents and undo history.
+
 The contents of **dist** are the complete static site, including the game source. Each push to `main` runs the game checks and runs `node publish.cjs` to package **dist** into **site** for GitHub Pages. Each release has content-derived URLs for the assets and service worker. Online launches check for the latest page. Offline launches use the last fully cached release. [Open the updated game](https://andries.io/puzzle-game/play.html) if an older installation keeps showing the original version.
 
 For local development, run `python -m http.server 8242 --bind 127.0.0.1 --directory dist` from this folder. Visit http://127.0.0.1:8242/ on that computer. For a production preview, run `node publish.cjs` and serve **site** instead. Run `node check.cjs` to validate the rules and asset list. Run `npm ci` and `node build.cjs` to regenerate the PNG icons and desktop HTML. The static game has no build-time dependencies at runtime.

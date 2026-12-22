@@ -5,27 +5,49 @@ function deal(level,random=Math.random){
  const totals={},pieces=[]
  let id=0
  order.forEach((k,i)=>{
-   totals[k]=level===1?[5,5,3,3,4,3][i]:3+Math.floor(chapter/2)+Math.floor(random()*(3+chapter%2))
-   for(let v=0;v<totals[k];v++)pieces.push({id:id++,k,v:(v+chapter)%8,depth:i+random()*5})
+   totals[k]=Math.max(6,Math.ceil(65/order.length))+Math.floor(chapter/2)+Math.floor(random()*3)
+   for(let v=0;v<totals[k];v++)pieces.push({id:id++,k,v:(v+chapter)%8,depth:i+random()*4})
  })
  pieces.sort((a,b)=>b.depth-a.depth)
- // Keep each layer spread out, with later goals buried under the first pair.
- const n=room<3?1:surfaces(spec.layout).length
- const dense=room>=3&&n===1&&pieces.length>36
- const columns=n===3?3:n===2?4:dense?8:5,rows=n===1?(dense?5:4):3
- const cells=Array.from({length:columns*rows*n},(_,i)=>i)
- let deck=shuffle([...cells])
- pieces.forEach((p,i)=>{
-    if(i>0&&i%cells.length===0)deck=shuffle([...cells])
-    const cell=deck[i%cells.length],local=cell%(columns*rows)
-    p.zone=Math.floor(cell/(columns*rows))
-    const jitter=room<3?.38:n===1?.96:.63
-    p.u=Math.max(-.55,Math.min(.55,(local%columns+(random()-.5)*jitter)/(columns-1)-.5))
-    p.row=(Math.floor(local/columns)+(random()-.5)*.38)/(rows-1)-.5
-    p.a=(random()-.5)*([4,5,9,12,16].includes(p.k)?34:59)
-    p.size=.91+random()*.23
- })
- return {edition:3,level,room,chapter,totals,pieces,goals:order.slice(0,2),queue:order.slice(2),tray:[],counts:Array(names.length).fill(0),time:0}
+ furnish(spec,pieces,random)
+ return {edition:6,level,room,chapter,totals,pieces,goals:order.slice(0,2),queue:order.slice(2),tray:[],counts:Array(names.length).fill(0),time:0}
+}
+function upgradeDeal(run,history=[]){
+ if(!run||![3,4,5].includes(run.edition))return run
+ let seed=run.level
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const snapshots=[...history,run]
+ const byId=new Map()
+ for(const state of snapshots){
+  for(const p of state.pieces.concat(state.tray))byId.set(p.id,p)
+ }
+ // Lay out all restorable items once so Undo keeps the same room.
+ const pieces=[...byId.values()].sort((a,b)=>a.id-b.id)
+ furnish(catalog[run.room],pieces,random)
+ const order=new Map(pieces.map((p,i)=>[p.id,i]))
+ for(const state of snapshots){
+  for(const p of state.pieces.concat(state.tray)){
+   const {position,a,size}=byId.get(p.id)
+   Object.assign(p,{position,a,size})
+  }
+  state.pieces.sort((a,b)=>order.get(a.id)-order.get(b.id))
+  state.edition=6
+ }
+ return run
+}
+function hintPiece(s){
+ let best,remaining=Infinity
+ // Scan backwards to preserve the existing board order on equal progress.
+ for(let i=s.pieces.length-1;i>=0;i--){
+  const p=s.pieces[i],k=p.k
+  if(!s.goals.includes(k))continue
+  const left=s.totals[k]-s.counts[k]
+  if(left>0&&(!best||left<remaining||(left===remaining&&s.counts[k]>s.counts[best.k]))){
+   best=p
+   remaining=left
+  }
+ }
+ return best
 }
 function move(s,id){
  const i=s.pieces.findIndex(o=>o.id===id)

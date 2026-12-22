@@ -1,14 +1,14 @@
 // Each entry specifies the stage, light, scenery, furniture and the actual inventory.
 const chapterNames=['At home','Market street','Made by hand','Out and about','After sunset']
 const catalog=`
-Sunny Study|study honey day shelf lamp pots|Notebooks Photos Glasses Cameras Pencils Headsets
-Mint Bedroom|bed mint day pillows bed shelf|Hats Shorts Socks Shirts Teddies Bows
-Cozy Lounge|lounge peach day shelf sofa plant|Bags Mugs Remotes Plants Teddies Photos Headsets Cookies
-Garden Nook|corner mint garden buckets plant pots|Plants Flowers Cans Seeds Shovels Leaves Hats Bottles
+Sunny Study|study honey day shelf lamp pots|Notebooks Photos Glasses Cameras Pencils Headsets Keys Books Letters Mugs
+Mint Bedroom|bed mint day pillows bed shelf|Hats Shorts Socks Shirts Teddies Bows Shoes Scarves Books Brushes
+Cozy Lounge|lounge peach day shelf sofa plant|Bags Mugs Remotes Plants Teddies Photos Headsets Cookies Keys Books Hats Glasses Socks
+Garden Nook|corner mint garden buckets plant pots|Plants Flowers Cans Seeds Shovels Leaves Hats Bottles Apples Boots
 Art Studio|bench coral loft pins easel paints|Paint Tubes Pencils Paintbrushes Notebooks Scissors Rolls Photos
 Lilac Loft|floor lilac stars chair loftbed books|Socks Scarves Teddies Stars Notebooks Photos Mugs Glasses
 Pancake Kitchen|island butter tiles fridge cooker pantry|Milk Bowls Apples Jam Bread Mugs Cherries Jars
-Laundry Day|split sea tiles basket washer rack|Towels Soap Socks Shirts Shorts Bottles Brushes Shoes
+Laundry Day|split sea tiles basket washer rack|Towels Soap Socks Shirts Shorts Bottles Brushes Shoes Scarves Bows
 Puppy Porch|mat leaf garden fence kennel plant|Bones Paws Balls Brushes Bowls Bottles Towels Bows
 Toy Fort|floor candy stars blocks tent toys|Trucks Blocks Robots Teddies Balls Rockets Planes Boats
 Dressing Room|vanity rose stripe clothes mirror drawers|Perfume Bows Brushes Watches Glasses Bags Shoes Hats

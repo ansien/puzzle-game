@@ -11,11 +11,21 @@ const icons={
  hint:path('M37 68C34 57 19 53 19 34A31 31 0 0 1 81 34C81 53 66 57 63 68Z',white,'stroke-width="5"')+path('M40 77H60M44 87H56M49 66V47L39 37M49 47L60 37','none','stroke-width="6"')+oval(35,25,5,7,gold,bare),
  lock:path('M27 48V32A23 23 0 0 1 73 32V48','none','stroke-width="10"')+rect(14,42,72,51,9,'#ffecbc','stroke-width="5"')+path('M50 62v12','none','stroke-width="11"')
 }
-const ico=k=>svg(icons[k]),art=(p)=>svg(object(p.k,p.v))
+const ico=k=>svg(icons[k])
+
 const storeKey='pocket-tidy-v2'
 let data={best:{},sound:true},s,undo=[],audio,started=false,tick=performance.now(),messageTimer,glint,scale=1,dx=0,dy=0,modal='',hintCount=3
 try{data=JSON.parse(localStorage.getItem(storeKey))||data}catch{}
-function save(){try{localStorage.setItem(storeKey,JSON.stringify({...data,run:s.pieces.length?s:null,undo:undo.slice(-4),hintCount}))}catch{}}
+const maxZoom=3
+scale=Math.max(1,Math.min(maxZoom,Number(data.zoom)||1))
+dx=(Number(data.panX)||0)*innerWidth
+dy=(Number(data.panY)||0)*innerHeight
+let zoomSave
+function saveView(){
+ clearTimeout(zoomSave)
+ zoomSave=setTimeout(save,180)
+}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify({...data,zoom:scale,panX:dx/innerWidth,panY:dy/innerHeight,run:s.pieces.length?s:null,undo:undo.slice(-4),hintCount}))}catch{}}
 function chime(n){
  if(!data.sound)return
  try{
@@ -31,25 +41,31 @@ function say(text,ms=2600){
  if(ms)messageTimer=setTimeout(()=>$('message').textContent='',ms)
 }
 const capacity=()=>data.best[4]?7:data.best[2]?6:5
-let backdrop=''
+let renderer,backdrop=''
 function layout(){
  const w=innerWidth,h=innerHeight,spec=catalog[s.room]
  const lowerEdge=installed?$('slots'):installButton
  const camera=roomCamera(s.room,w,h,$('goals').getBoundingClientRect().bottom+6,lowerEdge.getBoundingClientRect().top-6)
- const scene=[s.room,s.chapter,camera.box].join('|')
+ const scene=[s.room,camera.box].join('|')
  if(scene!==backdrop){
-  $('room').innerHTML=s.room<3?room(s.room,s.chapter,camera):scenery(spec,camera)
+  const density=Math.min(Math.max(.76,camera.scale*Math.max(1.25,devicePixelRatio)),Math.sqrt(1450000/(camera.width*camera.height)))
+  renderer?.dispose?.()
+  renderer=gameRenderer($('room'),camera,spec,s.pieces,density)
   backdrop=scene
  }
  const total=Object.values(s.totals).reduce((a,b)=>a+b,0)
  for(const p of s.pieces){
   const el=$('p'+p.id)
   if(!el)continue
-  const [x,y,side]=piecePose(spec,p,total,camera)
+  const [x,y,side]=piecePose(spec,p,total)
   const px=(x-camera.left)*camera.scale,py=(y-camera.upper)*camera.scale
-  el.style.cssText='left:'+px+'px;top:'+py+'px;--size:'+side*camera.scale+'px;--angle:'+p.a+'deg;'
+  el.style.cssText='left:'+px+'px;top:'+py+'px;--size:'+side*camera.scale+'px;--angle:0deg'
  }
  transform()
+}
+function visibleItem(x,y){
+ const id=renderer.pick(x,y)
+ return id<0?null:$('p'+id)
 }
 function transform(){
  const X=(scale-1)*innerWidth/2,Y=(scale-1)*innerHeight/2
@@ -57,26 +73,29 @@ function transform(){
  $('world').style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')'
 }
 function zoom(next,x=innerWidth/2,y=innerHeight/2){
- next=Math.max(1,Math.min(3,next))
+ next=Math.max(1,Math.min(maxZoom,next))
  dx+=(x-innerWidth/2-dx)*(1-next/scale)
  dy+=(y-innerHeight/2-dy)*(1-next/scale)
- scale=next;transform()
+ scale=next;transform();saveView()
 }
 function hud(){
  $('level').innerHTML='<small>Level '+s.level+'</small>'+titles[s.room]
  $('timer').innerHTML=ico('timer')+timeText(s.time)
  audioLabels()
- $('goals').innerHTML=s.goals.map((k,i)=>'<div id="target'+i+'" class="goal">'+(k===null?svg(star,'-18 -18 36 36')+'<b>Sorted!</b>':art({k,v:s.chapter%8})+'<div><b class="'+(names[k].length>9?'long':'')+'">'+names[k]+'</b><div class="progress"><i style="width:'+100*s.counts[k]/s.totals[k]+'%"></i><span>'+s.counts[k]+' / '+s.totals[k]+'</span></div></div>')+'</div>').join('')
+ $('goals').innerHTML=s.goals.map((k,i)=>'<div id="target'+i+'" class="goal">'+(k===null?art({k:names.indexOf('Stars'),v:2})+'<b>Sorted!</b>':art({k,v:s.chapter%8})+'<div><b class="'+(names[k].length>9?'long':'')+'">'+names[k]+'</b><div class="progress"><i style="width:'+100*s.counts[k]/s.totals[k]+'%"></i><span>'+s.counts[k]+' / '+s.totals[k]+'</span></div></div>')+'</div>').join('')
  $('slots').innerHTML=repeat(7,i=>i>=capacity()?'<div class="extra" aria-label="Locked slot">'+ico('lock')+'</div>':'<div id="slot'+i+'">'+(s.tray[i]?art(s.tray[i]):'')+'</div>')
+ renderPreviews($('goals'));renderPreviews($('slots'))
  $('undo').style.opacity=undo.length?'1':'.76'
  $('hint').innerHTML=ico('hint')+'<em>'+hintCount+'</em>'
 }
 function draw(){
- $('pile').innerHTML=s.pieces.map(p=>'<button class="item" id="p'+p.id+'" data-id="'+p.id+'" aria-label="Collect '+names[p.k]+'">'+art(p)+'</button>').join('')
+ backdrop=''
+ $('pile').innerHTML=s.pieces.map(p=>'<button class="item" id="p'+p.id+'" data-id="'+p.id+'" aria-label="Collect '+names[p.k]+'"></button>').join('')
  hud();layout()
 }
 function start(level,resume=false){
- closePanel();zoom(1);started=false;tick=performance.now()
+ closePanel();started=false;tick=performance.now()
+ if(!resume)dx=dy=0
  if(resume){s=data.run;undo=data.undo||[];hintCount=data.hintCount??3}
  else{s=deal(level);undo=[];hintCount=3}
  
@@ -88,8 +107,8 @@ function fly(el,target){
  if(!target||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const b=el.getBoundingClientRect(),to=target.getBoundingClientRect(),f=document.createElement('div')
  f.className='fly';f.style.cssText='width:'+b.width+'px;height:'+b.height+'px;left:'+b.left+'px;top:'+b.top+'px;rotate:'+el.style.getPropertyValue('--angle')
- // Move the SVG with its paint definitions so each ID stays unique.
- f.append(el.firstElementChild);document.body.append(f)
+ // The moving icon uses the same art as the goal and tray.
+ f.innerHTML=art(s.pieces.find(p=>p.id===+el.dataset.id));renderPreviews(f);document.body.append(f)
  let x=to.x+to.width/2-b.x-b.width/2,y=to.y+to.height/2-b.y-b.height/2
  f.animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.22},{transform:'translate('+x+'px,'+y+'px) scale(.27)',opacity:.3}],{duration:340,easing:'ease-in-out'}).onfinish=()=>f.remove()
 }
@@ -101,7 +120,7 @@ function collect(el){
  const idx=s.goals.indexOf(p.k)
  undo.push(JSON.stringify(s));if(undo.length>16)undo.shift()
  fly(el,idx>=0?$('target'+idx):$('slot'+s.tray.length))
- move(s,id);el.remove()
+ move(s,id);el.remove();renderer.render(id)
  if(idx<0){chime(210);say('Saved until '+names[p.k].toLowerCase()+' appear',1600)}
  else{
  chime(470+50*s.counts[p.k])
@@ -115,21 +134,24 @@ function back(){
  if(!undo.length){say('Nothing to undo yet');return}
  closePanel();const time=s.time;s=JSON.parse(undo.pop());s.time=time;draw();save();say('Move undone',1100);chime(360)
 }
-function uncover(){
- // Rescue a blocked board without changing targets, tray contents or elapsed time.
- const next=s.pieces.findLast(p=>s.goals.includes(p.k))
- if(!next)return
- s.pieces.splice(s.pieces.indexOf(next),1);s.pieces.push(next)
- draw();closePanel();save()
- glint=$('p'+next.id);glint.classList.add('glow')
- say('A match is on top',1600)
+function highlightMatch(){
+ const p=hintPiece(s)
+ if(!p)return false
+ glint?.classList.remove('glow')
+ glint=$('p'+p.id)
+ if(scale>1){
+  const r=glint.getBoundingClientRect()
+  dx+=innerWidth/2-r.left-r.width/2
+  dy+=innerHeight/2-r.top-r.height/2
+  transform()
+ }
+ glint.classList.add('glow')
+ say('Tap the glowing item')
+ return true
 }
 function hint(){
- if(!hintCount){panel('rescue','Need a hand?','<p>Bring one matching item to the top for 15 extra seconds on your timer.</p>'+action('Reveal a match · +15s','rescue')+action('Keep looking','resume',true));return}
- zoom(1);glint?.classList.remove('glow')
- let p=s.pieces.findLast(o=>s.goals.includes(o.k))
- if(!p)return
- glint=$('p'+p.id);glint.classList.add('glow');hintCount--;started=true;hud();save();say('Tap the glowing item');chime(830)
+ if(!hintCount){panel('rescue','Need a hand?','<p>Highlight one match for 15 extra seconds on your timer.</p>'+action('Reveal a match · +15s','rescue')+action('Keep looking','resume',true));return}
+ if(highlightMatch()){hintCount--;started=true;hud();save();chime(830)}
 }
 const action=(text,cmd,secondary=false)=>'<button data-cmd="'+cmd+'" class="action '+(secondary?'secondary':'')+'">'+text+'</button>'
 function panel(id,title,content,escape='resume'){
@@ -155,7 +177,7 @@ function celebrate(){
 function win(){
  const stars=rating(s.time),old=data.best[s.level],before=capacity()
  data.best[s.level]=Math.min(old??Infinity,Math.max(.01,s.time))
- save();chime(780);setTimeout(()=>chime(1040),200);zoom(1)
+ save();chime(780);setTimeout(()=>chime(1040),200)
  panel('won','All tidy!','<div class="stars">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</div><p>'+titles[s.room]+' · '+timeText(s.time)+'<br>Best '+timeText(data.best[s.level])+'</p>'+(before<capacity()?'<p>You earned an extra tray slot!</p>':'')+action(s.level<levels?'Next level':'Play again',s.level<levels?'next':'restart')+'<div class="line">'+action('Replay','restart',true)+action('Levels','levels',true)+'</div>','')
  celebrate()
 }
@@ -203,8 +225,18 @@ function install(){
   action(back==='pause'?'Back':'Got it',back),back)
  $('panel').scrollTop=0
 }
-const commands={settings,resetAudio,music:()=>toggleAudio('music'),sound:()=>toggleAudio('sound'),track:changeSong,rescue:()=>{s.time+=15;started=true;zoom(1);uncover()},resume:closePanel,undo:back,pause,help,install,prompt:()=>{installer?.prompt();installer=null;closePanel()},restart:()=>start(s.level),next:()=>start(s.level+1),levels:()=>levelList(Math.floor((s.level-1)/12)),more:()=>levelList(page+1),prev:()=>levelList(page-1),won:win}
-$('panel').onclick=e=>{const c=e.target.closest('button')?.dataset.cmd;if(c?.startsWith('go'))start(+c.slice(2));else commands[c]?.()}
+const commands={settings,resetAudio,music:()=>toggleAudio('music'),sound:()=>toggleAudio('sound'),track:changeSong,rescue:()=>{s.time+=15;started=true;closePanel();highlightMatch();save()},resume:closePanel,undo:back,pause,help,install,prompt:()=>{installer?.prompt();installer=null;closePanel()},restart:()=>start(s.level),next:()=>start(s.level+1),levels:()=>levelList(Math.floor((s.level-1)/12)),more:()=>levelList(page+1),prev:()=>levelList(page-1),won:win}
+// A touch that opens a dialog on pointerup can send its synthesized click
+// to the newly exposed button. Only accept presses begun in the dialog.
+let panelPress=false
+$('panel').onpointerdown=()=>{panelPress=true}
+$('panel').onpointercancel=()=>{panelPress=false}
+$('panel').onclick=e=>{
+ if(e.detail&&!panelPress)return
+ panelPress=false
+ const c=e.target.closest('button')?.dataset.cmd
+ if(c?.startsWith('go'))start(+c.slice(2));else commands[c]?.()
+}
 $('panel').oncancel=e=>{e.preventDefault();$('panel').querySelector('.close')?.click()}
 $('pause').innerHTML=ico('pause');$('pause').onclick=pause
 $('undo').innerHTML=ico('undo');$('undo').onclick=back
@@ -216,7 +248,15 @@ let drag=false,selected
 function span(){const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 space.onpointerdown=e=>{
  if(e.button)return
- if(points.size===0){selected=e.target.closest('.item');drag=false}
+ panelPress=false
+ if(points.size===0){
+  selected=visibleItem(e.clientX,e.clientY)
+  if(glint?.isConnected&&glint.classList.contains('glow')){
+   const b=glint.getBoundingClientRect()
+   if(Math.hypot(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2)<b.width/2)selected=glint
+  }
+  drag=false
+ }
  else drag=true
  points.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY})
  space.setPointerCapture(e.pointerId)
@@ -226,15 +266,24 @@ space.onpointermove=e=>{
  const a=points.size===2?span():0,tx=e.clientX-p.x,ty=e.clientY-p.y
  p.x=e.clientX;p.y=e.clientY
  if(Math.hypot(p.x-p.ox,p.y-p.oy)>8)drag=true
- if(a){const [u,v]=points.values();zoom(scale*span()/a,(u.x+v.x)/2,(u.y+v.y)/2)}
+ if(a){
+  // Move the old midpoint to the new one before scaling around it.
+  const [u,v]=points.values()
+  dx+=tx/2;dy+=ty/2
+  zoom(scale*span()/a,(u.x+v.x)/2,(u.y+v.y)/2)
+ }
  else if(drag){dx+=tx;dy+=ty;transform()}
 }
-space.onpointerup=e=>{if(points.delete(e.pointerId)&&!drag)collect(selected)}
+space.onpointerup=e=>{
+ if(!points.delete(e.pointerId))return
+ if(drag)saveView()
+ else collect(selected)
+}
 space.onpointercancel=e=>{points.delete(e.pointerId);drag=true}
 space.onclick=e=>{if(e.detail===0)collect(e.target.closest('.item'))}
 space.onwheel=e=>{e.preventDefault();zoom(scale*Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)}
 window.addEventListener('pagehide',save)
-window.onresize=()=>{zoom(1);layout()}
+window.onresize=layout
 window.onkeydown=e=>{if(e.key==='Escape'&&!modal){e.preventDefault();pause()}}
 document.onvisibilitychange=()=>{if(document.hidden){save();if(!modal&&started)pause()}tick=performance.now()}
 setInterval(()=>{let now=performance.now()
@@ -242,6 +291,11 @@ setInterval(()=>{let now=performance.now()
  tick=now
 },200)
 // Preserve earned stars and unlocks when a saved board predates themed rooms.
-start(data.run?.level||Math.min(levels,Object.keys(data.best).length+1),data.run?.edition===3)
+if([3,4,5].includes(data.run?.edition)){
+ const history=(data.undo||[]).map(entry=>JSON.parse(entry))
+ upgradeDeal(data.run,history)
+ data.undo=history.map(entry=>JSON.stringify(entry))
+}
+start(data.run?.level||Math.min(levels,Object.keys(data.best).length+1),data.run?.edition===6)
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>say('Online play only in this browser'))
 

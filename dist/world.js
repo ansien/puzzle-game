@@ -1,0 +1,141 @@
+// Keep a single WebGL context across rounds. World (u,v,z) maps to
+// (u,-v,z) so that both game axes point down the screen.
+let gpu
+function gameRenderer(canvas,view,spec,pieces,density){
+ if(!gpu){
+  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false})
+  if(!gl)return roomRenderer(canvas,view,spec,pieces,density)
+  gpu=new THREE.WebGLRenderer({canvas,context:gl,antialias:true})
+  gpu.shadowMap.enabled=true
+  gpu.shadowMap.type=THREE.PCFShadowMap
+  gpu.setClearColor(0xffedcd)
+  canvas.addEventListener('webglcontextrestored',()=>{backdrop='';layout()})
+ }
+ const scene=new THREE.Scene()
+ const camera=new THREE.OrthographicCamera(
+  (view.left-720)/Math.SQRT2,(view.left+view.width-720)/Math.SQRT2,
+  -view.upper/Math.sqrt(1.5),-(view.upper+view.height)/Math.sqrt(1.5),1,16500)
+ camera.position.set(5000,-5000,5000)
+ camera.up.set(0,0,1)
+ camera.lookAt(0,0,0)
+ density=Math.min(Math.max(density,view.scale*Math.max(1.5,devicePixelRatio)),Math.sqrt(3000000/(view.width*view.height)))
+ const width=Math.ceil(view.width*density),height=Math.ceil(view.height*density)
+ gpu.setSize(width,height,false)
+ const fill=new THREE.HemisphereLight(0xfffaff,0xffdbcd,2.1)
+ fill.position.set(0,0,1)
+ const sun=new THREE.DirectionalLight(0xfff3d9,1.8)
+ sun.target.position.set(660,-660,0)
+ sun.position.set(880,-1240,1550)
+ sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-1080,right:1080,top:1080,bottom:-1080,near:100,far:3000})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.mapSize.set(2048,2048)
+ sun.shadow.bias=-.00009
+ sun.shadow.normalBias=1.3
+ sun.shadow.radius=2
+ scene.add(fill,sun,sun.target)
+ const paint=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})
+ // Keep an antialiased visible-item mask in the color target's alpha.
+ // This respects furniture occlusion and never outlines hidden edges.
+ const furnishings=paint.clone()
+ furnishings.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+   '#include <opaque_fragment>\n gl_FragColor.a = 0.0;')
+ }
+ const target=new THREE.WebGLRenderTarget(width,height,{samples:4,colorSpace:THREE.SRGBColorSpace})
+ const overlay=new THREE.Scene()
+ const finish=new THREE.ShaderMaterial({
+  depthTest:false,depthWrite:false,
+  uniforms:{picture:{value:target.texture},stepSize:{value:new THREE.Vector2(1.35*density/width,1.35*density/height)}},
+  vertexShader:`varying vec2 at;
+   void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D picture;
+   uniform vec2 stepSize;
+   varying vec2 at;
+   void main(){
+    vec4 p=texture2D(picture,at);
+    vec2 h=vec2(stepSize.x,0.),v=vec2(0.,stepSize.y);
+    float hi=max(max(texture2D(picture,at+h).a,texture2D(picture,at-h).a),
+                 max(texture2D(picture,at+v).a,texture2D(picture,at-v).a));
+    float shadow=texture2D(picture,at+v*2.).a;
+    vec3 rich=mix(vec3(dot(p.rgb,vec3(.21,.72,.07))),p.rgb,1.06);
+    vec3 col=mix(p.rgb,rich*1.04,p.a);
+    col*=1.-.24*max(0.,shadow-p.a);
+    gl_FragColor=vec4(mix(col,vec3(.088,.032,.018),.82*max(0.,hi-p.a)),1.);
+    #include <colorspace_fragment>
+   }`
+ })
+ const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),finish)
+ quad.frustumCulled=false
+ overlay.add(quad)
+ const cache=new Map(),objects=new Map(),colors=new Map()
+ function geometry(key,faces){
+  if(cache.has(key))return cache.get(key)
+  const positions=[],tints=[]
+  for(const [hex,a,b,c,d] of faces){
+   if(!colors.has(hex))colors.set(hex,new THREE.Color(hex))
+   const col=colors.get(hex)
+   for(const p of d?[a,c,b,a,d,c]:[a,c,b]){
+    positions.push(p[0],-p[1],p[2])
+    tints.push(col.r,col.g,col.b)
+   }
+  }
+  const geo=new THREE.BufferGeometry()
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(tints,3))
+  geo.computeVertexNormals()
+  geo.computeBoundingSphere()
+  cache.set(key,geo)
+  return geo
+ }
+ function add(geo){
+  const mesh=new THREE.Mesh(geo,paint)
+  mesh.receiveShadow=mesh.castShadow=true
+  scene.add(mesh)
+  return mesh
+ }
+ const interior=add(geometry('room',buildInterior(spec).faces))
+ interior.material=furnishings
+ for(const p of pieces){
+  const {u,v,z}=p.position
+  const mesh=add(geometry(p.k+'-'+p.v,itemMesh(names[p.k],p.v)))
+  mesh.scale.setScalar(contactRadius(p))
+  mesh.rotation.z=-p.a*Math.PI/180
+  mesh.position.set(u,-v,z)
+  mesh.userData.piece=p.id
+  objects.set(p.id,mesh)
+ }
+ function render(id){
+  if(objects.has(id)){
+   scene.remove(objects.get(id))
+   objects.delete(id)
+  }
+  gpu.setRenderTarget(target)
+  gpu.render(scene,camera)
+  gpu.setRenderTarget(null)
+  gpu.render(overlay,camera)
+ }
+ render()
+ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2()
+ function pick(x,y){
+  const rect=canvas.getBoundingClientRect()
+  ndc.set((x-rect.left)*2/rect.width-1,1-(y-rect.top)*2/rect.height)
+  ray.setFromCamera(ndc,camera)
+  const target=ray.intersectObjects([...objects.values()],false)[0]
+  if(!target)return -1
+  ray.far=target.distance-.01
+  const hidden=ray.intersectObject(interior,false).length>0
+  ray.far=Infinity
+  return hidden?-1:target.object.userData.piece
+ }
+ function dispose(){
+  for(const geo of cache.values())geo.dispose()
+  paint.dispose()
+  furnishings.dispose()
+  finish.dispose()
+  quad.geometry.dispose()
+  target.dispose()
+  sun.shadow.dispose()
+ }
+ return {pick,render,dispose}
+}
