@@ -3,6 +3,8 @@ const assert = require('node:assert')
 const { difficulty, topOf } = require('../src/game/piles.js')
 const { deal, move, solve, hintPiece, upgradeDeal, edition } = require('../src/game/rules.js')
 const { levels, catalog } = require('../src/game/catalog.js')
+const { names } = require('../src/game/collectibles.js')
+const { endings } = require('../src/game/story.js')
 const {
   piecePose,
   roomGeometry,
@@ -43,6 +45,23 @@ for (let level = first; level <= levels; level += stride) {
       )
     }
     assert.equal(total, 85 + level)
+    const inventory = Object.keys(s.totals).map(Number)
+    assert(inventory.length >= 16)
+    for (const k of catalog[s.room].items.slice(0, 6)) assert(inventory.includes(k))
+    for (const k of inventory) {
+      const matches = s.pieces.filter((p) => p.k === k)
+      assert(s.totals[k] >= 2 && s.totals[k] <= 7)
+      assert.equal(matches.length, s.totals[k])
+      assert.equal(new Set(matches.map((p) => p.v)).size, matches.length)
+    }
+    if (endings[level]) {
+      assert.equal(names[s.ending], endings[level])
+      const pair = s.pieces.filter((p) => p.k === s.ending)
+      assert.equal(pair.length, 2)
+      assert(pair.every((p) => p.pile == null))
+      move(s, pair[0].id)
+      assert.equal(s.pieces.length, total)
+    }
     assert(
       s.pieces.filter((p) => p.cover != null).length >= 8,
       'buried items in ' + catalog[s.room].title,
@@ -56,6 +75,8 @@ for (let level = first; level <= levels; level += stride) {
     assert(Math.abs(s.pieces.filter((p) => p.pile != null).length - total * fraction) < 3)
     const solution = solve(s, peak)
     assert.equal(solution.length, total)
+    if (endings[level])
+      for (const id of solution.slice(-2)) assert.equal(s.pieces.find((p) => p.id === id).k, s.ending)
     assert.equal(solve(s, peak - 1), null)
     const copy = structuredClone(s)
     let occupancy = 0
@@ -143,7 +164,7 @@ for (let level = first; level <= levels; level += stride) {
       assert.equal(s.counts.reduce((a, b) => a + b, 0) + s.tray.length + s.pieces.length, total)
     const snapshot = JSON.stringify(s)
     for (let i = 0; i < max; i++) {
-      const p = s.pieces.find((o) => o.cover == null && !s.goals.includes(o.k))
+      const p = s.pieces.find((o) => o.cover == null && !s.goals.includes(o.k) && o.k !== s.ending)
       move(s, p.id)
       check()
     }

@@ -13,21 +13,31 @@ function floorPoint(x, y, z = 0) {
 }
 
 const flatItems = new Set(
-  'Notebooks Photos Letters Books Envelopes Cards Stamps Maps Tickets Shirts Shorts Socks Towels Scarves'.split(
+  'Notebooks Photos Letters Books Envelopes Cards Stamps Maps Tickets Shirts Shorts Socks Towels Scarves Passports Scrolls Mats Circuits Dominoes Flags Calculators Rulers'.split(
     ' ',
   ),
 )
 
 const uprightItems = new Set(
-  'Cameras Bags Mugs Teddies Plants Bottles Jars Milk Cans Perfume Candles Robots Lanterns Paintbrushes'.split(
+  'Cameras Bags Mugs Teddies Plants Bottles Jars Milk Cans Perfume Candles Robots Lanterns Paintbrushes Kettlebells Trophies Teapots Pears Peppers Bulbs Pines Birds Pawns Hourglasses Goblets Helmets'.split(
     ' ',
   ),
 )
-const softItems = new Set('Shirts Shorts Socks Towels Scarves Teddies Mittens Hats Bags Bows'.split(' '))
-const fragileItems = new Set(
-  'Mugs Plants Cans Bottles Candles Jars Milk Flasks Jam Perfume Bowls Tea'.split(' '),
+const softItems = new Set(
+  'Shirts Shorts Socks Towels Scarves Teddies Mittens Hats Bags Bows Slippers Pillows Headbands'.split(
+    ' ',
+  ),
 )
-const smallItems = new Set('Keys Cookies Remotes Watches Buttons Coins Glasses Bolts Seeds'.split(' '))
+const fragileItems = new Set(
+  'Mugs Plants Cans Bottles Candles Jars Milk Flasks Jam Perfume Bowls Tea Plates Teapots Bulbs Mirrors Hourglasses'.split(
+    ' ',
+  ),
+)
+const smallItems = new Set(
+  'Keys Cookies Remotes Watches Buttons Coins Glasses Bolts Seeds Clips Erasers Macarons Pears Berries Bees Acorns Rings Pearls'.split(
+    ' ',
+  ),
+)
 // Fruit fills its disc, while the can's spout and handle span half of it.
 const itemRadii = { Apples: 29, Limes: 25, Cherries: 29, Cans: 70, Bottles: 32, Flowers: 44 }
 // Intersect a viewing ray with the furniture. Moving one unit up the
@@ -405,7 +415,11 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
           for (const q of placed) {
             if (spot.support === q.spot.support && !separate(shape, q.shape, u - q.spot.u, v - q.spot.v))
               return
-            const dist = ((x - q.x) ** 2 + (y - q.y) ** 2) / ((size + q.size) * 0.5) ** 2
+            // A large object on a raised surface can hide a small one
+            // behind it even when their average spacing looks sufficient.
+            const distance2 = (x - q.x) ** 2 + (y - q.y) ** 2
+            if (distance2 < (0.46 * Math.max(size, q.size)) ** 2) return
+            const dist = distance2 / ((size + q.size) * 0.5) ** 2
             if (dist < 0.27) return
             clearance = Math.min(clearance, dist)
           }

@@ -4,6 +4,7 @@ const { nearbyTouch, touchPadding } = require('../src/ui/touch.js')
 const { deal, move, hintPiece, rating } = require('../src/game/rules.js')
 const { levels, catalog } = require('../src/game/catalog.js')
 const { names } = require('../src/game/collectibles.js')
+const { endings, story } = require('../src/game/story.js')
 const {
   piecePose,
   fitToArea,
@@ -104,6 +105,16 @@ for (let k = 0; k < names.length; k++) {
   }
 }
 assert(levels >= 60, 'Keep all released rooms')
+assert.equal(story.length, levels)
+assert.equal(new Set(catalog.flatMap((s) => s.items)).size, names.length)
+for (const [level, name] of Object.entries(endings))
+  assert(catalog[level - 1].items.includes(names.indexOf(name)), name)
+assert(
+  catalog
+    .find((s) => s.layout === 'gym')
+    .items.slice(0, 6)
+    .includes(names.indexOf('Dumbbells')),
+)
 assert.equal(new Set(names).size, names.length, 'Collectible names must be unique')
 assert.equal(new Set(catalog.map((s) => s.title)).size, levels)
 assert.equal(new Set(catalog.map((s) => s.items.slice().sort().join(','))).size, levels)

@@ -1,6 +1,9 @@
 import { $, action } from './dom.js'
 import { ico, palette, repeat } from './icons.js'
-import { titles, levels, roomsPerChapter, chapterNames } from '../game/catalog.js'
+import { catalog, titles, levels, roomsPerChapter, chapterNames } from '../game/catalog.js'
+import { names } from '../game/collectibles.js'
+import { story, endings } from '../game/story.js'
+import { art, renderPreviews } from '../render/previews.js'
 import { rating, timeText } from '../game/rules.js'
 import { setupInstall } from './install.js'
 import { createFinale } from './finale.js'
@@ -56,6 +59,9 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         ' · ' +
         game.run.pieces.length +
         ' left</p>' +
+        (game.run.ending != null
+          ? '<p>Finish with the two starred ' + names[game.run.ending].toLowerCase() + '.</p>'
+          : '') +
         action('Resume', 'resume') +
         action('Settings', 'settings', true) +
         '<div class="line">' +
@@ -102,6 +108,21 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     const unlocked = before < capacity()
     finale.play(() => showWin(unlocked))
   }
+  function storyCard(room) {
+    const level = room + 1
+    const k = endings[level] ? names.indexOf(endings[level]) : catalog[room].items[0]
+    return (
+      '<div class="story">' +
+      art({ k, v: Math.floor(room / roomsPerChapter) % 8 }) +
+      '<div><small>Midnight Duet · ' +
+      level +
+      ' / ' +
+      levels +
+      '</small>' +
+      story[room] +
+      '</div></div>'
+    )
+  }
   function showWin(unlocked = false) {
     const stars = rating(game.run.time)
     panel(
@@ -116,6 +137,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         '<br>Best ' +
         timeText(data.best[game.run.level]) +
         '</p>' +
+        storyCard(game.run.room) +
         (unlocked ? '<p>You earned an extra tray slot!</p>' : '') +
         action(
           game.run.level < levels ? 'Next level' : 'Play again',
@@ -127,6 +149,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         '</div>',
       '',
     )
+    renderPreviews($('panel'))
     celebrate()
     $('panel')
       .querySelectorAll('.stars span')
@@ -148,7 +171,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
   let page = 0,
     fromWin = false
   function levelList(n) {
-    fromWin = game.modal === 'won' || (game.modal === 'levels' && fromWin)
+    if (game.modal !== 'levels' && game.modal !== 'story') fromWin = game.modal === 'won'
     page = Math.max(0, Math.min(pageCount - 1, n))
     panel(
       'levels',
@@ -186,9 +209,29 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         '</p><div class="line">' +
         (page ? action('Previous', 'prev', true) : '') +
         (page < pageCount - 1 ? action('Next', 'more', true) : '') +
-        '</div>',
+        '</div>' +
+        action('Read the story', 'story', true),
       fromWin ? 'won' : 'resume',
     )
+  }
+  function readStory() {
+    const first = page * roomsPerChapter
+    const entries = repeat(roomsPerChapter, (i) =>
+      data.best[first + i + 1] ? storyCard(first + i) : '',
+    )
+    panel(
+      'story',
+      'Midnight Duet',
+      '<p>' +
+        chapterNames[page] +
+        '</p>' +
+        (entries ||
+          '<p>Help Pip, a wind-up bird, find his duet partner. Finish rooms to uncover the story. Save starred pairs for last.</p>') +
+        action('Back to levels', 'chapter'),
+      'chapter',
+    )
+    renderPreviews($('panel'))
+    $('panel').scrollTop = 0
   }
   function help() {
     panel(
@@ -217,6 +260,8 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     commands: {
       pause,
       help,
+      story: readStory,
+      chapter: () => levelList(page),
       install: installation.install,
       prompt: installation.prompt,
       levels: () => levelList(Math.floor((game.run.level - 1) / roomsPerChapter)),

@@ -8,7 +8,7 @@ export async function checkFeedback(app, check) {
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   start(1)
   const stored = game.run.pieces
-    .filter((p) => p.cover == null && !game.run.goals.includes(p.k))
+    .filter((p) => p.cover == null && !game.run.goals.includes(p.k) && p.k !== game.run.ending)
     .slice(0, 5)
   for (const p of stored.slice(0, 4)) $('p' + p.id).click()
   await pause(450)
@@ -53,7 +53,8 @@ export async function checkFeedback(app, check) {
     $('target0').textContent.includes(names[next]) && $('target0').textContent.includes('2 /'),
     'cascade arrivals',
   )
-  check(!$('slots').querySelector('canvas') && !document.querySelector('.fly'), 'cascade cleanup')
+  check(!$('slots').querySelector('canvas'), 'cascade empties slots')
+  check(!document.querySelector('.fly'), 'cascade flight cleanup')
   back()
   tap()
   const rapid = game.run.pieces.find((p) => p.k === next)
@@ -61,10 +62,20 @@ export async function checkFeedback(app, check) {
   await pause(550)
   check($('target0').textContent.includes('3 /'), 'rapid tap on replacement goal')
   const final = game.run.pieces.find((p) => p.k === other)
-  Object.assign(game.run, { pieces: [final], goals: [null, other], queue: [], tray: [] })
+  const pair = game.run.pieces.filter((p) => p.k === game.run.ending)
+  Object.assign(game.run, { pieces: [final, ...pair], goals: [null, other], queue: [], tray: [] })
   game.run.counts[other] = game.run.totals[other] - 1
   draw()
+  check(document.querySelectorAll('.pair-mark').length === 2, 'marked story pair')
+  $('p' + pair[0].id).click()
+  check(game.run.pieces.length === 3 && !game.run.tray.length, 'pair waits outside tray')
   $('p' + final.id).click()
+  await pause(650)
+  check($('target1').textContent.includes('Letters'), 'story goal replaces last card')
+  back()
+  check(game.run.goals[1] === other, 'undo story reveal')
+  $('p' + final.id).click()
+  for (const p of pair) $('p' + p.id).click()
   check(JSON.parse(localStorage.getItem(storeKey)).best[1], 'win saved before reveal')
   if (motion) {
     check(game.modal === 'finish', 'clean room reveal')
@@ -76,6 +87,13 @@ export async function checkFeedback(app, check) {
     game.modal === 'won' && !$('space').inert && !$('game').classList.contains('admiring'),
     'win dialog',
   )
+  check(document.querySelector('.story').textContent.includes('Pip'), 'story page')
+  document.querySelector('[data-cmd="levels"]').click()
+  document.querySelector('[data-cmd="story"]').click()
+  check(document.querySelector('.story').textContent.includes('Pip'), 'read completed story')
+  document.querySelector('[data-cmd="chapter"]').click()
+  $('panel').querySelector('.close').click()
+  check(game.modal === 'won', 'return to victory from story')
   check(
     document.querySelectorAll('.stars span svg[shape-rendering="crispEdges"]').length === 3,
     'earned pixel stars',

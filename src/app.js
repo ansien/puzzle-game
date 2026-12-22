@@ -10,7 +10,7 @@ import { topOf, uncover } from './game/piles.js'
 import { dropTargets, piecePose } from './game/placement.js'
 import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
-import { createRun, move, hintTarget, timeText } from './game/rules.js'
+import { createRun, move, hintTarget, timeText, waitingForFinale } from './game/rules.js'
 import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from './game/progress.js'
 
 export function createGame(renderRoom) {
@@ -169,6 +169,10 @@ export function createGame(renderRoom) {
       say('Remove ' + names[cover.k].toLowerCase() + ' first', 1500)
       return
     }
+    if (waitingForFinale(game.run, p)) {
+      say('Save the starred ' + names[p.k].toLowerCase() + ' for last.')
+      return
+    }
     const below = game.run.pieces.filter((q) => q.cover === id)
     game.started = true
     if (game.aside) return moveAside(p, below)
@@ -185,6 +189,10 @@ export function createGame(renderRoom) {
     if (below.length) board.release(below)
     if (destination.idx < 0) say('Saved until ' + names[p.k].toLowerCase() + ' appear', 1600)
     const duration = feedback.collect(p, from, destination)
+    if (game.run.ending != null && p.k !== game.run.ending && game.run.goals.includes(game.run.ending)) {
+      say('Final pair! Find the starred ' + names[game.run.ending].toLowerCase() + '.', 4200)
+      board.reveal($('p' + game.run.pieces[0].id))
+    }
     $('undo').style.opacity = '1'
     save()
     if (!game.run.pieces.length) win()

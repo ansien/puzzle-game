@@ -59,7 +59,8 @@ export function createFeedback(game, cues, hud) {
     return { idx, slot: s.tray.length }
   }
   function advance(idx) {
-    const next = view.queue.shift() ?? null
+    // The final pair opens only once both regular goals have cleared.
+    const next = view.queue.shift() ?? game.run.goals[idx]
     view.goals[idx] = next
     hud()
     const saved = view.tray.filter((p) => p?.k === next)
@@ -71,10 +72,16 @@ export function createFeedback(game, cues, hud) {
       later(50 + 90 * i, () => {
         const slot = view.tray.indexOf(p)
         const source = $('slot' + slot)
-        flight(p, source.getBoundingClientRect(), goalIcon(idx).getBoundingClientRect(), 210)
+        const icon = flight(
+          p,
+          source.getBoundingClientRect(),
+          goalIcon(idx).getBoundingClientRect(),
+          210,
+        )
         view.tray[slot] = null
         hud()
         later(210, () => {
+          icon?.remove()
           const done = ++view.counts[next] === game.run.totals[next]
           if (i === saved.length - 1) view.tray = view.tray.filter(Boolean)
           hud()
@@ -98,11 +105,12 @@ export function createFeedback(game, cues, hud) {
     }
     const target = match ? goalIcon(idx) : $('slot' + slot)
     const duration = 235
-    flight(p, from, target.getBoundingClientRect(), duration)
+    const icon = flight(p, from, target.getBoundingClientRect(), duration)
     if (complete) changing = idx
     // Reserve the slot immediately, but only display its contents on contact.
     if (!match) view.tray[slot] = null
     later(duration, () => {
+      icon?.remove()
       if (match) view.counts[p.k]++
       else view.tray[slot] = p
       hud()

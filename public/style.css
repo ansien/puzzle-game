@@ -189,6 +189,13 @@ svg {
   box-shadow: none;
   padding: 0;
 }
+.pair-mark {
+  position: absolute;
+  width: clamp(14px, 36%, 23px);
+  right: -6%;
+  top: -8%;
+  filter: drop-shadow(0 1px 1px #441c23);
+}
 .item.glow,
 .item:focus-visible {
   outline: 3px solid white;
@@ -601,6 +608,25 @@ dialog > .line {
 }
 .grid .current {
   background: var(--mint);
+}
+.story {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border-block: 2px dashed #b3824b;
+  margin: 0 0 18px;
+  padding: 12px 0;
+  font-size: 16px;
+}
+.story small {
+  display: block;
+  margin-bottom: 4px;
+}
+.story .preview {
+  width: 48px;
+  height: 48px;
+  flex: none;
 }
 .score {
   font-size: 48px;

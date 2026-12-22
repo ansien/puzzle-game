@@ -91,12 +91,10 @@ async function exercise() {
   check(document.querySelector('.glow'), 'hint')
   start(1)
   const s = game.run
-  const camera = s.pieces.find((o) => names[o.k] === 'Cameras')
-  const key = s.pieces.find((o) => names[o.k] === 'Keys')
+  // The study rotates its extras, so provide this specific stack explicitly.
+  const camera = { id: 1, k: names.indexOf('Cameras'), v: 0 }
+  const key = { id: 2, k: names.indexOf('Keys'), v: 0, size: 1 }
   const floor = (y) => ({ u: y, v: y, z: 0, kind: 'floor', support: 'floor' })
-  delete camera.cover
-  delete camera.side
-  delete camera.rotation
   key.cover = camera.id
   camera.pile = key.pile = key.id
   camera.layer = 1

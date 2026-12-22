@@ -3,6 +3,7 @@ import { sparkle, reduced } from './motion.js'
 import { material } from './materials.js'
 import { $, say } from './dom.js'
 import { names } from '../game/collectibles.js'
+import { waitingForFinale } from '../game/rules.js'
 import { contactRadius, piecePose, projectPoint } from '../game/placement.js'
 import { meshBuilder, addPieceMesh } from '../render/mesh.js'
 import { pieceMesh } from '../render/models.js'
@@ -53,7 +54,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
   function prepareLift() {
     if (game.modal || drag || !selected?.isConnected || points.size !== 1) return
     const p = game.run.pieces.find((o) => o.id === +selected.dataset.id)
-    if (!p || p.cover != null || game.aside) return
+    if (!p || p.cover != null || game.aside || waitingForFinale(game.run, p)) return
     const rect = selected.getBoundingClientRect()
     const image = itemImage(p, rect.width)
     image.className = 'prelift'

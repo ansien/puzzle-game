@@ -1,5 +1,6 @@
 import { takeFall, release } from '../game/physics.js'
 import { $ } from './dom.js'
+import { ico } from './icons.js'
 import { names } from '../game/collectibles.js'
 import { catalog } from '../game/catalog.js'
 import { schemes } from '../game/scenes.js'
@@ -222,9 +223,11 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
           p.id +
           '" ' +
           (p.cover != null ? 'aria-disabled="true" tabindex="-1" ' : '') +
-          'aria-label="Collect ' +
+          (p.k === s.ending ? 'aria-label="Final pair · ' : 'aria-label="Collect ') +
           names[p.k] +
-          '"></button>',
+          '">' +
+          (p.k === s.ending ? '<span class="pair-mark">' + ico('star') + '</span>' : '') +
+          '</button>',
       )
       .join('')
   }

@@ -6,7 +6,7 @@ import { projectPoint, flatItems } from '../game/placement.js'
 // Frame the full projected mesh, including handles and other protrusions.
 const showTop = new Set([
   ...flatItems,
-  ...'Headsets Pencils Watches Donuts Cookies Soap Cards Bows Scissors Records Tapes Tickets Hammers Seeds Shovels Leaves Shells Stars Moons Compasses Feathers Treats Film Remotes Flippers Rackets Paws Snowflakes Mittens Fans Planes Badges Notes Masks Buttons Ropes Paintbrushes'.split(
+  ...'Headsets Pencils Watches Donuts Cookies Soap Cards Bows Scissors Records Tapes Tickets Hammers Seeds Shovels Leaves Shells Stars Moons Compasses Feathers Treats Film Remotes Flippers Rackets Paws Snowflakes Mittens Fans Planes Badges Notes Masks Buttons Ropes Paintbrushes Gloves Stopwatches Medals Headbands Eggs Spoons Pans Whisks Grapes Melons Pretzels Pizzas Chopsticks Plates Slippers Hangers Mirrors Combs Toothbrushes Sponges Collars Frisbees Clips Erasers Palettes Gears Batteries Magnets Torches Scales Guitars Mics Butterflies Bees Buoys Anchors Crabs Starfish Pearls Gamepads Reels Clappers Rings Wands Swords Bananas Hotdogs Pies'.split(
     ' ',
   ),
 ])
@@ -22,7 +22,7 @@ function modelPreview(canvas, k, v, size = 48, samples = 1) {
       return [rim ? '#ff9c12' : color, ...points]
     })
     model.add(coin, 0, 0, 0, -0.65, 60, -0.29)
-  } else if (name === 'Keys' || name === 'Wrenches') {
+  } else if (name === 'Keys' || name === 'Wrenches' || name === 'Dumbbells') {
     // Keep the handle diagonal so the outline leaves room for the teeth and ring.
     model.add(source, 0, 0, 0, -0.08, 60, -0.12)
   } else {

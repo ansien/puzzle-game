@@ -1,6 +1,7 @@
 import { roomWidth } from '../render/camera.js'
 import { names } from './collectibles.js'
 import { catalog, roomsPerChapter } from './catalog.js'
+import { endings } from './story.js'
 import { settlePiles, height, fitToArea, furnish } from './placement.js'
 import { buildPiles, difficulty, topOf, uncover } from './piles.js'
 const edition = 10
@@ -22,7 +23,15 @@ function candidateRun(level, random, trial) {
     }
     return a
   }
-  const order = spec.items.slice(0, 2).concat(shuffle(spec.items.slice(2)))
+  // Keep the room's signature six on every visit. Rotate the supporting
+  // cast while preserving the original number of objects across both wings.
+  const ending = endings[level] ? names.indexOf(endings[level]) : null
+  const budget = 85 + level
+  const types = Math.ceil(budget / 5.5) - Number(ending != null)
+  const core = spec.items.slice(0, 6).filter((k) => k !== ending)
+  const extras = shuffle(spec.items.slice(6).filter((k) => k !== ending))
+  const selected = core.slice(2).concat(extras.slice(0, types - core.length))
+  const order = core.slice(0, 2).concat(shuffle(selected))
   // A spherical opening item can roll away on every attempt. Try flatter
   // goals in that room if the first drops didn't leave a playable deal.
   if (trial >= 2) order.sort((a, b) => height({ k: a, v: 0 }) - height({ k: b, v: 0 }))
@@ -37,17 +46,35 @@ function candidateRun(level, random, trial) {
     pieces = []
   let id = 0
   const { peak } = difficulty(level)
-  // Spread the extra clutter across the room's existing categories.
-  const budget = 85 + level
-  order.forEach((k, i) => {
-    totals[k] = Math.floor(budget / order.length) + Number(i < budget % order.length)
-    for (let v = 0; v < totals[k]; v++) pieces.push({ id: id++, k, v: (v + chapter) % 8 })
-  })
+  // Reserve a loose match on each opening goal plus enough bases and
+  // covers for the required tray peak. Mix short hunts into the queue.
+  const short = shuffle(order.slice(4)).slice(0, 3)
+  const available = []
+  let remaining = budget - (ending == null ? 0 : 2)
+  for (const [i, k] of order.entries()) {
+    const minimum = i < 2 ? peak + 1 : i < 4 ? peak : 0
+    const quick = short.indexOf(k)
+    totals[k] = quick >= 0 ? 2 + quick : Math.max(4, minimum)
+    remaining -= totals[k]
+    if (quick < 0 && totals[k] < 7) available.push(k)
+  }
+  while (remaining-- > 0) {
+    const i = Math.floor(random() * available.length)
+    if (++totals[available[i]] === 7) available.splice(i, 1)
+  }
+  if (ending != null) totals[ending] = 2
+  for (const k of ending == null ? order : [...order, ending]) {
+    const variants = new Set([chapter % 8])
+    if (k === order[0]) variants.add(room % 8)
+    for (const v of shuffle([0, 1, 2, 3, 4, 5, 6, 7])) variants.add(v)
+    for (const v of [...variants].slice(0, totals[k])) pieces.push({ id: id++, k, v })
+  }
   const run = {
     edition,
     level,
     room,
     chapter,
+    ending,
     totals,
     pieces,
     goals: order.slice(0, 2),
@@ -134,7 +161,7 @@ function copyRun(s) {
 }
 function move(s, id) {
   const i = s.pieces.findIndex((o) => o.id === id)
-  if (i < 0 || s.pieces[i].cover != null) return
+  if (i < 0 || s.pieces[i].cover != null || waitingForFinale(s, s.pieces[i])) return
   uncover(s.pieces, id)
   const p = s.pieces.splice(i, 1)[0],
     idx = s.goals.indexOf(p.k)
@@ -151,7 +178,11 @@ function move(s, id) {
           return false
         })
     }
+    if (s.ending != null && s.goals.every((k) => k == null) && s.pieces.length) s.goals[idx] = s.ending
   }
+}
+function waitingForFinale(s, p) {
+  return s.ending === p.k && !s.goals.includes(p.k)
 }
 // Until a goal changes, storing anything outside its dependencies can
 // only use extra space. Branch on which card completes first, rather
@@ -226,4 +257,16 @@ function timeText(seconds) {
     .join(':')
 }
 
-export { edition, createRun, deal, upgradeDeal, move, solve, hintTarget, hintPiece, rating, timeText }
+export {
+  edition,
+  createRun,
+  deal,
+  upgradeDeal,
+  move,
+  solve,
+  hintTarget,
+  hintPiece,
+  rating,
+  timeText,
+  waitingForFinale,
+}
