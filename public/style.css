@@ -472,8 +472,19 @@ p {
   background: var(--mint);
   padding: 9px 16px 11px;
   width: 100%;
-  margin: 5px 0;
+  margin: 0;
   display: block;
+}
+dialog > :is(.action, .line) + :is(.action, .line) {
+  margin-top: 12px;
+}
+dialog > .line {
+  align-items: stretch;
+}
+.line > .action {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 8px;
 }
 .secondary {
   background: #ffda8b;
