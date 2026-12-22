@@ -7,7 +7,9 @@ from functools import lru_cache
 
 R=32000
 folder=Path(__file__).resolve().parent
-ffmpeg=shutil.which("ffmpeg") or next((folder.parent/'apk-inspection/video-tools').rglob('ffmpeg*.exe'))
+ffmpeg = shutil.which("ffmpeg")
+if not ffmpeg:
+    raise SystemExit("Install FFmpeg and add it to PATH to regenerate the soundtrack.")
 # Bass notes and close, gently moving piano voicings.
 chords={
  'C':[36,52,55,59,62],'D':[38,53,57,60,64],'E':[40,55,59,62,67],
@@ -130,8 +132,10 @@ def render(k):
     mix=np.tanh(mix*1.25)
     mix*=min(.65/np.max(np.abs(mix)),.092/np.sqrt(np.mean(mix**2)))
     mix[-4*R:]*=np.linspace(1,0,4*R)[:,None]
-    target=folder/'dist'/('track%d.mp3'%(k+1))
+    target=folder/'public'/('track%d.mp3'%(k+1))
     subprocess.run([str(ffmpeg),'-y','-loglevel','error','-f','f32le','-ar',str(R),'-ac','2','-i','-','-metadata','title='+name,'-metadata','album=Pocket Tidy','-codec:a','libmp3lame','-b:a','96k',str(target)],input=mix.tobytes(),check=True)
     print(name,n/R,target.stat().st_size,flush=True)
-for k in range(3):render(k)
+if __name__ == "__main__":
+    for k in range(3):
+        render(k)
 

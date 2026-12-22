@@ -1,0 +1,62 @@
+import { names } from '../game/collectibles.js'
+import { meshBuilder } from './mesh.js'
+import { itemMesh } from './models.js'
+import { roomRenderer } from './software.js'
+import { projectPoint, flatItems } from '../game/placement.js'
+// Frame the full projected mesh, including handles and other protrusions.
+const showTop = new Set([
+  ...flatItems,
+  ...'Keys Headsets Pencils Watches Donuts Cookies Soap Cards Bows Scissors Records Tapes Tickets Hammers Wrenches Seeds Shovels Leaves Shells Stars Moons Compasses Coins Feathers Treats Film Remotes Flippers Rackets Paws Snowflakes Mittens Fans Planes Badges Notes Masks Buttons Ropes Paintbrushes'.split(
+    ' ',
+  ),
+])
+function modelPreview(canvas, k, v, size = 160) {
+  const model = meshBuilder()
+  const top = showTop.has(names[k])
+  model.add(itemMesh(names[k], v), 0, 0, 0, top ? -0.65 : -0.48, 60, top ? -0.82 : 0.17)
+  let l = Infinity,
+    r = -Infinity,
+    t = Infinity,
+    b = -Infinity
+  for (const [, ...points] of model.faces)
+    for (const p of points) {
+      const [x, y] = projectPoint(...p)
+      l = Math.min(l, x)
+      r = Math.max(r, x)
+      t = Math.min(t, y)
+      b = Math.max(b, y)
+    }
+  const w = Math.max(r - l, b - t) * 1.085
+  const view = { width: w, height: w, left: (l + r - w) / 2, upper: (t + b - w) / 2 }
+  return roomRenderer(canvas, view, { preview: model.faces }, [], size / w)
+}
+const previewCache = new Map()
+function renderPreviews(root) {
+  for (const el of root.querySelectorAll('canvas[data-model]')) {
+    const key = el.dataset.model,
+      [k, v] = key.split('-').map(Number)
+    if (!previewCache.has(key)) {
+      const canvas = document.createElement('canvas')
+      modelPreview(canvas, k, v)
+      if (previewCache.size >= 64) previewCache.delete(previewCache.keys().next().value)
+      previewCache.set(key, canvas)
+    }
+    const image = previewCache.get(key)
+    el.width = image.width
+    el.height = image.height
+    el.getContext('2d').drawImage(image, 0, 0)
+  }
+}
+function art({ k, v }) {
+  return (
+    '<canvas class="preview" data-model="' +
+    k +
+    '-' +
+    v +
+    '" role="img" aria-label="' +
+    names[k] +
+    '"></canvas>'
+  )
+}
+
+export { modelPreview, renderPreviews, art }

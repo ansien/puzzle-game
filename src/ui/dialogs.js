@@ -1,0 +1,184 @@
+import { $, action } from './dom.js'
+import { palette, repeat } from './icons.js'
+import { titles, levels, roomsPerChapter, chapterNames } from '../game/catalog.js'
+import { rating, timeText } from '../game/rules.js'
+import { setupInstall } from './install.js'
+import { createAudio } from './audio.js'
+const pageCount = Math.ceil(levels / roomsPerChapter)
+export function createDialogs(game, board, { save, capacity, cancelGesture }) {
+  const { data } = game
+  const audio = createAudio(data, save, panel)
+  const installation = setupInstall(game, board, { pause, panel, closePanel })
+  function panel(id, title, content, escape = 'resume') {
+    cancelGesture()
+    game.modal = id
+    game.tick = performance.now()
+    $('panel').innerHTML =
+      (escape ? '<button class="close" aria-label="Close" data-cmd="' + escape + '">×</button>' : '') +
+      '<small>Pocket Tidy</small><h1 id="heading">' +
+      title +
+      '</h1>' +
+      content
+    if (!$('panel').open) $('panel').showModal()
+  }
+  function closePanel() {
+    game.modal = ''
+    $('panel').close()
+    game.tick = performance.now()
+  }
+  function pause() {
+    panel(
+      'pause',
+      titles[game.run.room],
+      '<p>Level ' +
+        game.run.level +
+        ' · ' +
+        timeText(game.run.time) +
+        ' · ' +
+        game.run.pieces.length +
+        ' left</p>' +
+        action('Resume', 'resume') +
+        action('Settings', 'settings', true) +
+        '<div class="line">' +
+        action('Levels', 'levels', true) +
+        action('New layout', 'restart', true) +
+        '</div>' +
+        action('How to play', 'help', true) +
+        (installation.installed ? '' : action('Install', 'install')),
+    )
+    audio.audioLabels()
+  }
+  function full() {
+    panel(
+      'full',
+      'Tray full',
+      '<p>Undo a move and find a matching item to make space.</p>' +
+        action('Undo last move', 'undo') +
+        action('Try a new layout', 'restart', true),
+      '',
+    )
+  }
+  function celebrate() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    for (let i = 0; i < 32; i++) {
+      const piece = document.createElement('i')
+      piece.style.cssText =
+        'position:fixed;pointer-events:none;left:' +
+        Math.random() * 100 +
+        'vw;top:-18px;width:10px;height:16px;border-radius:4px;background:' +
+        palette[i % 8]
+      $('panel').append(piece)
+      piece.animate(
+        [{ transform: 'rotate(0)' }, { transform: 'translate(40px,110vh) rotate(680deg)' }],
+        { duration: 1200 + Math.random() * 800, delay: Math.random() * 280 },
+      ).onfinish = () => piece.remove()
+    }
+  }
+  function win() {
+    const stars = rating(game.run.time),
+      old = data.best[game.run.level],
+      before = capacity()
+    data.best[game.run.level] = Math.min(old ?? Infinity, Math.max(0.01, game.run.time))
+    save()
+    audio.chime(780)
+    setTimeout(() => audio.chime(1040), 200)
+    panel(
+      'won',
+      'All tidy!',
+      '<div class="stars">' +
+        '★'.repeat(stars) +
+        '☆'.repeat(3 - stars) +
+        '</div><p>' +
+        titles[game.run.room] +
+        ' · ' +
+        timeText(game.run.time) +
+        '<br>Best ' +
+        timeText(data.best[game.run.level]) +
+        '</p>' +
+        (before < capacity() ? '<p>You earned an extra tray slot!</p>' : '') +
+        action(
+          game.run.level < levels ? 'Next level' : 'Play again',
+          game.run.level < levels ? 'next' : 'restart',
+        ) +
+        '<div class="line">' +
+        action('Replay', 'restart', true) +
+        action('Levels', 'levels', true) +
+        '</div>',
+      '',
+    )
+    celebrate()
+  }
+  let page = 0,
+    fromWin = false
+  function levelList(n) {
+    fromWin = game.modal === 'won' || (game.modal === 'levels' && fromWin)
+    page = Math.max(0, Math.min(pageCount - 1, n))
+    panel(
+      'levels',
+      'Choose a level',
+      '<div class="grid">' +
+        repeat(Math.min(roomsPerChapter, levels - page * roomsPerChapter), (i) => {
+          const l = page * roomsPerChapter + i + 1,
+            b = data.best[l]
+          return (
+            '<button data-cmd="go' +
+            l +
+            '" ' +
+            (l > 1 && !data.best[l - 1] ? 'disabled' : '') +
+            ' class="' +
+            (l === game.run.level ? 'current' : '') +
+            '">' +
+            l +
+            '<strong>' +
+            titles[l - 1] +
+            '</strong><span>' +
+            (b
+              ? '★'.repeat(rating(b)) + ' ' + timeText(b)
+              : l === 1 || data.best[l - 1]
+                ? 'Play'
+                : 'Locked') +
+            '</span></button>'
+          )
+        }) +
+        '</div><p>' +
+        (chapterNames[page] ?? 'Rooms') +
+        ' · ' +
+        (page + 1) +
+        ' / ' +
+        pageCount +
+        '</p><div class="line">' +
+        (page ? action('Previous', 'prev', true) : '') +
+        (page < pageCount - 1 ? action('Next', 'more', true) : '') +
+        '</div>',
+      fromWin ? 'won' : 'resume',
+    )
+  }
+  function help() {
+    panel(
+      'help',
+      'How to play',
+      '<p>Tap items matching either label. Other items wait in the tray until matched.</p><p>Hold an item until it lifts, then drag it aside. Release over a green ring to put it down. Undo reverses a move.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or scroll to zoom, then swipe to pan. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>' +
+        action('Got it', 'resume'),
+      'pause',
+    )
+  }
+
+  return {
+    audio,
+    panel,
+    closePanel,
+    pause,
+    full,
+    win,
+    commands: {
+      pause,
+      help,
+      install: installation.install,
+      prompt: installation.prompt,
+      levels: () => levelList(Math.floor((game.run.level - 1) / roomsPerChapter)),
+      more: () => levelList(page + 1),
+      prev: () => levelList(page - 1),
+      won: win,
+    },
+  }
+}

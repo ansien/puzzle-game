@@ -2,7 +2,7 @@
 
 [Play Pocket Tidy](https://andries.io/puzzle-game/)
 
-For a standalone desktop copy, run `npm ci` and `node build.cjs`, then open **Pocket Tidy.html**. A browser may limit progress storage for local files.
+For a standalone desktop copy, use Node.js 24 and run `npm ci` and `node build.cjs`, then open **Pocket Tidy.html**. A browser may limit progress storage for local files.
 
 ## Install on iPhone
 
@@ -24,14 +24,34 @@ Select objects matching either goal. The tray holds other items until their cate
 
 Choose the level name to replay an unlocked room with a shuffled layout. The 60 named rooms span five chapters. Each room has its own inventory drawn from 108 collectible categories. Upgrading from a six-room version keeps unlocked levels, best scores and audio preferences, and deals a new pile for an unfinished room. Later stages increase variety and pile size. Saved times and stars are personal bests.
 
-## Publish and maintain
+## Development
 
-The rooms use a fixed orthographic Three.js camera. `dist/isometric.js` defines the surfaces and checks placement using model footprints. `dist/interior.js` builds the furnishings and `dist/models.js` builds the collectibles. `dist/world.js` handles GPU rendering, shadows, outlines and picking. The software renderer in `dist/mesh.js` also renders the item previews and runs the board when WebGL 2 is unavailable. Pinch or use the wheel to adjust zoom from 1× to 3×. The game remembers the zoom level until you change it.
+Use Node.js 24 and run `npm ci` in this directory. The checked-in files in `public/` are the HTML, CSS, fonts, audio, install images and manifest. Edit those and the modules in `src/`. Rebuild after changes. The generated folders `dist/`, `site/` and `review/` are ignored by Git.
 
-Run `node build.cjs` after updating Three.js to refresh the bundled library and standalone file. Run `node atlas.cjs` to regenerate the room gallery and collectible sheet in `review`. The gallery uses the software renderer. Earlier saved layouts are repacked on load, keeping collected items, tray contents and undo history.
+| Command | Result |
+| --- | --- |
+| `npm run build` | Bundle the browser game, render the icons, generate the offline file list and write Pocket Tidy.html |
+| `python -m http.server 8242 --bind 127.0.0.1 --directory dist` | Serve the built game at http://127.0.0.1:8242/ |
+| `npm test` | Build and check packaging, saves, room layout, meshes, rendering and game rules |
+| `npm run test:drag` | Start a disposable test server. Open the printed URL and then append `?software` to exercise both renderers. Each page reports PASS or a failure |
+| `npm run format` | Format source, tests, styles, HTML and JavaScript tools |
+| `npm run build:site` | Build and validate the versioned Pages release in `site/` |
+| `node atlas.cjs` | Generate the interactive room gallery and contact sheets in `review/` |
+| `node review.cjs` | Render a smaller set of sample rooms and item variants |
 
-The contents of **dist** are the complete static site, including the game source. Each push to `main` runs the game checks and runs `node publish.cjs` to package **dist** into **site** for GitHub Pages. Each release has content-derived URLs for the assets and service worker. Online launches check for the latest page. Offline launches use the last fully cached release. [Open the updated game](https://andries.io/puzzle-game/play.html) if an older installation keeps showing the original version.
+### Where to make changes
 
-For local development, run `python -m http.server 8242 --bind 127.0.0.1 --directory dist` from this folder. Visit http://127.0.0.1:8242/ on that computer. For a production preview, run `node publish.cjs` and serve **site** instead. Run `node check.cjs` to validate the rules and asset list. Run `npm ci` and `node build.cjs` to regenerate the PNG icons and desktop HTML. The static game has no build-time dependencies at runtime.
+- `src/main.js` starts the game and registers the service worker. `src/app.js` connects the active run, undo history, timer and UI commands.
+- `src/game/catalog.js` lists the rooms in level order. Append rooms to preserve saved level numbers. Each line contains a title, scene settings and inventory separated by pipes. The first two items become the opening goals. Add chapter labels as needed.
+- `src/game/collectibles.js` defines persistent numeric item IDs by array position. Append new names, add their meshes in `src/render/models.js` and review their size and handling in `src/game/placement.js`.
+- `src/game/rules.js` owns deals, moves, hints, scoring and board migrations. `src/game/progress.js` validates saved runs and undo entries. Keep the existing storage key when migrating saves.
+- `src/render/` contains the camera, mesh primitives, furnishings, WebGL renderer, software fallback and preview renderer. The tests and gallery import these same modules.
+- `src/ui/` owns board layout, gestures, touch assistance, HUD, dialogs, installation and audio. Resolve media through `asset()` so standalone and hosted builds work alike.
+
+The optional `score.py` script regenerates the three music files in `public/` using Python, NumPy, SciPy and FFmpeg on PATH.
+
+### Publishing
+
+Pushes to main run formatting and game checks before packaging and deploying to GitHub Pages. Each release has content-derived URLs for the assets and service worker. Online launches check for the latest page. Offline launches use the last fully cached release. [Open the updated game](https://andries.io/puzzle-game/play.html) if an older installation keeps showing the original version.
 
 Graphics and synthesized sounds are original. Baloo 2 and Nunito font licenses are included. No APK files, proprietary scripts, extracted audio or gameplay frames ship in the game.

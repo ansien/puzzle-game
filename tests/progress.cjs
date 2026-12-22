@@ -1,0 +1,23 @@
+const assert = require('node:assert/strict')
+const { restoreProgress, nextLevel, capacity } = require('../src/game/progress.js')
+const { deal } = require('../src/game/rules.js')
+const run = deal(1, () => 0.5)
+const load = (changes) => restoreProgress(JSON.stringify({ run, best: { 1: 23, 2: 41 }, ...changes }))
+assert.equal(restoreProgress('{').run, null)
+assert.equal(load({ run: { edition: 7 } }).run, null)
+assert.equal(load({ run: null }).best[1], 23)
+assert.equal(nextLevel({ 1: 23, 3: 5 }), 2)
+assert.equal(capacity(load().best), 6)
+assert.equal(capacity({ 4: 10 }), 7)
+const restored = load({ undo: ['bad', JSON.stringify(run)], hintCount: 0 })
+assert.deepEqual(restored.run, run)
+assert.equal(restored.hintCount, 0)
+assert.equal(restored.undo.length, 1)
+assert.equal(load({ run: { ...run, edition: 3 }, undo: ['bad'] }).run.edition, 7)
+
+const damaged = structuredClone(run)
+damaged.pieces[0].anchor = {}
+const recovered = load({ run: damaged })
+assert.deepEqual(recovered.run, run)
+damaged.pieces[0].position = null
+assert.equal(load({ run: damaged }).run, null)

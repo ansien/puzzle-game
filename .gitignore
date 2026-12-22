@@ -4,3 +4,6 @@ review/
 Pocket Tidy.html
 Pocket-Tidy-PWA.zip
 __pycache__/
+
+dist/
+debug.log
