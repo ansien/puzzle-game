@@ -172,9 +172,14 @@ function levelList(n){
 }
 function help(){panel('help','How to play','<p>Tap items matching either label. Finish a set to reveal a new category. Other items wait in the tray and move automatically when matched.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or scroll to zoom, then drag. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
 let installer
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e})
+// Allow the browser's install banner alongside the pause menu shortcut.
+window.addEventListener('beforeinstallprompt',e=>{
+ installer=e
+ e.userChoice?.then(()=>{if(installer===e)installer=null})
+})
 let installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches
 window.addEventListener('appinstalled',()=>{
+ installer=null
  installed=true
  if(modal==='install')closePanel()
 })
