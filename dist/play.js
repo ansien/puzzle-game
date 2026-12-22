@@ -21,7 +21,7 @@ function chime(n){
  audio??=new AudioContext();audio.resume()
  const a=audio.createOscillator(),gain=audio.createGain()
  a.type='sine';a.frequency.value=n;a.frequency.exponentialRampToValueAtTime(n*1.35,audio.currentTime+.09)
- gain.gain.setValueAtTime(.09,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.21)
+ gain.gain.setValueAtTime(.09*data.soundVolume/100,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.21)
  a.connect(gain);gain.connect(audio.destination);a.start();a.stop(audio.currentTime+.22)
  }catch{}
 }
@@ -66,7 +66,6 @@ function zoom(next,x=innerWidth/2,y=innerHeight/2){
  scale=next;transform()
 }
 function hud(){
- $('install').hidden=started||installed
  $('level').innerHTML='<small>Level '+s.level+'</small>'+titles[s.room]
  $('timer').innerHTML=ico('timer')+timeText(s.time)
  audioLabels()
@@ -142,7 +141,7 @@ function panel(id,title,content,escape='resume'){
 }
 function closePanel(){modal='';$('panel').close();tick=performance.now()}
 function pause(){
- panel('pause',titles[s.room],'<p>Level '+s.level+' · '+timeText(s.time)+' · '+s.pieces.length+' left</p>'+musicControls()+action('Resume','resume')+'<div class="line">'+action('Levels','levels',true)+action('New layout','restart',true)+'</div>'+action('How to play','help',true)+(installed?'':action('Install','install')))
+ panel('pause',titles[s.room],'<p>Level '+s.level+' · '+timeText(s.time)+' · '+s.pieces.length+' left</p>'+action('Resume','resume')+action('Settings','settings',true)+'<div class="line">'+action('Levels','levels',true)+action('New layout','restart',true)+'</div>'+action('How to play','help',true)+(installed?'':action('Install','install')))
  audioLabels()
 }
 function full(){panel('full','Tray full','<p>Undo a move and find a matching item to make space.</p>'+action('Undo last move','undo')+action('Try a new layout','restart',true),'')}
@@ -171,16 +170,14 @@ function levelList(n){
  return '<button data-cmd="go'+l+'" '+(l>1&&!data.best[l-1]?'disabled':'')+' class="'+(l===s.level?'current':'')+'">'+l+'<span>'+(b?'★'.repeat(rating(b))+' '+timeText(b):l===1||data.best[l-1]?'Play':'Locked')+'</span></button>'
  })+'</div><p>Chapter '+(page+1)+' of 5</p><div class="line">'+(page?action('Previous','prev',true):'')+(page<4?action('Next','more',true):'')+'</div>',fromWin?'won':'resume')
 }
-function help(){panel('help','How to play','<p>Tap items matching either label. Finish a set to reveal a new category. Other items wait in the tray and move automatically when matched.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or use + to zoom, then drag. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
+function help(){panel('help','How to play','<p>Tap items matching either label. Finish a set to reveal a new category. Other items wait in the tray and move automatically when matched.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or scroll to zoom, then drag. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
 let installer
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e})
 let installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches
 window.addEventListener('appinstalled',()=>{
  installed=true
- $('install').hidden=true
  if(modal==='install')closePanel()
 })
-$('install').onclick=install
 function install(){
  const back=modal==='pause'?'pause':'resume'
  panel('install','Install Pocket Tidy',
@@ -196,7 +193,7 @@ function install(){
   action(back==='pause'?'Back':'Got it',back),back)
  $('panel').scrollTop=0
 }
-const commands={music:()=>toggleAudio('music'),sound:()=>toggleAudio('sound'),track:changeSong,rescue:()=>{s.time+=15;started=true;zoom(1);uncover()},resume:closePanel,undo:back,pause,help,install,prompt:()=>{installer?.prompt();installer=null;closePanel()},restart:()=>start(s.level),next:()=>start(s.level+1),levels:()=>levelList(Math.floor((s.level-1)/12)),more:()=>levelList(page+1),prev:()=>levelList(page-1),won:win}
+const commands={settings,resetAudio,music:()=>toggleAudio('music'),sound:()=>toggleAudio('sound'),track:changeSong,rescue:()=>{s.time+=15;started=true;zoom(1);uncover()},resume:closePanel,undo:back,pause,help,install,prompt:()=>{installer?.prompt();installer=null;closePanel()},restart:()=>start(s.level),next:()=>start(s.level+1),levels:()=>levelList(Math.floor((s.level-1)/12)),more:()=>levelList(page+1),prev:()=>levelList(page-1),won:win}
 $('panel').onclick=e=>{const c=e.target.closest('button')?.dataset.cmd;if(c?.startsWith('go'))start(+c.slice(2));else commands[c]?.()}
 $('panel').oncancel=e=>{e.preventDefault();$('panel').querySelector('.close')?.click()}
 $('pause').innerHTML=ico('pause');$('pause').onclick=pause
@@ -204,7 +201,6 @@ $('undo').innerHTML=ico('undo');$('undo').onclick=back
 $('level').onclick=commands.levels;$('hint').onclick=hint
 setupAudio()
 $('slots').onclick=e=>{if(e.target.closest('.extra'))say('Clear levels 2 and 4 to unlock slots')}
-$('plus').onclick=()=>zoom(scale+.45);$('minus').onclick=()=>zoom(scale-.45)
 const space=$('space'),points=new Map()
 let drag=false,selected
 function span(){const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)}

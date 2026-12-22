@@ -16,6 +16,8 @@ Visit the hosted link in a modern browser. Use Install app in the browser menu i
 
 ## Play
 
+Open Pause → Settings to balance music and sound effects or skip a track. The sliders save on this device. Reset audio restores 30% music and 100% effects.
+
 Select objects matching either goal. The tray holds other items until their category appears. Filling it pauses play until you undo or replay. Two extra spaces unlock after levels 2 and 4. Pinch or use the wheel to zoom, then drag. The bulb reveals an item. Three hints are free per run, then each reveal adds 15 seconds. The timer starts on your first move. Complete a room in five minutes for three stars or seven minutes for two.
 
 Choose the level name to replay an unlocked room with a shuffled layout. There are 60 stages across six room themes. Later stages increase variety and pile size. Saved times and stars are personal bests.
