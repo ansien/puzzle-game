@@ -11,4 +11,5 @@ for (const item of JSON.parse(read('manifest.webmanifest')).icons)
 
 require('./tests/progress.cjs')
 require('./tests/game.cjs')
+require('./tests/cues.cjs')
 require('./tests/music.cjs')

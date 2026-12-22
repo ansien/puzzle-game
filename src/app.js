@@ -1,9 +1,11 @@
 import { $, say, action } from './ui/dom.js'
 import { ico } from './ui/icons.js'
-import { renderHud, fly } from './ui/hud.js'
+import { reduced } from './ui/motion.js'
+import { createFeedback } from './ui/feedback.js'
+import { renderHud } from './ui/hud.js'
 import { createDialogs } from './ui/dialogs.js'
 import { createBoard } from './ui/board.js'
-import { bindGestures } from './ui/gestures.js'
+import { bindGestures, settle } from './ui/gestures.js'
 import { names } from './game/collectibles.js'
 import { createRun, move, hintPiece, timeText } from './game/rules.js'
 import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from './game/progress.js'
@@ -27,19 +29,22 @@ export function createGame(renderRoom) {
   const dialogs = createDialogs(game, board, { save, capacity, cancelGesture })
   const { panel, closePanel, pause, full, win } = dialogs
   const { chime, audioLabels, settings, resetAudio, toggleAudio, changeSong, setupAudio } = dialogs.audio
-  const gestures = bindGestures(game, board, { rememberMove, save, chime, collect })
+  const { cues } = dialogs.audio
+  const feedback = createFeedback(game, cues, hud)
+  const gestures = bindGestures(game, board, { collect, cues, rememberMove, save })
   function save() {
     saveProgress(data, game.run, undo, hintCount, board.view)
   }
   function hud() {
-    renderHud(game.run, capacity(), undo, hintCount)
+    renderHud(feedback.display(game.run), capacity(), undo, hintCount)
     audioLabels()
   }
-  function draw() {
+  function draw(returnPiece) {
     hud()
-    board.draw(game.run)
+    board.draw(game.run, reduced() ? null : returnPiece)
   }
   function start(level, resume = false) {
+    feedback.reset()
     closePanel()
     game.started = false
     game.tick = performance.now()
@@ -56,6 +61,7 @@ export function createGame(renderRoom) {
     }
 
     draw()
+    dialogs.finale.capture()
     save()
     say(
       game.run.level === 1 && !resume
@@ -73,46 +79,55 @@ export function createGame(renderRoom) {
     undo.push(JSON.stringify(game.run))
     if (undo.length > 16) undo.shift()
   }
-  function collect(el) {
+  function collect(el, removed = false) {
     if (game.modal || !el || !el.isConnected) return
     const id = +el.dataset.id,
       p = game.run.pieces.find((o) => o.id === id)
     if (!p) return
+    feedback.endReturn()
     game.started = true
     say('')
     game.glint?.classList.remove('glow')
-    const idx = game.run.goals.indexOf(p.k)
+    const from = el.getBoundingClientRect()
+    cues.pickup(p)
+    const destination = feedback.before(p)
     rememberMove()
-    fly(game.run, el, idx >= 0 ? $('target' + idx) : $('slot' + game.run.tray.length))
     move(game.run, id)
     el.remove()
-    board.renderer.render(id)
-    if (idx < 0) {
-      chime(210)
-      say('Saved until ' + names[p.k].toLowerCase() + ' appear', 1600)
-    } else {
-      chime(470 + 50 * game.run.counts[p.k])
-      if (game.run.goals[idx] !== p.k) {
-        setTimeout(() => chime(950), 120)
-        say('Category cleared!', 1050)
-      }
-    }
-    hud()
+    if (!removed) board.renderer.render(id)
+    settle(game.run, board, from)
+    if (destination.idx < 0) say('Saved until ' + names[p.k].toLowerCase() + ' appear', 1600)
+    const duration = feedback.collect(p, from, destination)
+    $('undo').style.opacity = '1'
     save()
     if (!game.run.pieces.length) win()
-    else if (game.run.tray.length >= capacity()) full()
+    else if (game.run.tray.length >= capacity()) {
+      if (!duration) return full()
+      // Stop play and the clock immediately, then let the final slot land.
+      game.modal = 'filling'
+      $('game').inert = true
+      setTimeout(() => {
+        $('game').inert = false
+        if (game.modal === 'filling') full()
+      }, duration + 100)
+    }
   }
   function back() {
+    cancelGesture()
     if (!undo.length) {
       say('Nothing to undo yet')
       return
     }
     closePanel()
     const time = game.run.time
-    game.run = JSON.parse(undo.pop())
+    const previous = JSON.parse(undo.pop())
+    const source = feedback.undoSource(previous)
+    feedback.reset()
+    game.run = previous
     game.run.time = time
-    draw()
+    draw(source?.piece)
     save()
+    feedback.restore(source)
     say('Move undone', 1100)
     chime(360)
   }
@@ -195,8 +210,15 @@ export function createGame(renderRoom) {
     if (e.target.closest('.extra')) say('Clear levels 2 and 4 to unlock slots')
   }
   window.addEventListener('pagehide', save)
-  window.onresize = board.layout
+  window.onresize = () => {
+    feedback.endReturn()
+    board.layout()
+  }
   window.onkeydown = (e) => {
+    if (e.key === 'Escape' && game.modal === 'finish') {
+      dialogs.finale.skip()
+      return
+    }
     if (e.key === 'Escape' && !game.modal) {
       e.preventDefault()
       pause()

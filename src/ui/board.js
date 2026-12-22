@@ -24,7 +24,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   let renderer,
     backdrop = ''
-  let s
+  let s, returning
   function layout() {
     const spec = catalog[s.room]
     const next = space.getBoundingClientRect()
@@ -54,7 +54,21 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         Math.sqrt(1450000 / (camera.width * camera.height)),
       )
       renderer?.dispose?.()
-      renderer = renderRoom($('room'), camera, spec, s.pieces, density, redraw)
+      const room = $('room')
+      const pieces = returning ? s.pieces.filter((p) => p.id !== returning.id) : s.pieces
+      renderer = renderRoom(room, camera, spec, pieces, density, redraw)
+      if (returning) {
+        // Show the unoccupied destination during the return flight. Keep the
+        // actual scene and hit map ready for another tap on the same frame.
+        const cover = document.createElement('canvas')
+        cover.className = 'return-surface'
+        cover.width = room.width
+        cover.height = room.height
+        cover.getContext('2d').drawImage(room, 0, 0)
+        room.after(cover)
+        renderer.restore(returning)
+        returning = null
+      }
       backdrop = scene
     }
     for (const p of s.pieces) {
@@ -141,7 +155,8 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     backdrop = ''
     layout()
   }
-  function draw(run) {
+  function draw(run, returnPiece) {
+    returning = returnPiece
     s = run
     const accent = schemes[catalog[s.room].tone].split(' ')[1]
     document.body.style.setProperty('--room-accent', '#' + accent)
@@ -182,6 +197,8 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     },
     reset() {
       dx = dy = 0
+      scale = 1
+      transform()
     },
     setInstalled(value) {
       installed = value

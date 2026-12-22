@@ -1,0 +1,74 @@
+import { $ } from '../src/ui/dom.js'
+import { storeKey } from '../src/game/progress.js'
+import { names } from '../src/game/collectibles.js'
+
+export async function checkFeedback(app, check) {
+  const { game, start, draw, back } = app
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  start(1)
+  const stored = game.run.pieces.filter((p) => !game.run.goals.includes(p.k)).slice(0, 5)
+  for (const p of stored.slice(0, 4)) $('p' + p.id).click()
+  await pause(450)
+  check($('slot4').classList.contains('last-space'), 'last slot warning')
+  $('p' + stored[4].id).click()
+  await pause(500)
+  check(game.modal === 'full' && !$('game').inert, 'tray full after landing')
+  back()
+  check(game.run.tray.length === 4 && game.modal === '', 'undo full tray')
+  // Put the last matching item on the floor and two future matches in
+  // the tray. Exercise the real input, storage, rendering and Undo paths.
+  start(1)
+  const run = game.run
+  const [first, other] = run.goals,
+    next = run.queue[0]
+  const last = run.pieces.find((p) => p.k === first)
+  run.tray = run.pieces.filter((p) => p.k === next).slice(0, 2)
+  run.pieces = run.pieces.filter((p) => !run.tray.includes(p) && (p.k !== first || p === last))
+  run.counts[first] = run.totals[first] - 1
+  draw()
+  const tap = () => $('p' + last.id).click()
+  tap()
+  check(run.counts[next] === 2 && !run.tray.length, 'cascade commits immediately')
+  check(JSON.parse(localStorage.getItem(storeKey)).run.counts[next] === 2, 'cascade saved on tap')
+  if (motion) {
+    check(
+      $('target0').textContent.includes(names[first]) && $('slot0').firstChild,
+      'keep original goal until landing',
+    )
+    check(document.querySelector('.fly'), 'item in flight')
+  }
+  back()
+  await pause(500)
+  check(game.run.tray.length === 2 && $('slot1').firstChild, 'undo cancels pending cascade')
+  tap()
+  await pause(1150)
+  check(
+    $('target0').textContent.includes(names[next]) && $('target0').textContent.includes('2 /'),
+    'cascade arrivals',
+  )
+  check(!$('slots').querySelector('canvas') && !document.querySelector('.fly'), 'cascade cleanup')
+  back()
+  tap()
+  const rapid = game.run.pieces.find((p) => p.k === next)
+  $('p' + rapid.id).click()
+  await pause(550)
+  check($('target0').textContent.includes('3 /'), 'rapid tap on replacement goal')
+  const final = game.run.pieces.find((p) => p.k === other)
+  Object.assign(game.run, { pieces: [final], goals: [null, other], queue: [], tray: [] })
+  game.run.counts[other] = game.run.totals[other] - 1
+  draw()
+  $('p' + final.id).click()
+  check(JSON.parse(localStorage.getItem(storeKey)).best[1], 'win saved before reveal')
+  if (motion) {
+    check(game.modal === 'finish', 'clean room reveal')
+    await pause(1200)
+    check(document.querySelector('.opening'), 'opening frame')
+    document.querySelector('.skip-finale').click()
+  }
+  check(
+    game.modal === 'won' && !$('space').inert && !$('game').classList.contains('admiring'),
+    'win dialog',
+  )
+  check(document.querySelectorAll('.stars span').length === 3, 'earned stars')
+}

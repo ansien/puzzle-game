@@ -1,3 +1,4 @@
+import { createCues } from './cues.js'
 import { asset } from './assets.js'
 import { createPlaylist } from './music.js'
 import { $, say, action } from './dom.js'
@@ -5,6 +6,7 @@ import { icons, svg } from './icons.js'
 import { timeText } from '../game/rules.js'
 export function createAudio(data, save, panel) {
   let audio
+  const cues = createCues(data, () => (audio ??= new AudioContext()))
   function chime(n) {
     if (!data.sound) return
     try {
@@ -110,10 +112,25 @@ export function createAudio(data, save, panel) {
         rows +
         '<div class="line"><div><span id="songName" aria-live="polite"></span><small id="songTime"></small></div>' +
         '<button data-cmd="track">Next song</button></div></div>' +
+        (typeof navigator.vibrate === 'function' ? action('Haptics', 'haptics', true) : '') +
         action('Back', 'pause') +
         action('Reset audio', 'resetAudio', true),
       'pause',
     )
+    const haptic = document.querySelector('[data-cmd="haptics"]')
+    if (haptic) {
+      const update = () => {
+        haptic.textContent = 'Haptics · ' + (data.haptics ? 'On' : 'Off')
+        haptic.setAttribute('aria-pressed', String(!!data.haptics))
+      }
+      update()
+      haptic.onclick = () => {
+        data.haptics = !data.haptics
+        update()
+        save()
+        cues.tap(12)
+      }
+    }
     syncSliders()
     audioLabels()
     for (const slider of document.querySelectorAll('.mix input')) {
@@ -170,5 +187,14 @@ export function createAudio(data, save, panel) {
     window.addEventListener('pageshow', music.resume)
   }
 
-  return { setupAudio, settings, changeSong: music.next, toggleAudio, resetAudio, chime, audioLabels }
+  return {
+    cues,
+    setupAudio,
+    settings,
+    changeSong: music.next,
+    toggleAudio,
+    resetAudio,
+    chime,
+    audioLabels,
+  }
 }

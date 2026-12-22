@@ -3,10 +3,13 @@ import { palette, repeat } from './icons.js'
 import { titles, levels, roomsPerChapter, chapterNames } from '../game/catalog.js'
 import { rating, timeText } from '../game/rules.js'
 import { setupInstall } from './install.js'
+import { createFinale } from './finale.js'
+import { reduced } from './motion.js'
 import { createAudio } from './audio.js'
 const pageCount = Math.ceil(levels / roomsPerChapter)
 export function createDialogs(game, board, { save, capacity, cancelGesture }) {
   const { data } = game
+  const finale = createFinale(game, board)
   const audio = createAudio(data, save, panel)
   const installation = setupInstall(game, board, { pause, panel, closePanel })
   function panel(id, title, content, escape = 'resume') {
@@ -76,18 +79,20 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     }
   }
   function win() {
-    const stars = rating(game.run.time),
-      old = data.best[game.run.level],
+    const old = data.best[game.run.level],
       before = capacity()
     data.best[game.run.level] = Math.min(old ?? Infinity, Math.max(0.01, game.run.time))
     save()
-    audio.chime(780)
-    setTimeout(() => audio.chime(1040), 200)
+    const unlocked = before < capacity()
+    finale.play(() => showWin(unlocked))
+  }
+  function showWin(unlocked = false) {
+    const stars = rating(game.run.time)
     panel(
       'won',
       'All tidy!',
       '<div class="stars">' +
-        '★'.repeat(stars) +
+        '<span>★</span>'.repeat(stars) +
         '☆'.repeat(3 - stars) +
         '</div><p>' +
         titles[game.run.room] +
@@ -96,7 +101,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         '<br>Best ' +
         timeText(data.best[game.run.level]) +
         '</p>' +
-        (before < capacity() ? '<p>You earned an extra tray slot!</p>' : '') +
+        (unlocked ? '<p>You earned an extra tray slot!</p>' : '') +
         action(
           game.run.level < levels ? 'Next level' : 'Play again',
           game.run.level < levels ? 'next' : 'restart',
@@ -108,6 +113,22 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
       '',
     )
     celebrate()
+    $('panel')
+      .querySelectorAll('.stars span')
+      .forEach((el, i) => {
+        if (!reduced())
+          el.animate(
+            [
+              { transform: 'scale(.2) rotate(-18deg)', opacity: 0 },
+              { transform: 'scale(1.25)', opacity: 1, offset: 0.7 },
+              { transform: 'none' },
+            ],
+            { duration: 270, delay: 180 * i, fill: 'backwards' },
+          )
+        setTimeout(() => {
+          if (el.isConnected && game.modal === 'won') audio.cues.star(i)
+        }, 180 * i)
+      })
   }
   let page = 0,
     fromWin = false
@@ -166,6 +187,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
 
   return {
     audio,
+    finale,
     panel,
     closePanel,
     pause,
@@ -179,7 +201,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
       levels: () => levelList(Math.floor((game.run.level - 1) / roomsPerChapter)),
       more: () => levelList(page + 1),
       prev: () => levelList(page - 1),
-      won: win,
+      won: showWin,
     },
   }
 }

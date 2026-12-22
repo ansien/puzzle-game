@@ -18,7 +18,9 @@ Visit the hosted link in a modern browser. Tap **Install** above Undo or in the 
 
 Tap to collect. Hold an item until it lifts, then drag it to a green ring to uncover things underneath. Releasing without a green ring puts it back. Moving items uses no tray space and works with Undo.
 
-Open Pause → Settings to balance music and sound effects or skip a track. The sliders save on this device. Reset audio restores 30% music and 100% effects.
+Open Pause → Settings to balance music and sound effects or skip a track. The sliders save on this device. Reset audio restores 30% music and 100% effects. On supported devices you can also turn on **Haptics** here. Vibration starts off.
+
+Quick matches build a melody. Watch for the last empty tray slot to turn amber. When a new goal arrives, stored matches fly to it automatically. Tap **Skip** or press Escape to go straight to your stars after finishing a room. The game follows your device’s reduced motion preference.
 
 Select objects matching either goal. The tray holds other items until their category appears. Filling it pauses play until you undo or replay. Two extra spaces unlock after levels 2 and 4. Pinch or use the wheel to zoom, then drag. The bulb reveals an item. Three hints are free per run, then each reveal adds 15 seconds. The timer starts on your first move. Complete a room in five minutes for three stars or seven minutes for two.
 

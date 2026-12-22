@@ -8,68 +8,46 @@ export function renderHud(s, capacity, undo, hintCount) {
   $('level').innerHTML = '<small>Level ' + s.level + '</small>' + titles[s.room]
   $('timer').innerHTML = ico('timer') + timeText(s.time)
 
-  $('goals').innerHTML = s.goals
-    .map(
-      (k, i) =>
-        '<div id="target' +
-        i +
-        '" class="goal">' +
-        (k === null
-          ? art({ k: names.indexOf('Stars'), v: 2 }) + '<b>Sorted!</b>'
-          : art({ k, v: s.chapter % 8 }) +
-            '<div><b class="' +
-            (names[k].length > 9 ? 'long' : '') +
-            '">' +
-            names[k] +
-            '</b><div class="progress"><i style="width:' +
-            (100 * s.counts[k]) / s.totals[k] +
-            '%"></i><span>' +
-            s.counts[k] +
-            ' / ' +
-            s.totals[k] +
-            '</span></div></div>') +
-        '</div>',
+  const key = [s.chapter, ...s.goals].join(':')
+  if ($('goals').dataset.key !== key) {
+    $('goals').dataset.key = key
+    $('goals').innerHTML = s.goals
+      .map(
+        (k, i) =>
+          '<div id="target' +
+          i +
+          '" class="goal">' +
+          (k === null
+            ? art({ k: names.indexOf('Stars'), v: 2 }) + '<b>Sorted!</b>'
+            : art({ k, v: s.chapter % 8 }) +
+              '<div><b class="' +
+              (names[k].length > 9 ? 'long' : '') +
+              '">' +
+              names[k] +
+              '</b><div class="progress"><i></i><span></span></div></div>') +
+          '</div>',
+      )
+      .join('')
+    renderPreviews($('goals'))
+  }
+  s.goals.forEach((k, i) => {
+    if (k === null) return
+    const goal = $('target' + i)
+    goal.querySelector('.progress i').style.width = (100 * s.counts[k]) / s.totals[k] + '%'
+    goal.querySelector('span').textContent =
+      s.counts[k] + ' / ' + s.totals[k] + (s.counts[k] === s.totals[k] ? ' ✓' : '')
+  })
+  const trayKey = [capacity, ...s.tray.map((p) => p && p.k + '-' + p.v)].join(':')
+  if ($('slots').dataset.key !== trayKey) {
+    $('slots').dataset.key = trayKey
+    $('slots').innerHTML = repeat(7, (i) =>
+      i >= capacity
+        ? '<div class="extra" aria-label="Locked slot">' + ico('lock') + '</div>'
+        : '<div id="slot' + i + '">' + (s.tray[i] ? art(s.tray[i]) : '') + '</div>',
     )
-    .join('')
-  $('slots').innerHTML = repeat(7, (i) =>
-    i >= capacity
-      ? '<div class="extra" aria-label="Locked slot">' + ico('lock') + '</div>'
-      : '<div id="slot' + i + '">' + (s.tray[i] ? art(s.tray[i]) : '') + '</div>',
-  )
-  renderPreviews($('goals'))
-  renderPreviews($('slots'))
+    renderPreviews($('slots'))
+    if (s.tray.length === capacity - 1) $('slot' + s.tray.length).classList.add('last-space')
+  }
   $('undo').style.opacity = undo.length ? '1' : '.76'
   $('hint').innerHTML = ico('hint') + '<em>' + hintCount + '</em>'
-}
-export function fly(s, el, target) {
-  if (!target || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const b = el.getBoundingClientRect(),
-    to = target.getBoundingClientRect(),
-    f = document.createElement('div')
-  f.className = 'fly'
-  f.style.cssText =
-    'width:' +
-    b.width +
-    'px;height:' +
-    b.height +
-    'px;left:' +
-    b.left +
-    'px;top:' +
-    b.top +
-    'px;rotate:' +
-    el.style.getPropertyValue('--angle')
-  // The moving icon uses the same art as the goal and tray.
-  f.innerHTML = art(s.pieces.find((p) => p.id === +el.dataset.id))
-  renderPreviews(f)
-  document.body.append(f)
-  let x = to.x + to.width / 2 - b.x - b.width / 2,
-    y = to.y + to.height / 2 - b.y - b.height / 2
-  f.animate(
-    [
-      { transform: 'scale(1)' },
-      { transform: 'scale(1.12)', offset: 0.22 },
-      { transform: 'translate(' + x + 'px,' + y + 'px) scale(.27)', opacity: 0.3 },
-    ],
-    { duration: 340, easing: 'ease-in-out' },
-  ).onfinish = () => f.remove()
 }

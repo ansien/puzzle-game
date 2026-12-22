@@ -752,7 +752,7 @@ dialog:has(.guide) h1 {
   z-index: 2;
 }
 .prelift {
-  animation: anticipatePickup 0.23s ease-in-out;
+  animation: anticipatePickup 0.3s ease-in-out both;
 }
 .lifted {
   transform: translateY(-32px) scale(1.09);
@@ -777,17 +777,128 @@ dialog:has(.guide) h1 {
   }
 }
 @keyframes anticipatePickup {
-  20%,
-  80% {
-    transform: translateX(-1px) rotate(-3deg);
+  22% {
+    transform: scale(0.96, var(--press));
   }
-  50% {
-    transform: translateX(1px) rotate(3deg);
+  65% {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+  100% {
+    transform: translateY(-4px) rotate(2deg) scale(1.03);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .prelift,
   .lifted {
+    animation: none;
+  }
+}
+.settling {
+  position: absolute;
+  pointer-events: none;
+  translate: -50% -50%;
+  top: 50%;
+  left: 50%;
+}
+.twinkle {
+  position: absolute;
+  pointer-events: none;
+  aspect-ratio: 1;
+  z-index: 6;
+  translate: -50% -50%;
+  background: radial-gradient(circle, #fff 15%, #ffe075 60%);
+  clip-path: polygon(50% 0, 62% 35%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 35%);
+}
+#slots .last-space {
+  background: #ffdf83;
+  border-color: #c56724;
+  animation: lastSpace 1s ease-in-out infinite alternate;
+}
+@keyframes lastSpace {
+  to {
+    box-shadow:
+      inset 0 0 6px #f89024,
+      0 0 7px #ffae00;
+    background: #fff2b0;
+  }
+}
+.stars span {
+  display: inline-block;
+}
+.skip-finale {
+  position: absolute;
+  z-index: 8;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: 4%;
+  color: #fff9ea;
+  background: #452343cf;
+  padding: 11px 20px;
+  border-radius: 30px;
+}
+.admiring header,
+.admiring footer {
+  opacity: 0;
+  transition: opacity 0.28s;
+}
+.admiring #world {
+  transition: transform 0.49s cubic-bezier(0.22, 0.74, 0.24, 1);
+}
+.return-surface,
+.opening {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.opening {
+  animation: tidyWipe 0.98s ease-in-out both;
+}
+.admiring #space::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 35%,
+    #fff5b425 46%,
+    #fffbd49c 50%,
+    #fff8df33 53%,
+    transparent 65%
+  );
+  animation: sunshine 0.98s 0.54s ease-in-out both;
+}
+@keyframes tidyWipe {
+  0% {
+    opacity: 0;
+  }
+  18%,
+  32% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes sunshine {
+  0%,
+  32% {
+    transform: translateX(-50%);
+    opacity: 0;
+  }
+  42%,
+  89% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(50%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #slots .last-space {
     animation: none;
   }
 }

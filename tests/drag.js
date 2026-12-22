@@ -1,3 +1,4 @@
+import { checkFeedback } from './feedback.js'
 import { createGame } from '../src/app.js'
 import { $ } from '../src/ui/dom.js'
 import { storeKey } from '../src/game/progress.js'
@@ -138,6 +139,7 @@ async function exercise() {
     back()
     check(game.run.counts[pair.k] === 0 && $('p' + pair.id), 'undo pair')
   }
+  await checkFeedback(app, check)
   // Keep the timer and status nodes mounted while the test result is displayed.
   $('game').hidden = true
   const result = document.createElement('output')
@@ -145,6 +147,6 @@ async function exercise() {
   result.textContent =
     'PASS ' +
     (gpu ? 'WebGL' : 'software') +
-    ' socks, drag, key, save, undo, tap, pan, pinch and invalid drop'
+    ' socks, drag, key, save, undo, tap, pan, pinch, invalid drop, cascades and room reveal'
 }
 exercise().catch((e) => (document.body.textContent = e.stack))
