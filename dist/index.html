@@ -3,7 +3,9 @@
 <body><main id="game">
 <div id="space"><div id="world"><div id="room"></div><div id="pile"></div></div></div>
 <header><div class="left"><button id="pause" aria-label="Pause and menu"></button><button id="level" aria-label="Level list"></button></div><div id="goals"></div><div class="right"><span id="timer"></span><button id="music" aria-label="Music"></button><button id="sound" aria-label="Sound effects"></button></div></header>
-<div id="message" role="status"></div>
-<footer><button id="undo" aria-label="Undo"></button><div id="slots"></div><button id="hint" aria-label="Hint"></button></footer>
+<footer>
+<div class="tray-tools"><button id="installGame" hidden>Install</button><div id="message" role="status"></div></div>
+<button id="undo" aria-label="Undo"></button><div id="slots"></div><button id="hint" aria-label="Hint"></button>
+</footer>
 <dialog id="panel" aria-labelledby="heading"></dialog>
 </main><script src="art.js"></script><script src="collectibles.js"></script><script src="catalog.js"></script><script src="rooms.js"></script><script src="scenes.js"></script><script src="rules.js"></script><script src="music.js"></script><script src="play.js"></script></body></html>

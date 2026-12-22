@@ -12,7 +12,7 @@ Use the hosted HTTPS game address, not the ZIP or the desktop HTML file. In Safa
 
 ## Web and Android
 
-Visit the hosted link in a modern browser. Use Install app in the browser menu if available. The installation guide is also in the game's pause menu. Progress and best times are stored per browser and device.
+Visit the hosted link in a modern browser. Tap **Install** above Undo or in the pause menu for the installation guide. Both shortcuts hide when the game detects an installation. Progress and best times are stored per browser and device.
 
 ## Play
 

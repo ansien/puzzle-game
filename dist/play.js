@@ -3,6 +3,7 @@ const icons={
  note:path('M30 66V21L87 8V69H78V31L39 40V78H30Z',ink)+oval(23,78,16,12,ink)+oval(71,69,16,12,ink),
  slash:path('M10 10L90 90','none','stroke="#fff7de" stroke-width="18"')+path('M10 10L90 90','none','stroke-width="9"'),
  pause:rect(23,14,19,72,6,ink)+rect(58,14,19,72,6,ink),
+ install:path('M50 8V62M25 38L50 63L75 38M10 65V87H90V65','none','stroke-width="11"'),
  sound:path('M9 35H29L57 11V89L29 65H9Z',ink)+path('M69 32Q84 50 69 68M80 18Q104 50 80 82','none','stroke-width="8"'),
  mute:path('M9 35H29L57 11V89L29 65H9Z',ink)+path('M68 39L92 63M68 63L92 39','none','stroke-width="7"'),
  timer:rect(41,2,18,17,3,ink)+oval(50,56,39,39,gold,'stroke-width="7"')+path('M50 32V56L65 67','none','stroke-width="7"'),
@@ -33,7 +34,8 @@ const capacity=()=>data.best[4]?7:data.best[2]?6:5
 let backdrop=''
 function layout(){
  const w=innerWidth,h=innerHeight,spec=catalog[s.room]
- const camera=roomCamera(s.room,w,h,$('goals').getBoundingClientRect().bottom+6,$('slots').getBoundingClientRect().top-6)
+ const lowerEdge=installed?$('slots'):installButton
+ const camera=roomCamera(s.room,w,h,$('goals').getBoundingClientRect().bottom+6,lowerEdge.getBoundingClientRect().top-6)
  const scene=[s.room,s.chapter,camera.box].join('|')
  if(scene!==backdrop){
   $('room').innerHTML=s.room<3?room(s.room,s.chapter,camera):scenery(spec,camera)
@@ -168,15 +170,22 @@ function levelList(n){
 }
 function help(){panel('help','How to play','<p>Tap items matching either label. Finish a set to reveal a new category. Other items wait in the tray and move automatically when matched.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or scroll to zoom, then drag. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
 let installer
-// Allow the browser's install banner alongside the pause menu shortcut.
+// Allow the browser's install banner alongside the in-game shortcuts.
 window.addEventListener('beforeinstallprompt',e=>{
  installer=e
  e.userChoice?.then(()=>{if(installer===e)installer=null})
 })
 let installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches
+const installButton=$('installGame')
+installButton.insertAdjacentHTML('afterbegin',ico('install'))
+installButton.onclick=install
+installButton.hidden=installed
 window.addEventListener('appinstalled',()=>{
  installer=null
  installed=true
+ installButton.hidden=true
+ layout()
+ if(modal==='pause')pause()
  if(modal==='install')closePanel()
 })
 function install(){
