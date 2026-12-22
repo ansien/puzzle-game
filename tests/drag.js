@@ -63,9 +63,21 @@ async function exercise() {
   const revealed = $('p' + far.id).getBoundingClientRect()
   check(revealed.left >= frame.left - 1 && revealed.right <= frame.right + 1, 'reveal offscreen target')
   board.reset()
+  const beforeTheme = $('theme').getAttribute('aria-pressed')
+  $('theme').click()
+  check($('theme').getAttribute('aria-pressed') !== beforeTheme, 'HUD theme toggle')
   $('pause').click()
   document.querySelector('[data-cmd="settings"]').click()
   check($('songName'), 'settings')
+  const theme = document.querySelector('[data-cmd="darkMode"]')
+  const initialDark = document.documentElement.classList.contains('dark')
+  for (const dark of [!initialDark, initialDark]) {
+    theme.click()
+    check(document.documentElement.classList.contains('dark') === dark, 'switch theme')
+    check(theme.getAttribute('aria-pressed') === String(dark), 'theme toggle state')
+    check($('theme').getAttribute('aria-pressed') === String(dark), 'HUD theme sync')
+    check(JSON.parse(localStorage.getItem(storeKey)).darkMode === dark, 'save theme')
+  }
   const song = $('songName').textContent
   document.querySelector('[data-cmd="track"]').click()
   check($('songName').textContent !== song, 'skip track')

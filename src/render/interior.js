@@ -16,7 +16,8 @@ function buildInterior(spec) {
     ink = '#413951'
   const [wall, accent, detail] = schemes[spec.tone].split(' ').map((x) => '#' + x)
   const { index } = spec
-  const colors = { wall, accent, detail, wood, oak, cream, trim, ink }
+  const glow = '#ffda85'
+  const colors = { wall, accent, detail, wood, oak, cream, trim, ink, glow }
   environment(m, spec, colors)
   const sofa = index === 2 ? '#40b99c' : accent
   const pair = (fn) => {
@@ -102,7 +103,7 @@ function buildInterior(spec) {
       D(u, v, 10, 75, 20, trim, 75, 48)
       D(u, v, 20, 62, 12, goldWood, 62, 48)
       R(u, v, 24, u, v, 292, 11, wood)
-      D(u, v, 260, 106, 122, '#ffca60', 60, 64)
+      D(u, v, 260, 106, 122, spec.darkMode ? glow : '#ffca60', 60, 64)
       D(u, v, 195, 109, 8, cream, 109, 64)
       R(u + 43, v + 43, 216, u + 43, v + 43, 154, 2, trim)
       E(u + 43, v + 43, 151, 7, 7, 10, goldWood)
@@ -121,7 +122,7 @@ function buildInterior(spec) {
         R(u + 81 * x, v + 81 * y, 174, u + 92 * x, v + 92 * y, 203, 7, goldWood)
         D(u + 92 * x, v + 92 * y, 207, 14, 14, goldWood, 25)
         D(u + 92 * x, v + 92 * y, 235, 12, 46, cream)
-        E(u + 92 * x, v + 92 * y, 270, 8, 8, 14, '#ffb438')
+        E(u + 92 * x, v + 92 * y, 270, 8, 8, 14, spec.darkMode ? glow : '#ffb438')
       }
       D(u, v, 230, 14, 65, cream)
       E(u, v, 281, 10, 10, 18, goldWood)
@@ -225,6 +226,21 @@ function buildInterior(spec) {
         B(u + sign * (w / 2 - 26), v, z - 35, 17, d - 49, 31, wood, 3)
         B(u, v + sign * (d / 2 - 26), z - 35, w - 49, 17, 31, wood, 3)
       }
+    }
+  }
+  // Grade only the scenery. Collectibles keep their matching colors in both renderers.
+  if (spec.darkMode) {
+    const palette = new Map([[glow, glow]])
+    for (const face of m.faces) {
+      const hex = face[0]
+      if (!palette.has(hex)) {
+        const rgb = parseInt(hex.slice(1), 16)
+        const r = (rgb >> 16) * 0.46 + 8
+        const g = ((rgb >> 8) & 255) * 0.51 + 9
+        const b = (rgb & 255) * 0.65 + 30
+        palette.set(hex, '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0'))
+      }
+      face[0] = palette.get(hex)
     }
   }
   return { ...m, shadows }

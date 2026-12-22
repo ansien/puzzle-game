@@ -112,6 +112,7 @@ export function createAudio(data, save, panel) {
         rows +
         '<div class="line"><div><span id="songName" aria-live="polite"></span><small id="songTime"></small></div>' +
         '<button data-cmd="track">Next song</button></div></div>' +
+        action('Dark mode', 'darkMode', true) +
         (typeof navigator.vibrate === 'function' ? action('Haptics', 'haptics', true) : '') +
         action('Back', 'pause') +
         action('Reset audio', 'resetAudio', true),

@@ -23,7 +23,7 @@ export function createFinale(game, board) {
     game.modal = 'finish'
     const stage = $('game'),
       world = $('world')
-    const controls = stage.querySelectorAll('header,footer,#space')
+    const controls = stage.querySelectorAll('header,footer,#space,#theme')
     for (const node of controls) node.inert = true
     const skip = document.createElement('button')
     skip.className = 'skip-finale'

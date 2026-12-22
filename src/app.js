@@ -15,6 +15,26 @@ import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from 
 
 export function createGame(renderRoom) {
   const data = loadProgress()
+  const systemDark = matchMedia('(prefers-color-scheme: dark)')
+  function applyTheme() {
+    const dark = typeof data.darkMode === 'boolean' ? data.darkMode : systemDark.matches
+    const changed = document.documentElement.classList.contains('dark') !== dark
+    document.documentElement.classList.toggle('dark', dark)
+    $('theme').innerHTML = ico(dark ? 'sun' : 'moon')
+    $('theme').title = dark ? 'Switch to light mode' : 'Switch to dark mode'
+    $('theme').setAttribute('aria-pressed', String(dark))
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#19192e' : '#ffedc5'
+    const toggle = document.querySelector('[data-cmd="darkMode"]')
+    if (toggle) {
+      toggle.textContent = 'Dark mode · ' + (dark ? 'On' : 'Off')
+      toggle.setAttribute('aria-pressed', String(dark))
+    }
+    if (changed && game.run) {
+      feedback.endReturn()
+      board.layout()
+      dialogs.finale.capture()
+    }
+  }
   const game = {
     data,
     run: null,
@@ -239,7 +259,15 @@ export function createGame(renderRoom) {
     }
   }
   const commands = {
-    settings,
+    settings() {
+      settings()
+      applyTheme()
+    },
+    darkMode() {
+      data.darkMode = !document.documentElement.classList.contains('dark')
+      applyTheme()
+      save()
+    },
     resetAudio,
     music: () => toggleAudio('music'),
     sound: () => toggleAudio('sound'),
@@ -279,6 +307,9 @@ export function createGame(renderRoom) {
   }
   $('pause').innerHTML = ico('pause')
   $('pause').onclick = pause
+  $('theme').onclick = commands.darkMode
+  applyTheme()
+  systemDark.addEventListener('change', applyTheme)
   $('undo').innerHTML = ico('undo')
   $('undo').onclick = back
   $('level').onclick = commands.levels

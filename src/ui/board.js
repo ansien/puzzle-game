@@ -69,6 +69,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     const gap = Math.max(6, bounds.width * 0.022)
     const guideTop = $('goals').getBoundingClientRect().bottom - bounds.top + gap
     explore.style.top = guideTop + 'px'
+    $('theme').style.top = guideTop + 'px'
     const camera = roomCamera(
       s.room,
       bounds.width,
@@ -81,7 +82,8 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     roomRatio = ratio
     world.style.width = ratio * 100 + '%'
     world.style.left = (1 - ratio) * 50 + '%'
-    const scene = [s.room, camera.box, camera.scale, camera.area.height].join('|')
+    const darkMode = document.documentElement.classList.contains('dark')
+    const scene = [s.room, camera.box, camera.scale, camera.area.height, darkMode].join('|')
     if (scene !== backdrop || moved) {
       finishFall()
       cancelGesture()
@@ -96,7 +98,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       renderer?.dispose?.()
       const room = $('room')
       const pieces = returning ? s.pieces.filter((p) => p.id !== returning.id) : s.pieces
-      renderer = renderRoom(room, camera, spec, pieces, density, redraw)
+      renderer = renderRoom(room, camera, { ...spec, darkMode }, pieces, density, redraw)
       if (returning) {
         // Show the unoccupied destination during the return flight. Keep the
         // actual scene and hit map ready for another tap on the same frame.

@@ -1081,3 +1081,112 @@ dialog,
     border-image: none;
   }
 }
+
+:root.dark {
+  color-scheme: dark;
+  --cream: #302f4b;
+  --mint: #24645f;
+  --shadow: inset 0 3px #ffffff24, inset 0 -4px #0e0e274d, 0 4px #09092266;
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5'%3E%3Cpath fill='%23101023' fill-rule='evenodd' d='M1 0h3v1h1v3H4v1H1V4H0V1h1zM1 2v1h1v1h1V3h1V2H3V1H2v1z'/%3E%3C/svg%3E")
+    2 / 2;
+}
+.dark body {
+  background-color: #19192e;
+  color: #fff6df;
+}
+#theme {
+  position: absolute;
+  left: 2cqw;
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  padding: 6px;
+}
+.dark #theme {
+  background-color: #302f4b;
+}
+.admiring #theme {
+  visibility: hidden;
+}
+.dark dialog::backdrop {
+  background: #08091db3;
+}
+.dark small,
+.dark #level small {
+  color: #ffda92;
+}
+.dark #level {
+  text-shadow:
+    0 1px 3px #101023,
+    0 0 5px #101023;
+}
+.dark #explore,
+.dark #explore.explored {
+  background: #23233eed;
+  color: #fff6df;
+}
+.dark #explore:not(.explored) button,
+.dark #pause,
+.dark #music,
+.dark #sound,
+.dark #hint,
+.dark .nextGoal,
+.dark .secondary,
+.dark .grid button {
+  background-color: #504b74;
+}
+.dark .goal,
+.dark #slots div {
+  background-color: var(--cream);
+}
+.dark #slots,
+.dark .mix,
+.dark #music[aria-pressed='false'],
+.dark #sound[aria-pressed='false'] {
+  background-color: #202039;
+}
+.dark #slots div {
+  box-shadow: inset 0 4px #11112766;
+}
+.dark #slots .extra {
+  background-color: #19192e;
+  border-color: #696783;
+}
+.dark #slots .last-space {
+  background-color: #80522e;
+  border-color: #ffbe64;
+}
+.dark #undo,
+.dark .grid .current,
+.dark .mix button[aria-pressed='true'] {
+  background-color: var(--mint);
+}
+.dark .grid button:disabled {
+  background-color: #25253e;
+  color: #acaac5;
+}
+.dark .mix > .line {
+  border-color: #504b74;
+}
+.dark .channel input {
+  accent-color: #76ddc4;
+}
+.dark .guide strong {
+  color: #76ddc4;
+}
+.dark #explore:not(.explored) button {
+  color: inherit;
+}
+.dark svg [fill='#452d32'] {
+  fill: #fff6df;
+}
+.dark svg [fill='#fff9e6'],
+.dark #timer svg [fill='#ffb82c'] {
+  fill: #302f4b;
+}
+.dark #music path[stroke='#fff9e6'] {
+  stroke: #202039;
+}
+.dark #music path[stroke='#452d32'] {
+  stroke: #ffbe64;
+}

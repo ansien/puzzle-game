@@ -1,7 +1,7 @@
 import { waterfront } from './water.js'
 // The play plane stays at z=0. Inlaid markings sit just below it so they
 // never cover thin items or need separate collision shapes.
-export function environment(m, spec, { wall, accent, detail, wood, oak, cream, trim, ink }) {
+export function environment(m, spec, { wall, accent, detail, wood, oak, cream, trim, ink, glow }) {
   const { box: B, egg: E, disc: D } = m
   const { layout, view } = spec
   const ground = {
@@ -43,18 +43,20 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
     brick: '#c9a48a',
   }
   const floor = ground[view] ?? '#e9b875'
-  const night = [
-    'stars',
-    'space',
-    'cinema',
-    'night',
-    'theatre',
-    'grid',
-    'festival',
-    'dark',
-    'ballroom',
-    'potion',
-  ].includes(view)
+  const night =
+    spec.darkMode ||
+    [
+      'stars',
+      'space',
+      'cinema',
+      'night',
+      'theatre',
+      'grid',
+      'festival',
+      'dark',
+      'ballroom',
+      'potion',
+    ].includes(view)
   const grass = ['garden', 'park', 'camp', 'pines', 'bamboo', 'dusk', 'court'].includes(view)
   const water = ['ocean', 'pier', 'sea', 'reef'].includes(view)
   const open = grass || water || ['pool', 'cloud', 'street', 'festival', 'space'].includes(view)
@@ -257,7 +259,7 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
           panel(x, h / 2, 135, h, i % 2 ? '#7c9cb3' : '#96aec5')
           panel(x, h + 12, 65, 28, '#7799b6')
           if (i % 3) panel(x + 21, h + 46, 6, 51, ink)
-          for (let k = 70; k < h - 14; k += 53) panel(x, k, 88, 19, '#bde6ed', 11)
+          for (let k = 70; k < h - 14; k += 53) panel(x, k, 88, 19, spec.darkMode ? glow : '#bde6ed', 11)
           if (i % 3 === 0) panel(x, 570, 21, 1140, cream, 16)
         }
       } else if (view === 'gym') {
@@ -325,7 +327,8 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
           const shape = (offset, h, r, height, color) =>
             E(j ? 16 : x + offset, j ? x + offset : 16, h, j ? 2 : r, j ? r : 2, height, color, 10)
           // Keep the landscape inside the frame. Only one window faces the sun.
-          if (i === 1 && j === 0) shape(91, 393, 40, 40, night ? '#fff5cd' : '#ffdd72')
+          if (i === 1 && j === 0)
+            shape(91, 393, 40, 40, spec.darkMode ? glow : night ? '#fff5cd' : '#ffdd72')
           for (let k = -2; k <= 2; k++)
             shape(
               k * 61,
@@ -342,7 +345,7 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
           } else
             for (let k = 0; k < 8; k++) {
               const offset = ((k * 107 + i * 47) % 350) - 175
-              shape(offset, 332 + ((37 * k + i * 13) % 129), 5, 5, cream)
+              shape(offset, 332 + ((37 * k + i * 13) % 129), 5, 5, spec.darkMode ? glow : cream)
             }
           if (['day', 'stars', 'shop', 'parlor', 'loft'].includes(view)) {
             for (const sign of [-1, 1]) {
