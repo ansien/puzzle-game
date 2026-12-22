@@ -1,6 +1,6 @@
 # Pocket Tidy
 
-[Play Pocket Tidy](https://ansien.github.io/puzzle-game/)
+[Play Pocket Tidy](https://andries.io/puzzle-game/)
 
 For a standalone desktop copy, run `npm ci` and `node build.cjs`, then open **Pocket Tidy.html**. A browser may limit progress storage for local files.
 
