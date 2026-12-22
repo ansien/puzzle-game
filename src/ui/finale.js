@@ -1,3 +1,4 @@
+import { ico } from './icons.js'
 import { $ } from './dom.js'
 import { reduced } from './motion.js'
 
@@ -27,7 +28,7 @@ export function createFinale(game, board) {
     for (const node of controls) node.inert = true
     const skip = document.createElement('button')
     skip.className = 'skip-finale'
-    skip.textContent = 'Skip ›'
+    skip.innerHTML = 'Skip ' + ico('chevron')
     stage.append(skip)
     const timers = []
     const later = (ms, fn) => timers.push(setTimeout(fn, ms))

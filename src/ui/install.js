@@ -44,7 +44,9 @@ export function setupInstall(game, board, { pause, panel, closePanel }) {
         '<li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.<img src="' +
         asset('install-add.png') +
         '" alt="The switch is on and Add is at the top right."></li>' +
-        '</ol><details><summary>Android &amp; desktop</summary>Choose Install app or Add to Home screen in your browser menu if available.</details>' +
+        '</ol><details><summary>' +
+        ico('chevron') +
+        'Android &amp; desktop</summary>Choose Install app or Add to Home screen in your browser menu if available.</details>' +
         '<p>Open the game from its new icon once while online to play offline.</p></div>' +
         action(back === 'pause' ? 'Back' : 'Got it', back),
       back,

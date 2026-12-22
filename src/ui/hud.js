@@ -47,8 +47,8 @@ export function renderHud(s, capacity, undo, hintCount) {
     if (k === null) return
     const goal = $('target' + i)
     goal.querySelector('.progress i').style.width = (100 * s.counts[k]) / s.totals[k] + '%'
-    goal.querySelector('span').textContent =
-      s.counts[k] + ' / ' + s.totals[k] + (s.counts[k] === s.totals[k] ? ' ✓' : '')
+    goal.querySelector('span').innerHTML =
+      s.counts[k] + ' / ' + s.totals[k] + (s.counts[k] === s.totals[k] ? ' ' + ico('check') : '')
   })
   const trayKey = [capacity, ...s.tray.map((p) => p && p.k + '-' + p.v)].join(':')
   if ($('slots').dataset.key !== trayKey) {

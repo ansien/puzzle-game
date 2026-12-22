@@ -13,7 +13,7 @@ body {
   background-color: #36304c;
   background-color: color-mix(in srgb, var(--room-accent, #bba8da) 24%, #181629);
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144' fill='%23fff' fill-opacity='.055'%3E%3Cpath d='M28 18q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10M100 92q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8'/%3E%3Ccircle cx='100' cy='28' r='3'/%3E%3Ccircle cx='28' cy='100' r='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144' fill='%23fff' fill-opacity='.055'%3E%3Cpath d='M26 18h4v6h2v2h6v4h-6v2h-2v6h-4v-6h-2v-2h-6v-4h6v-2h2zM98 92h4v6h6v4h-6v6h-4v-6h-6v-4h6zM97 25h6v6h-6zM26 98h4v4h-4z'/%3E%3C/svg%3E"),
     radial-gradient(ellipse at 50% 40%, #ffffff12, #100c223d);
   background-position: center;
   font:
@@ -76,13 +76,6 @@ main,
     inset 0 -3px #cf753e55;
   padding: 6px;
 }
-#explore svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 #explore button:disabled {
   opacity: 0.42;
 }
@@ -97,7 +90,6 @@ main,
   left: var(--position);
   width: var(--visible);
   height: 100%;
-  border-radius: inherit;
   background: var(--mint);
 }
 #explore.explored span {
@@ -199,7 +191,6 @@ svg {
 }
 .item.glow,
 .item:focus-visible {
-  border-radius: 50%;
   outline: 3px solid white;
   animation: glow 0.7s infinite alternate;
   z-index: 500;
@@ -585,7 +576,7 @@ dialog > .line {
   position: absolute;
   top: 10px;
   right: 12px;
-  font: 700 28px/1 Pixelify;
+  padding: 7px;
   width: 38px;
   height: 38px;
 }
@@ -611,10 +602,40 @@ dialog > .line {
 .grid .current {
   background: var(--mint);
 }
+.score {
+  font-size: 48px;
+  line-height: 1;
+}
 .stars {
-  color: #ffb62b;
-  -webkit-text-stroke: 1px #94512c;
-  font-size: 46px;
+  display: inline-flex;
+  gap: 0.08em;
+  vertical-align: middle;
+}
+.stars span,
+.stars svg,
+.progress svg,
+.skip-finale svg,
+.guide summary svg {
+  display: inline-block;
+  vertical-align: middle;
+  width: 1em;
+  height: 1em;
+}
+.grid .stars span {
+  font-size: inherit;
+}
+.guide summary {
+  list-style: none;
+}
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+.guide details[open] svg {
+  transform: rotate(90deg);
+}
+.dark .stars {
+  --star-edge: #ffdc91;
+  --star-empty: #302f4b;
 }
 .fly {
   position: fixed;
@@ -724,8 +745,28 @@ dialog > .line {
   width: 100%;
   height: 40px;
   margin: 0;
-  accent-color: #19785f;
+  appearance: none;
+  background: linear-gradient(to right, var(--fill) var(--volume), var(--track) var(--volume)) center /
+    100% 8px no-repeat;
+  --fill: #19785f;
+  --track: #c9ab7f;
   cursor: pointer;
+}
+.channel input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 24px;
+  background: var(--fill);
+  border: 3px solid var(--cream);
+  box-shadow: 0 0 0 2px var(--fill);
+}
+.channel input::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  background: var(--fill);
+  border: 3px solid var(--cream);
+  border-radius: 0;
+  box-shadow: 0 0 0 2px var(--fill);
 }
 .mix > .line {
   border-top: 2px solid #e9c585;
@@ -813,7 +854,8 @@ dialog:has(.guide) h1 {
   top: -2px;
   background: var(--mint);
   border: 2px solid #684329;
-  border-radius: 50%;
+  border-image: var(--frame);
+  background-clip: padding-box;
   width: 23px;
   text-align: center;
   font: 700 16px/23px Pixelify;
@@ -822,7 +864,6 @@ dialog:has(.guide) h1 {
   display: block;
   max-width: 100%;
   margin-top: 7px;
-  border-radius: 10px;
 }
 .guide li:nth-child(2) img {
   float: right;
@@ -911,7 +952,6 @@ dialog:has(.guide) h1 {
   top: 50%;
 }
 .item.blocking {
-  border-radius: 50%;
   outline: 3px solid #fff9db;
   box-shadow:
     0 0 0 5px #f59232,
@@ -963,8 +1003,6 @@ dialog:has(.guide) h1 {
   aspect-ratio: 1;
   z-index: 6;
   translate: -50% -50%;
-  background: radial-gradient(circle, #fff 15%, #ffe075 60%);
-  clip-path: polygon(50% 0, 62% 35%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 35%);
 }
 #slots .last-space {
   background: #ffdf83;
@@ -978,9 +1016,6 @@ dialog:has(.guide) h1 {
       0 0 7px #ffae00;
     background: #fff2b0;
   }
-}
-.stars span {
-  display: inline-block;
 }
 .skip-finale {
   position: absolute;
@@ -1169,7 +1204,8 @@ dialog,
   border-color: #504b74;
 }
 .dark .channel input {
-  accent-color: #76ddc4;
+  --fill: #76ddc4;
+  --track: #68658a;
 }
 .dark .guide strong {
   color: #76ddc4;
@@ -1183,10 +1219,4 @@ dialog,
 .dark svg [fill='#fff9e6'],
 .dark #timer svg [fill='#ffb82c'] {
   fill: #302f4b;
-}
-.dark #music path[stroke='#fff9e6'] {
-  stroke: #202039;
-}
-.dark #music path[stroke='#452d32'] {
-  stroke: #ffbe64;
 }

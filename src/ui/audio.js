@@ -79,6 +79,7 @@ export function createAudio(data, save, panel) {
     for (const slider of document.querySelectorAll('.mix input')) {
       const key = slider.dataset.channel
       slider.value = data[key] ? data[key + 'Volume'] : 0
+      slider.style.setProperty('--volume', slider.value + '%')
       $(key + 'Percent').textContent = slider.value + '%'
     }
   }
@@ -144,6 +145,7 @@ export function createAudio(data, save, panel) {
           if (data.music) music.play()
           else music.pause()
         }
+        slider.style.setProperty('--volume', slider.value + '%')
         $(key + 'Percent').textContent = slider.value + '%'
         audioLabels()
       }

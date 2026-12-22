@@ -76,5 +76,12 @@ export async function checkFeedback(app, check) {
     game.modal === 'won' && !$('space').inert && !$('game').classList.contains('admiring'),
     'win dialog',
   )
-  check(document.querySelectorAll('.stars span').length === 3, 'earned stars')
+  check(
+    document.querySelectorAll('.stars span svg[shape-rendering="crispEdges"]').length === 3,
+    'earned pixel stars',
+  )
+  check(
+    document.querySelectorAll('#explore svg[shape-rendering="crispEdges"]').length === 2,
+    'pixel arrows',
+  )
 }

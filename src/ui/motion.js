@@ -1,3 +1,4 @@
+import { ico } from './icons.js'
 import { art, renderPreviews } from '../render/previews.js'
 import { material } from './materials.js'
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -11,6 +12,7 @@ export function sparkle(node) {
   ]) {
     const star = document.createElement('i')
     star.className = 'twinkle'
+    star.innerHTML = ico('twinkle')
     star.style.cssText = 'left:' + (50 + x * 100) + '%;top:' + (50 + y * 100) + '%;width:' + size + 'px'
     node.append(star)
     star.animate(

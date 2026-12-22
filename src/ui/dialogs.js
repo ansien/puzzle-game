@@ -1,11 +1,21 @@
 import { $, action } from './dom.js'
-import { palette, repeat } from './icons.js'
+import { ico, palette, repeat } from './icons.js'
 import { titles, levels, roomsPerChapter, chapterNames } from '../game/catalog.js'
 import { rating, timeText } from '../game/rules.js'
 import { setupInstall } from './install.js'
 import { createFinale } from './finale.js'
 import { reduced } from './motion.js'
 import { createAudio } from './audio.js'
+function ratingIcons(count, total = count) {
+  return (
+    '<b class="stars" role="img" aria-label="' +
+    count +
+    ' of 3 stars">' +
+    ('<span>' + ico('star') + '</span>').repeat(count) +
+    ico('emptyStar').repeat(total - count) +
+    '</b>'
+  )
+}
 const pageCount = Math.ceil(levels / roomsPerChapter)
 export function createDialogs(game, board, { save, capacity, cancelGesture }) {
   const { data } = game
@@ -17,7 +27,13 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     game.modal = id
     game.tick = performance.now()
     $('panel').innerHTML =
-      (escape ? '<button class="close" aria-label="Close" data-cmd="' + escape + '">×</button>' : '') +
+      (escape
+        ? '<button class="close" aria-label="Close" data-cmd="' +
+          escape +
+          '">' +
+          ico('close') +
+          '</button>'
+        : '') +
       '<small>Pocket Tidy</small><h1 id="heading">' +
       title +
       '</h1>' +
@@ -69,7 +85,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
       piece.style.cssText =
         'position:fixed;pointer-events:none;left:' +
         (bounds.left + Math.random() * bounds.width) +
-        'px;top:-18px;width:10px;height:16px;border-radius:4px;background:' +
+        'px;top:-18px;width:10px;height:16px;background:' +
         palette[i % 8]
       $('panel').append(piece)
       piece.animate(
@@ -91,9 +107,8 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     panel(
       'won',
       'All tidy!',
-      '<div class="stars">' +
-        '<span>★</span>'.repeat(stars) +
-        '☆'.repeat(3 - stars) +
+      '<div class="score">' +
+        ratingIcons(stars, 3) +
         '</div><p>' +
         titles[game.run.room] +
         ' · ' +
@@ -155,7 +170,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
             titles[l - 1] +
             '</strong><span>' +
             (b
-              ? '★'.repeat(rating(b)) + ' ' + timeText(b)
+              ? ratingIcons(rating(b)) + ' ' + timeText(b)
               : l === 1 || data.best[l - 1]
                 ? 'Play'
                 : 'Locked') +
@@ -179,7 +194,13 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     panel(
       'help',
       'How to play',
-      '<p>Swipe sideways or use the arrows to search both ends of the room.</p><p>Take the top item first. Tap a buried item to see what covers it. Tap to collect or hold and drag to its goal or the tray.</p><p>Finish either goal to bring up Next. Stored items then count automatically. Leave one slot free. Earn more after levels 2 and 4.</p><p>From level 3, choose Move Aside and tap a cover to park it once per room. Undo reverses it. The bulb suggests a move.</p><p>Pinch or scroll to zoom, then swipe to pan.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>' +
+      '<p>Swipe sideways or use the arrows to search both ends of the room.</p><p>Take the top item first. Tap a buried item to see what covers it. Tap to collect or hold and drag to its goal or the tray.</p><p>Finish either goal to bring up Next. Stored items then count automatically. Leave one slot free. Earn more after levels 2 and 4.</p><p>From level 3, choose Move Aside and tap a cover to park it once per room. Undo reverses it. The bulb suggests a move.</p><p>Pinch or scroll to zoom, then swipe to pan.</p><p>' +
+        ratingIcons(1) +
+        ' Finish · ' +
+        ratingIcons(2) +
+        ' Within 7 min<br>' +
+        ratingIcons(3) +
+        ' Within 5 min</p>' +
         action('Got it', 'resume'),
       'pause',
     )

@@ -305,6 +305,8 @@ export function createGame(renderRoom) {
     e.preventDefault()
     $('panel').querySelector('.close')?.click()
   }
+  $('lookLeft').innerHTML = ico('left')
+  $('lookRight').innerHTML = ico('right')
   $('pause').innerHTML = ico('pause')
   $('pause').onclick = pause
   $('theme').onclick = commands.darkMode

@@ -11,6 +11,24 @@ const svg = (body) =>
   body +
   '</svg>'
 const speaker = path('M1 6H4V5H5V4H6V3H8V13H6V12H5V11H4V10H1Z')
+const arrow = path(
+  'M6 1H9V4H8V5H7V6H15V10H7V11H8V12H9V15H6V14H5V13H4V12H3V11H2V10H1V9H0V7H1V6H2V5H3V4H4V3H5V2H6Z',
+  'currentColor',
+)
+const diagonal = (size, color) =>
+  path(
+    repeat(12, (i) => {
+      const p = i + 2 - size
+      return `M${p} ${p}h${2 * size}v${2 * size}h-${2 * size}Z`
+    }),
+    color,
+  )
+const starOutline = path(
+  'M7 0H9V2H10V4H11V5H16V7H15V8H14V9H13V10H12V12H13V15H11V14H9V13H7V14H5V15H3V12H4V10H3V9H2V8H1V7H0V5H5V4H6V2H7Z',
+  'var(--star-edge, #94471f)',
+)
+const starCenter =
+  'M7 3H9V5H10V6H13V7H12V8H11V9H10V11H11V13H10V12H9V11H7V12H6V13H5V11H6V9H5V8H4V7H3V6H6V5H7Z'
 const icons = {
   moon: path(
     'M7 1H5V2H3V4H2V6H1V10H2V12H4V14H6V15H10V14H12V13H13V11H14V9H13V10H9V9H7V7H6V3H7ZM12 1V3H10V4H12V6H13V4H15V3H13V1Z',
@@ -20,12 +38,27 @@ const icons = {
     gold,
   ),
   note: path('M4 3H9V2H14V12H13V13H10V12H9V10H10V9H12V5H9V6H6V13H5V14H2V13H1V11H2V10H4Z'),
-  slash:
-    '<path d="M2 2L14 14" stroke="' +
-    white +
-    '" stroke-width="3"/><path d="M2 2L14 14" stroke="' +
-    ink +
-    '" stroke-width="1.5"/>',
+  slash: diagonal(2, white) + diagonal(1, ink),
+  left: arrow,
+  right: '<g transform="translate(16 0) scale(-1 1)">' + arrow + '</g>',
+  close:
+    diagonal(1, 'currentColor') +
+    '<g transform="translate(16 0) scale(-1 1)">' +
+    diagonal(1, 'currentColor') +
+    '</g>',
+  check: path(
+    'M1 7H4V8H5V9H6V8H7V7H8V6H9V5H10V4H11V3H12V2H15V5H14V6H13V7H12V8H11V9H10V10H9V11H8V12H7V13H5V12H4V11H3V10H2V9H1Z',
+    'currentColor',
+  ),
+  chevron: path(
+    'M5 2H8V3H9V4H10V5H11V6H12V7H13V9H12V10H11V11H10V12H9V13H8V14H5V11H6V10H7V9H8V7H7V6H6V5H5Z',
+    'currentColor',
+  ),
+  twinkle:
+    path('M7 0H9V4H10V6H12V7H16V9H12V10H10V12H9V16H7V12H6V10H4V9H0V7H4V6H6V4H7Z', '#ffe075') +
+    path('M7 5H9V7H11V9H9V11H7V9H5V7H7Z', '#fff'),
+  star: starOutline + path(starCenter, gold) + path('M7 4H8V6H7ZM4 6H7V7H3Z', '#fff3a1'),
+  emptyStar: starOutline + path(starCenter, 'var(--star-empty, #fff4d6)'),
   pause: path('M3 2H7V14H3ZM9 2H13V14H9Z'),
   install: path('M7 1H9V7H12V8H11V9H10V10H9V11H7V10H6V9H5V8H4V7H7ZM1 10H3V13H13V10H15V15H1Z'),
   sound: speaker + path('M10 6H11V7H12V9H11V10H10ZM12 3H13V4H14V6H15V10H14V12H13V13H12V11H13V5H12Z'),
