@@ -166,6 +166,26 @@ const ctx = {
   createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
   putImageData() {},
 }
+// Sample the same wooden desktop at increasing distances from the study lamp.
+for (const darkMode of [false, true]) {
+  let pixels
+  const canvas = { getContext: () => ({ ...ctx, putImageData: (frame) => (pixels = frame.data) }) }
+  const camera = { left: 200, upper: 0, width: 900, height: 700 }
+  const { W } = roomRenderer(canvas, camera, { ...catalog[0], darkMode }, [], 0.5, 1)
+  function desktop(u, v) {
+    const x = Math.round((720 + u - v - camera.left) / 2)
+    const y = Math.round(((u + v) / 2 - 164) / 2)
+    const i = 4 * (y * W + x)
+    return pixels.slice(i, i + 3)
+  }
+  const near = desktop(325, 430),
+    middle = desktop(480, 620),
+    far = desktop(650, 845)
+  if (darkMode) {
+    assert(near[0] > middle[0] && middle[0] > far[0], 'lamp fades across the desk')
+    assert(near[0] - far[0] > near[2] - far[2] + 20, 'warm lamp light')
+  } else assert.deepEqual(near, far, 'no lamp falloff in daylight')
+}
 for (const spec of catalog) {
   const boxes = roomGeometry(spec)
   assert.equal(new Set(boxes.map((b) => b.id)).size, boxes.length, spec.title + ' support IDs')

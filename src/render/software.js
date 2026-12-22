@@ -45,6 +45,28 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
     id = 0,
     casting = false
   const shade = new Uint8Array(stride * rows)
+  let lamp = null,
+    normalU,
+    normalV,
+    normalZ
+  function illuminate(paint, x, y, z) {
+    // Invert the isometric projection at this sample's actual surface height.
+    const halfX = (camera.left + x / density - 720) / 2
+    const mid = camera.upper + y / density + z
+    const du = lamp.u - mid - halfX,
+      dv = lamp.v - mid + halfX,
+      dz = lamp.z - z
+    const d2 = du * du + dv * dv + dz * dz
+    const fade = 1 - d2 / (lamp.radius * lamp.radius)
+    if (fade <= 0) return paint
+    const facing = Math.max(0, (normalU * du + normalV * dv + normalZ * dz) / Math.sqrt(d2 + 6400))
+    const warmth = fade * fade * (0.32 + 0.68 * facing)
+    // Approximate the GPU's linear-light addition in the packed sRGB buffer.
+    const r = paint & 255,
+      g = (paint >> 8) & 255,
+      b = (paint >> 16) & 255
+    return rgb(r + (r * 0.7 + 67) * warmth, g + (g * 0.36 + 32) * warmth, b + (b * 0.1 + 8) * warmth)
+  }
   function triangle(ax, ay, az, bx, by, bz, cx, cy, cz, paint) {
     const x0 = Math.max(left, Math.ceil(Math.min(ax, bx, cx))),
       x1 = Math.min(right - 1, Math.floor(Math.max(ax, bx, cx)))
@@ -76,7 +98,7 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
           continue
         }
         if (Math.fround(z) < depth[i]) continue
-        color[i] = paint
+        color[i] = lamp ? illuminate(paint, x, y, z) : paint
         depth[i] = z
         ids[i] = id
       }
@@ -104,6 +126,11 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
         const norm = Math.hypot(nx, ny, nz)
         if (!norm) continue
         const dir = Math.sign(nx + ny + nz) / norm
+        if (lamp) {
+          normalU = nx * dir
+          normalV = ny * dir
+          normalZ = nz * dir
+        }
         const sun = (-nx * 0.19 + ny * 0.46 + nz * 0.83) * dir
         if (spec.shiny) {
           const shine = Math.max(0, (-nx * 0.12 + ny * 0.61 + nz * 0.78) * dir) ** 16
@@ -168,7 +195,9 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
   }
   const room = spec.preview ? { faces: spec.preview, shadows: [] } : buildInterior(spec)
   if (spec.preview) id = 1
+  lamp = room.lamp
   mesh(room.faces)
+  lamp = null
   for (const args of room.shadows) shadow(...args)
   const base = color.slice(),
     ground = depth.slice()

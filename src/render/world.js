@@ -60,11 +60,31 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
   // Keep a visible-item mask in the color target's alpha.
   // This respects furniture occlusion and never outlines hidden edges.
+  const { faces, lamp } = buildInterior(spec)
   const furnishings = paint.clone()
+  if (lamp) furnishings.defines = { ...furnishings.defines, ROOM_LAMP: 1 }
   furnishings.onBeforeCompile = (shader) => {
+    // Work in view space like the Lambert normals. Only scenery receives
+    // the warm bounce and direct light, before conversion to display RGB.
+    if (lamp) {
+      shader.uniforms.roomLamp = {
+        value: new THREE.Vector4(lamp.u, -lamp.v, lamp.z, lamp.radius),
+      }
+      shader.fragmentShader = 'uniform vec4 roomLamp;\n' + shader.fragmentShader
+    }
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
-      '#include <opaque_fragment>\n gl_FragColor.a = 0.0;',
+      `
+      #ifdef ROOM_LAMP
+        vec3 toLamp = (viewMatrix * vec4(roomLamp.xyz, 1.)).xyz + vViewPosition;
+        float distance2 = dot(toLamp, toLamp);
+        float fade = max(0., 1. - distance2 / (roomLamp.w * roomLamp.w));
+        float facing = max(0., dot(normal, toLamp) * inversesqrt(distance2 + 6400.));
+        float warmth = fade * fade * (.32 + .68 * facing);
+        outgoingLight += warmth * (diffuseColor.rgb + .055) * vec3(3.6, 1.55, .34);
+      #endif
+      #include <opaque_fragment>
+      gl_FragColor.a = 0.0;`,
     )
   }
   // Run both passes on the same low-resolution grid for one-pixel outlines.
@@ -136,8 +156,7 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
     scene.add(mesh)
     return mesh
   }
-  const room = buildInterior(spec)
-  const interior = add(geometry('room', room.faces))
+  const interior = add(geometry('room', faces))
   interior.material = furnishings
   function position(mesh, p) {
     const { u, v, z } = p.position

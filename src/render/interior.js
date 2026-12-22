@@ -17,6 +17,9 @@ function buildInterior(spec) {
   const [wall, accent, detail] = schemes[spec.tone].split(' ').map((x) => '#' + x)
   const { index } = spec
   const glow = '#ffda85'
+  // Each furnished room has at most one fixed lamp. Treat the six nearby
+  // candle flames as a single broad source at the center of their ring.
+  let lamp = null
   const colors = { wall, accent, detail, wood, oak, cream, trim, ink, glow }
   environment(m, spec, colors)
   const sofa = index === 2 ? '#40b99c' : accent
@@ -100,6 +103,7 @@ function buildInterior(spec) {
   function centerpiece(b) {
     const { u, v, style: hero } = b
     if (hero === 'lamp') {
+      if (spec.darkMode) lamp = { u, v, z: 237, radius: 755 }
       D(u, v, 10, 75, 20, trim, 75, 48)
       D(u, v, 20, 62, 12, goldWood, 62, 48)
       R(u, v, 24, u, v, 292, 11, wood)
@@ -110,6 +114,7 @@ function buildInterior(spec) {
       return
     }
     if (hero === 'chandelier') {
+      if (spec.darkMode) lamp = { u, v, z: 270, radius: 680 }
       // A floor-standing candelabrum fits the reserved height in the hall.
       D(u, v, 13, 87, 26, trim, 72)
       D(u, v, 31, 70, 14, goldWood, 42)
@@ -243,7 +248,7 @@ function buildInterior(spec) {
       face[0] = palette.get(hex)
     }
   }
-  return { ...m, shadows }
+  return { ...m, shadows, lamp }
 }
 
 export { buildInterior }
