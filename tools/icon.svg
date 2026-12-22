@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" shape-rendering="crispEdges">
+  <rect x="-8" y="-8" width="56" height="56" fill="#6bdcc6"/>
+  <path fill="#48c3b4" d="M-8 32H1V30H8V28H20V26H42V24H48V48H-8Z"/>
+  <path fill="#299c9d" d="M8 32H36V36H34V38H10V36H8Z"/>
+  <!-- Dark binding, cream pages and coral cover. -->
+  <path fill="#402539" d="M10 4H31V5H33V7H34V32H33V34H31V35H8V34H7V6H8V5H10Z"/>
+  <path fill="#ffa65c" d="M9 29H32V32H30V33H9Z"/>
+  <path fill="#fff5cf" d="M9 30H32V31H30V32H9Z"/>
+  <path fill="#ff6245" d="M9 6H31V7H32V27H31V28H9Z"/>
+  <path fill="#c73744" d="M9 6H12V26H30V24H32V27H31V28H9Z"/>
+  <path fill="#ffac69" d="M13 6H31V7H32V10H30V8H13Z"/>
+  <!-- Spiral rings -->
+  <g id="ring">
+    <path fill="#402539" d="M5 9H11V10H12V12H11V13H5V12H4V10H5Z"/>
+    <path fill="#fff4dd" d="M5 10H10V11H5Z"/>
+    <path fill="#96839b" d="M6 11H10V12H6Z"/>
+  </g>
+  <use href="#ring" y="6"/>
+  <use href="#ring" y="12"/>
+  <use href="#ring" y="18"/>
+  <!-- Daisy sticker -->
+  <path fill="#c73744" d="M19 12H25V14H27V15H29V22H26V24H24V26H19V24H17V22H15V16H17V14H19Z"/>
+  <path fill="#ffe2aa" d="M20 10H24V11H25V14H28V15H29V19H28V20H25V23H24V24H20V23H19V20H16V19H15V15H16V14H19V11H20Z"/>
+  <path fill="#fffdf0" d="M20 10H24V11H25V14H28V15H29V18H25V19H24V22H20V19H19V18H15V15H16V14H19V11H20Z"/>
+  <path fill="#eb8121" d="M20 14H24V15H25V19H24V20H20V19H19V15H20Z"/>
+  <path fill="#ffcd32" d="M20 14H24V15H25V18H20Z"/>
+  <path fill="#fff6ab" d="M21 15H23V16H21Z"/>
+  <!-- Glints -->
+  <path fill="#fffbd7" d="M34 0H36V3H37V4H40V6H37V7H36V10H34V7H33V6H30V4H33V3H34ZM2 22H3V24H5V25H3V27H2V25H0V24H2ZM36 28H37V30H39V31H37V33H36V31H34V30H36Z"/>
+</svg>

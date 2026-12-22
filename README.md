@@ -65,4 +65,4 @@ The optional `score.py` script regenerates the three music files in `public/` us
 
 Pushes to main run formatting and game checks before packaging and deploying to GitHub Pages. Each release has content-derived URLs for the assets and service worker. Online launches check for the latest page. Offline launches use the last fully cached release. [Open the updated game](https://andries.io/puzzle-game/play.html) if an older installation keeps showing the original version.
 
-Graphics and synthesized sounds are original. Pixelify Sans and Nunito font licenses are included. No APK files, proprietary scripts, extracted audio or gameplay frames ship in the game.
+Graphics and synthesized sounds are original. The Pixelify Sans font license is included. No APK files, proprietary scripts, extracted audio or gameplay frames ship in the game.

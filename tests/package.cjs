@@ -21,7 +21,12 @@ function verifyWorker(directory, files) {
 function verifyDesktop() {
   const page = read('Pocket Tidy.html')
   assert(!page.includes('<script src='))
-  assert(!page.includes('<link '))
+  const icon =
+    '<link rel="icon" href="data:image/png;base64,' +
+    fs.readFileSync('dist/small.png').toString('base64') +
+    '">'
+  assert(page.includes(icon))
+  assert(!page.replace(icon, '').includes('<link '))
   const media = JSON.parse(page.match(/id="media">([^<]+)</)[1])
   for (const name of fs
     .readdirSync('public')
