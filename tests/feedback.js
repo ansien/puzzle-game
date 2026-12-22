@@ -14,7 +14,7 @@ export async function checkFeedback(app, check) {
   await pause(450)
   check($('slot4').classList.contains('last-space'), 'last slot warning')
   const icon = $('slot0').querySelector('canvas')
-  check(icon.width <= 32 && getComputedStyle(icon).imageRendering === 'pixelated', 'pixel tray icon')
+  check(icon.width >= 48 && getComputedStyle(icon).imageRendering === 'pixelated', 'pixel tray icon')
   $('p' + stored[4].id).click()
   await pause(500)
   check(game.modal === 'full' && !$('game').inert, 'tray full after landing')

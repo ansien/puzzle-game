@@ -81,23 +81,26 @@ for (let k = 0; k < names.length; k++) {
       putImageData: (f) => (data = f.data),
     }),
   }
-  modelPreview(canvas, k, k % 8, 48)
+  modelPreview(canvas, k, k % 8)
   const pixels = new Uint32Array(data.buffer)
   assert(pixels.some((p) => p >>> 24 === 255) && pixels[0] === 0, names[k])
-  if (names[k] === 'Coins' || names[k] === 'Gems') {
-    modelPreview(canvas, k, 4)
+  if (['Coins', 'Gems', 'Keys'].includes(names[k])) {
+    modelPreview(canvas, k, names[k] === 'Keys' ? 1 : 4)
     let visible = 0,
       gold = 0,
+      blue = 0,
       highlights = 0
     for (let i = 0; i < data.length; i += 4) {
       const [r, g, b, a] = data.subarray(i, i + 4)
       if (!a) continue
       visible++
       if (r > 230 && g > 145 && b < 100) gold++
+      if (b > 180 && r < 140) blue++
       if (r > 230 && g > 170 && b > 180) highlights++
     }
     if (names[k] === 'Coins') assert(gold > visible / 2, 'gold coin face at HUD size')
-    else assert(highlights > visible * 0.05, 'bright facet on pink HUD gem')
+    if (names[k] === 'Gems') assert(highlights > visible * 0.05, 'bright facet on pink HUD gem')
+    if (names[k] === 'Keys') assert(gold > 200 && blue > 50, 'gold key and blue tag at HUD size')
   }
 }
 assert(levels >= 60, 'Keep all released rooms')

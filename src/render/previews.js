@@ -6,11 +6,11 @@ import { projectPoint, flatItems } from '../game/placement.js'
 // Frame the full projected mesh, including handles and other protrusions.
 const showTop = new Set([
   ...flatItems,
-  ...'Keys Headsets Pencils Watches Donuts Cookies Soap Cards Bows Scissors Records Tapes Tickets Hammers Wrenches Seeds Shovels Leaves Shells Stars Moons Compasses Coins Feathers Treats Film Remotes Flippers Rackets Paws Snowflakes Mittens Fans Planes Badges Notes Masks Buttons Ropes Paintbrushes'.split(
+  ...'Headsets Pencils Watches Donuts Cookies Soap Cards Bows Scissors Records Tapes Tickets Hammers Seeds Shovels Leaves Shells Stars Moons Compasses Feathers Treats Film Remotes Flippers Rackets Paws Snowflakes Mittens Fans Planes Badges Notes Masks Buttons Ropes Paintbrushes'.split(
     ' ',
   ),
 ])
-function modelPreview(canvas, k, v, size = 26, samples = 1) {
+function modelPreview(canvas, k, v, size = 48, samples = 1) {
   const model = meshBuilder()
   const name = names[k]
   const top = showTop.has(name)
@@ -22,6 +22,9 @@ function modelPreview(canvas, k, v, size = 26, samples = 1) {
       return [rim ? '#ff9c12' : color, ...points]
     })
     model.add(coin, 0, 0, 0, -0.65, 60, -0.29)
+  } else if (name === 'Keys' || name === 'Wrenches') {
+    // Keep the handle diagonal so the outline leaves room for the teeth and ring.
+    model.add(source, 0, 0, 0, -0.08, 60, -0.12)
   } else {
     model.add(source, 0, 0, 0, top ? -0.65 : -0.48, 60, top ? -0.82 : 0.17)
   }
