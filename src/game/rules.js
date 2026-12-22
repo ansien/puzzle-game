@@ -1,7 +1,7 @@
 import { names } from './collectibles.js'
 import { catalog, roomsPerChapter } from './catalog.js'
-import { fitToArea, furnish } from './placement.js'
-const edition = 7
+import { fitToArea, furnish, placeDisplayItem } from './placement.js'
+const edition = 8
 function createRun(level, random = Math.random) {
   const room = level - 1,
     chapter = Math.floor(room / roomsPerChapter),
@@ -44,12 +44,15 @@ function deal(level, random = Math.random, area) {
   return run
 }
 function upgradeDeal(run, history = []) {
-  if (!run || ![3, 4, 5, 6].includes(run.edition)) return run
+  if (!run || ![3, 4, 5, 6, 7].includes(run.edition)) return run
   let seed = run.level
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const snapshots = [...history, run]
-  // Only watering cans grew. Keep other edition 6 layouts and drag positions.
-  if (run.edition === 6 && !catalog[run.room].items.includes(names.indexOf('Cans'))) {
+  const spec = catalog[run.room]
+  // Keep the existing layout unless the older watering cans need repacking.
+  if (run.edition === 7 || (run.edition === 6 && !spec.items.includes(names.indexOf('Cans')))) {
+    const id = placeDisplayItem(spec, run.pieces)
+    if (id != null) for (const state of history) placeDisplayItem(spec, state.pieces, id)
     for (const state of snapshots) state.edition = edition
     return run
   }
@@ -59,7 +62,7 @@ function upgradeDeal(run, history = []) {
   }
   // Lay out all restorable items once so Undo keeps the same room.
   const pieces = [...byId.values()].sort((a, b) => a.id - b.id)
-  furnish(catalog[run.room], pieces, random)
+  furnish(spec, pieces, random)
   const order = new Map(pieces.map((p, i) => [p.id, i]))
   for (const state of snapshots) {
     for (const p of state.pieces.concat(state.tray)) {

@@ -104,11 +104,28 @@ async function exercise() {
   event('down')
   event('up')
   check(game.run.tray.length === 1, 'quick tap')
+  start(6)
+  const pair = game.run.pieces.find((p) => p.position.support === 'hero')
+  check(names[pair.k] === 'Socks', 'Lilac Loft cabinet pair')
+  for (const offset of [-0.2, 0, 0.2]) {
+    const r = $('p' + pair.id).getBoundingClientRect()
+    const dx = r.left + r.width * (0.5 + offset) - x
+    const dy = r.top + r.height / 2 - y
+    check(space.contains(document.elementFromPoint(x + dx, y + dy)), 'cabinet clear of HUD')
+    event('down', dx, dy)
+    event('up', dx, dy)
+    check(game.run.counts[pair.k] === 1 && !$('p' + pair.id), 'collect pair at ' + offset)
+    check(!board.visibleItem(x + dx, y + dy), 'empty cabinet')
+    back()
+    check(game.run.counts[pair.k] === 0 && $('p' + pair.id), 'undo pair')
+  }
   // Keep the timer and status nodes mounted while the test result is displayed.
   $('game').hidden = true
   const result = document.createElement('output')
   document.body.append(result)
   result.textContent =
-    'PASS ' + (gpu ? 'WebGL' : 'software') + ' drag, key, save, undo, tap, pan, pinch and invalid drop'
+    'PASS ' +
+    (gpu ? 'WebGL' : 'software') +
+    ' socks, drag, key, save, undo, tap, pan, pinch and invalid drop'
 }
 exercise().catch((e) => (document.body.textContent = e.stack))

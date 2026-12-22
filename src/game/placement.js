@@ -76,7 +76,11 @@ function roomGeometry(spec) {
   add('left', 102, i === 2 ? 552 : 480, 180, 339, 203, 'cabinet')
   const corner = i === 2 || i === 1
   add('right', i === 2 ? 907 : i === 1 ? 882 : 492, 102, 330, 180, 203, corner ? 'blocked' : 'cabinet')
-  if (i !== 1 && i !== 2) block('hero', 186, 166, 224, 225, 291)
+  if (i !== 1 && i !== 2) {
+    if (['lamp', 'washer', 'fridge', 'chandelier'].includes(spec.hero))
+      block('hero', 186, 166, 224, 225, 291)
+    else add('hero', 186, 166, 224, 225, 158, 'cabinet')
+  }
   return boxes
 }
 
@@ -130,7 +134,8 @@ function roomSpots(spec, area) {
   for (let y = 17; y <= area.height - 70; y += 13)
     for (let x = 720 - reach; x <= 720 + reach; x += 13) {
       const spot = surfaceAt(boxes, x, y)
-      if (!spot) continue
+      // Reserve the small corner cabinet for a single opening goal item.
+      if (!spot || spot.support === 'hero') continue
       if (!spot.z && y < 95 + Math.abs(x - 720) * 0.5) continue
       if (spot.z) {
         const b = boxes.find((b) => b.id === spot.support)
@@ -153,6 +158,29 @@ function piecePose(spec, p) {
 function contactRadius(p) {
   const name = names[p.k]
   return p.size * (itemRadii[name] ?? (smallItems.has(name) ? 41 : uprightItems.has(name) ? 46 : 54))
+}
+// Use a real piece for the cabinet display so picking, dragging and Undo all
+// work normally. Move it toward the front to clear the goal cards above it.
+function placeDisplayItem(spec, pieces, id) {
+  const cabinet = roomGeometry(spec).find((b) => b.id === 'hero' && b.kind === 'cabinet')
+  if (!cabinet) return
+  const p =
+    id == null
+      ? (pieces.find((p) => p.k === spec.items[0] && p.v === spec.index % 8) ??
+        pieces.find((p) => p.k === spec.items[0]))
+      : pieces.find((p) => p.id === id)
+  if (!p) return
+  const { u, v, z, kind } = cabinet
+  p.position = { u: u + 40, v: v + 40, z, kind, support: cabinet.id }
+  p.a = -45
+  p.size = 1
+  // At -45 degrees the model's local Y axis projects straight down.
+  let height = 0
+  for (const [, ...points] of itemMesh(names[p.k], p.v))
+    for (const [, y, h] of points) height = Math.max(height, h - y / Math.SQRT2)
+  p.size = Math.min(1, 110 / (height * contactRadius(p)))
+  delete p.anchor
+  return p.id
 }
 // Tight local bounds of a normalized mesh. The broad phase uses the
 // enclosing disc. Thin objects can use the gaps between those discs.
@@ -347,6 +375,7 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false) {
     placed.push(selected)
   }
   if (resizing) return
+  placeDisplayItem(spec, pieces)
   // Keep a stable order for keyboard traversal and hints.
   const depth = ({ u, v, z }) => u + v + z
   pieces.sort((a, b) => depth(a.position) - depth(b.position))
@@ -362,6 +391,7 @@ export {
   fitsSupport,
   dropTargets,
   fitToArea,
+  placeDisplayItem,
   furnish,
   piecePose,
   smallItems,

@@ -60,7 +60,21 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   function visibleItem(x, y) {
     const id = renderer.pick(x, y)
-    return id < 0 ? null : $('p' + id)
+    if (id >= 0) return $('p' + id)
+    // A pair is one item. Accept the gap only when both sides visibly belong
+    // to that pair, using the projected direction between the two socks.
+    for (const p of s.pieces) {
+      if (names[p.k] !== 'Socks') continue
+      const el = $('p' + p.id)
+      const rect = el.getBoundingClientRect()
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue
+      const angle = (p.a * Math.PI) / 180
+      const offset = (rect.width / 3) * 0.4
+      const dx = (Math.cos(angle) - Math.sin(angle)) * offset
+      const dy = ((Math.cos(angle) + Math.sin(angle)) * offset) / 2
+      if (renderer.pick(x - dx, y - dy) === p.id && renderer.pick(x + dx, y + dy) === p.id) return el
+    }
+    return null
   }
   function assistedTap(x, y) {
     const nearby = [],

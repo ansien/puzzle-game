@@ -1,6 +1,5 @@
-import { names } from '../game/collectibles.js'
 import { meshBuilder } from './mesh.js'
-import { itemMesh, modelPalette } from './models.js'
+import { modelPalette } from './models.js'
 import { schemes } from '../game/scenes.js'
 import { roomGeometry } from '../game/placement.js'
 function buildInterior(spec, area) {
@@ -44,7 +43,6 @@ function buildInterior(spec, area) {
     fn(-1)
     fn(1)
   }
-  const prop = (model, x, y, z, size, v = 0, a = -0.58) => m.add(itemMesh(model, v), x, y, z, a, size)
   // Room corner, woodwork and an inset multi-pane window.
   B(3000, 3000, -10.48, 6000, 6000, 20, floor)
   if (!garden) {
@@ -145,9 +143,7 @@ function buildInterior(spec, area) {
         }
       }
     }
-    if (b.kind !== 'cabinet' && (theme === 'shelf' || theme === 'tree' || theme === 'herbs')) {
-      unit.add(itemMesh('Plants', 3), -50, 0, h, 0, 51)
-    } else if (b.kind !== 'cabinet' && theme !== 'washer') {
+    if (b.kind !== 'cabinet' && theme !== 'washer') {
       box(0, 0, h + 16, 172, 108, 32, detail, 6)
       box(0, 0, h + 36, 176, 112, 11, accent, 3)
       box(0, 55, h + 17, 42, 3, 14, cream)
@@ -182,34 +178,9 @@ function buildInterior(spec, area) {
       return
     }
     B(u, v, 74, b.w, b.d, 148, accent, 11)
-    B(u, v, 149, b.w, b.d, 18, oak, 4)
+    B(u, v, b.z - 9, b.w, b.d, 18, oak, 4)
     B(u, v + b.d / 2, 89, 177, 6, 82, detail, 3)
     E(u, v + b.d / 2 + 6, 91, 12, 7, 8, goldWood)
-    const feature = {
-      plant: 'Plants',
-      robot: 'Robots',
-      chemistry: 'Flasks',
-      teapot: 'Tea',
-      jet: 'Planes',
-      sailboat: 'Boats',
-      cones: 'Cones',
-      moon: 'Moons',
-      balloon: 'Balloons',
-      bowtree: 'Gifts',
-      deck: 'Records',
-      pendulum: 'Watches',
-      auto: 'Trucks',
-      hamper: 'Bags',
-      binocular: 'Binoculars',
-      drums: 'Spools',
-      feeder: 'Seeds',
-      cauldron: 'Bowls',
-      treasure: 'Coins',
-      scissors: 'Scissors',
-      stand: 'Apples',
-      cooker: 'Bowls',
-    }
-    prop(feature[hero] || names[spec.items[0]], u, v, 158, 81, index % 8)
   }
   const goldWood = '#f6aa31'
   for (const b of roomGeometry(spec)) {

@@ -1,6 +1,6 @@
 const assert = require('node:assert')
 const { nearbyTouch, touchPadding } = require('../src/ui/touch.js')
-const { deal, move, hintPiece, rating, upgradeDeal } = require('../src/game/rules.js')
+const { deal, move, hintPiece, rating, upgradeDeal, edition } = require('../src/game/rules.js')
 const { levels, catalog } = require('../src/game/catalog.js')
 const { names } = require('../src/game/collectibles.js')
 const {
@@ -146,6 +146,32 @@ for (const spec of catalog) {
   )
   const visible = new Set(view.ids)
   assert(visible.size > pieces.length * 0.88, spec.title)
+  if (boxes.some((b) => b.id === 'hero' && b.kind === 'cabinet')) {
+    const display = pieces.filter((p) => p.position.support === 'hero')
+    assert.equal(display.length, 1, spec.title)
+    const [item] = display
+    assert.equal(item.k, run.goals[0])
+    assert(visible.has(item.id + 1), spec.title + ' cabinet item visible')
+    if (spec.title === 'Lilac Loft') {
+      assert.equal(names[item.k], 'Socks')
+      assert.equal(item.v, 5)
+      const [x, y, side] = piecePose(spec, item)
+      const hit = (offset) =>
+        view.pick(x + offset, y, {
+          left: camera.left,
+          top: camera.upper,
+          width: camera.width,
+          height: camera.height,
+        })
+      assert.equal(hit(-side / 5), item.id)
+      assert.equal(hit(side / 5), item.id)
+      move(run, item.id)
+      view.render(item.id)
+      assert.equal(run.counts[item.k], 1)
+      assert.equal(hit(-side / 5), -1)
+      assert.equal(hit(side / 5), -1)
+    }
+  }
   if (spec.index === 0) {
     const first = pieces[0].id
     view.render(first)
@@ -171,9 +197,9 @@ for (let level = 1; level <= levels; level++) {
       legacy.pieces.shift()
       legacy.tray.push(legacy.pieces.shift())
       const restored = upgradeDeal(legacy, [before])
-      assert.equal(restored.edition, 7)
+      assert.equal(restored.edition, edition)
       assert.equal(restored.pieces.length, total - 2)
-      assert.equal(before.edition, 7)
+      assert.equal(before.edition, edition)
       for (const p of restored.pieces.concat(restored.tray)) {
         assert.deepEqual(
           p,
