@@ -4,14 +4,18 @@ import { pieceMesh } from './models.js'
 import { buildInterior } from './interior.js'
 import { roomRenderer } from './software.js'
 import * as THREE from 'three'
+import { RenderPixelatedPass } from 'three/addons/postprocessing/RenderPixelatedPass.js'
 // Keep a single WebGL context across rounds. World (u,v,z) maps to
 // (u,-v,z) so that both game axes point down the screen.
 let gpu
 function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
+  // Four world units per pixel keeps the grid fixed across zoom and device
+  // pixel ratios. CSS scales the finished room, including its undo snapshots.
+  density = Math.min(density, 0.25)
   if (!gpu) {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false })
-    if (!gl) return roomRenderer(canvas, view, spec, pieces, density)
-    gpu = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true })
+    const gl = canvas.getContext('webgl2', { alpha: false })
+    if (!gl) return roomRenderer(canvas, view, spec, pieces, density, 1)
+    gpu = new THREE.WebGLRenderer({ canvas, context: gl })
     gpu.shadowMap.enabled = true
     gpu.shadowMap.type = THREE.PCFShadowMap
     gpu.setClearColor(0xffedcd)
@@ -29,10 +33,6 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
   camera.position.set(5000, -5000, 5000)
   camera.up.set(0, 0, 1)
   camera.lookAt(0, 0, 0)
-  density = Math.min(
-    Math.max(density, view.scale * Math.max(1.5, devicePixelRatio)),
-    Math.sqrt(3000000 / (view.width * view.height)),
-  )
   const width = Math.ceil(view.width * density),
     height = Math.ceil(view.height * density)
   gpu.setSize(width, height, false)
@@ -57,7 +57,7 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
   sun.shadow.radius = 2
   scene.add(fill, sun, sun.target)
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  // Keep an antialiased visible-item mask in the color target's alpha.
+  // Keep a visible-item mask in the color target's alpha.
   // This respects furniture occlusion and never outlines hidden edges.
   const furnishings = paint.clone()
   furnishings.onBeforeCompile = (shader) => {
@@ -66,8 +66,13 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
       '#include <opaque_fragment>\n gl_FragColor.a = 0.0;',
     )
   }
+  // Run both passes on the same low-resolution grid for one-pixel outlines.
+  const pixels = new RenderPixelatedPass(1, scene, camera)
+  pixels.setSize(width, height)
   const target = new THREE.WebGLRenderTarget(width, height, {
-    samples: 4,
+    depthBuffer: false,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
     colorSpace: THREE.SRGBColorSpace,
   })
   const overlay = new THREE.Scene()
@@ -76,7 +81,7 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
     depthWrite: false,
     uniforms: {
       picture: { value: target.texture },
-      stepSize: { value: new THREE.Vector2((1.35 * density) / width, (1.35 * density) / height) },
+      stepSize: { value: new THREE.Vector2(1 / width, 1 / height) },
     },
     vertexShader: `varying vec2 at;
    void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -85,6 +90,8 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
    varying vec2 at;
    void main(){
     vec4 p=texture2D(picture,at);
+    // The pixel pass shades alpha along with RGB. Recover the binary mask.
+    p.a=step(.5,p.a);
     vec2 h=vec2(stepSize.x,0.),v=vec2(0.,stepSize.y);
     float hi=max(max(texture2D(picture,at+h).a,texture2D(picture,at-h).a),
                  max(texture2D(picture,at+v).a,texture2D(picture,at-v).a));
@@ -155,8 +162,7 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
       scene.remove(objects.get(id))
       objects.delete(id)
     }
-    gpu.setRenderTarget(target)
-    gpu.render(scene, camera)
+    pixels.render(gpu, target)
     gpu.setRenderTarget(null)
     gpu.render(overlay, camera)
   }
@@ -178,6 +184,7 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
     for (const geo of cache.values()) geo.dispose()
     paint.dispose()
     furnishings.dispose()
+    pixels.dispose()
     finish.dispose()
     quad.geometry.dispose()
     target.dispose()

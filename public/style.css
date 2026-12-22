@@ -152,6 +152,11 @@ main,
 #world {
   overflow: visible;
 }
+#room,
+.opening,
+.return-surface {
+  image-rendering: pixelated;
+}
 #room {
   width: 100%;
   height: 100%;
