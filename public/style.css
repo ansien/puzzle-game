@@ -13,7 +13,12 @@
 body {
   margin: 0;
   color: #563426;
-  background: #ffeac4;
+  background-color: #36304c;
+  background-color: color-mix(in srgb, var(--room-accent, #bba8da) 24%, #181629);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144' fill='%23fff' fill-opacity='.055'%3E%3Cpath d='M28 18q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10M100 92q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8'/%3E%3Ccircle cx='100' cy='28' r='3'/%3E%3Ccircle cx='28' cy='100' r='2'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 40%, #ffffff12, #100c223d);
+  background-position: center;
   font:
     800 17px Nunito,
     system-ui;
@@ -30,6 +35,15 @@ main,
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+/* Keep the room, controls and interaction surface in the same portrait frame. */
+#game {
+  container-type: inline-size;
+  width: min(100%, max(430px, 58dvh));
+  margin-inline: auto;
+  box-shadow:
+    0 0 0 2px #fff3,
+    0 0 48px #100a2666;
 }
 #space {
   touch-action: none;
@@ -115,9 +129,10 @@ footer {
   z-index: 5;
 }
 header {
-  top: max(18px, env(safe-area-inset-top));
+  top: max(10px, 2.5cqw, env(safe-area-inset-top));
   width: 100%;
-  padding: 0 2vw;
+  padding: 0 3cqw;
+  gap: 4px;
   justify-content: space-between;
   align-items: center;
   pointer-events: none;
@@ -152,17 +167,47 @@ footer button,
 #sound,
 footer button,
 .round {
-  width: 55px;
-  height: 55px;
-  padding: 10px;
+  width: max(44px, 10cqw);
+  height: max(44px, 10cqw);
+  padding: max(8px, 1.8cqw);
+  flex-shrink: 0;
   border-radius: 50%;
   background: #ffcb60;
 }
+.left,
+.right {
+  gap: max(5px, 1.4cqw);
+}
+.left,
+#level,
+.goal > div {
+  min-width: 0;
+}
+.right {
+  flex-shrink: 0;
+}
 #level {
-  padding: 5px 16px 6px;
-  line-height: 1;
+  padding: 0.9cqw 2.4cqw 1.2cqw;
   text-align: left;
-  font: 800 20px/1 Baloo;
+  overflow-wrap: anywhere;
+  font: 800 max(14px, 3.45cqw)/1.05 Baloo;
+}
+#level small {
+  font-size: max(12px, 2.7cqw);
+}
+@container (width < 430px) {
+  #level {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    text-shadow:
+      0 1px 2px white,
+      0 0 5px white;
+  }
+  #level small {
+    color: #653325;
+  }
 }
 small {
   display: block;
@@ -172,29 +217,29 @@ small {
   text-transform: uppercase;
 }
 #timer {
-  font: 800 21px Baloo;
+  font: 800 max(15px, 3.45cqw) Baloo;
   font-variant-numeric: tabular-nums;
-  padding: 6px 15px;
-  gap: 7px;
+  padding: max(3px, 0.8cqw) max(8px, 2cqw);
+  gap: max(4px, 1cqw);
   border-radius: 30px;
 }
 #timer svg {
-  width: 25px;
-  height: 25px;
+  width: max(18px, 4cqw);
+  height: max(18px, 4cqw);
 }
 #goals {
   position: absolute;
-  top: 0;
+  top: max(55px, 12.5cqw);
   left: 50%;
   translate: -50% 0;
-  gap: 16px;
+  gap: max(9px, 2cqw);
 }
 .goal {
-  width: 200px;
+  width: 46cqw;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 31% minmax(0, 1fr);
   column-gap: 6px;
-  padding: 6px 12px 9px 5px;
+  padding: 1cqw 2.2cqw 1.75cqw 1cqw;
   align-items: center;
   position: relative;
   background: #fff7df;
@@ -218,7 +263,10 @@ small {
 }
 .goal b {
   display: block;
-  font: 800 22px/1.3 Baloo;
+  font: 800 max(14px, 4.45cqw)/1.25 Baloo;
+}
+.goal b.long {
+  font-size: max(12px, 3.55cqw);
 }
 .progress {
   border: 2px solid #63432c;
@@ -227,7 +275,7 @@ small {
   overflow: hidden;
   text-align: center;
   background: #e6f4d5;
-  font: 800 17px/1.25 Nunito;
+  font: 800 max(14px, 3.4cqw)/1.25 Nunito;
   color: #30462d;
 }
 .goal:nth-child(2) .progress {
@@ -246,25 +294,25 @@ small {
   position: relative;
 }
 footer {
-  bottom: max(24px, env(safe-area-inset-bottom));
+  bottom: max(17px, 4cqw, env(safe-area-inset-bottom));
   width: max-content;
   left: 50%;
   translate: -50%;
-  gap: 16px;
+  gap: 2cqw;
 }
 #slots {
-  padding: 9px 11px 12px;
-  gap: 6px;
+  padding: 1.5cqw 5px 2.25cqw;
+  gap: 0.7cqw;
   background: #ffe3a7;
-  border-radius: 22px;
+  border-radius: max(14px, 3.5cqw);
 }
 #slots div {
-  width: clamp(42px, 5vw, 70px);
+  width: calc((61.8cqw - 16px) / 7);
   aspect-ratio: 1;
   background: #fff8df;
-  border: 2px solid #ae7244;
+  border: max(1.5px, 0.35cqw) solid #ae7244;
   box-shadow: inset 0 4px #c0855036;
-  border-radius: 13px;
+  border-radius: 1.75cqw;
 }
 #slots .extra {
   background: #e8c28c;
@@ -276,10 +324,10 @@ footer {
   width: 52%;
 }
 footer button {
-  width: 68px;
-  height: 68px;
+  width: 12cqw;
+  height: 12cqw;
   position: relative;
-  padding: 11px;
+  padding: 2cqw;
 }
 #undo {
   background: #90dcca;
@@ -291,17 +339,19 @@ button em {
   position: absolute;
   right: -5px;
   bottom: -5px;
-  font: 800 16px/24px Nunito;
+  font: 800 max(12px, 3cqw)/1 Nunito;
+  display: grid;
+  place-items: center;
   background: #ff8869;
   border: 2px solid #643826;
   border-radius: 50%;
-  width: 28px;
-  height: 28px;
+  width: max(21px, 5.2cqw);
+  height: max(21px, 5.2cqw);
   color: #51291f;
 }
 .tray-tools {
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + max(12px, 2.8cqw));
   left: 0;
   width: 100%;
   display: flex;
@@ -312,28 +362,28 @@ button em {
 #installGame {
   width: auto;
   max-width: none;
-  height: 44px;
-  padding: 0 14px;
+  height: max(44px, 9.5cqw);
+  padding: 0 max(10px, 2.5cqw);
   flex: none;
-  gap: 6px;
+  gap: max(4px, 1cqw);
   align-items: center;
   background: var(--mint);
   border-radius: 24px;
-  font: 800 18px/1 Baloo;
+  font: 800 max(16px, 3.75cqw)/1 Baloo;
   pointer-events: auto;
 }
 #installGame:not([hidden]) {
   display: flex;
 }
 #installGame svg {
-  width: 20px;
-  height: 20px;
+  width: max(17px, 4cqw);
+  height: max(17px, 4cqw);
 }
 #message {
-  font-size: 16px;
+  font-size: max(13px, 3.15cqw);
   margin: 0 auto;
   text-align: center;
-  padding: 8px 18px 10px;
+  padding: max(7px, 1.65cqw) max(10px, 2.5cqw);
   border-radius: 24px;
   transition: opacity 0.2s;
 }
@@ -347,7 +397,7 @@ dialog {
   box-shadow:
     0 6px #995733,
     0 10px 24px #3819035e;
-  width: min(430px, 93vw);
+  width: min(430px, 93cqw);
   max-height: 88dvh;
   color: inherit;
   text-align: center;
@@ -435,121 +485,7 @@ p {
 .instructions li {
   margin: 10px 0;
 }
-@media (max-width: 970px) {
-  #level {
-    font-size: 16px;
-    padding: 6px 10px;
-  }
-  #music,
-  #sound,
-  #pause {
-    width: 44px;
-    height: 44px;
-    padding: 8px;
-  }
-  .goal {
-    width: 167px;
-    grid-template-columns: 53px 1fr;
-  }
-  .goal b {
-    font-size: 18px;
-  }
-  #timer {
-    font-size: 16px;
-    padding: 5px 10px;
-  }
-  #goals {
-    gap: 8px;
-  }
-  .left,
-  .right {
-    gap: 6px;
-  }
-}
-@media (max-width: 740px) {
-  header {
-    top: max(10px, env(safe-area-inset-top));
-    padding: 0 3vw;
-  }
-  #goals {
-    top: 55px;
-    gap: 9px;
-  }
-  .goal {
-    width: min(46vw, 196px);
-    grid-template-columns: 33% 1fr;
-    padding: 4px 9px 7px 4px;
-  }
-  .goal b {
-    font-size: clamp(14px, 4.7vw, 18px);
-  }
-  .progress {
-    font-size: 14px;
-  }
-  #level {
-    display: flex;
-    border: 0;
-    box-shadow: none;
-    background: none;
-    flex-direction: column;
-    align-items: start;
-    gap: 0;
-    text-shadow:
-      0 1px 2px white,
-      0 0 5px white;
-  }
-  #level small {
-    color: #653325;
-  }
-  #timer {
-    padding: 3px 8px;
-    font-size: 15px;
-    gap: 4px;
-  }
-  #timer svg {
-    width: 18px;
-  }
-  footer {
-    gap: 2vw;
-    bottom: max(17px, env(safe-area-inset-bottom));
-  }
-  footer button {
-    width: 12vw;
-    height: 12vw;
-    max-height: 58px;
-    max-width: 58px;
-    padding: 2vw;
-  }
-  button em {
-    width: 21px;
-    height: 21px;
-    font: 800 12px/17px Nunito;
-  }
-  #slots {
-    padding: 6px 5px 9px;
-    gap: 0.7vw;
-    border-radius: 14px;
-  }
-  #slots div {
-    width: min(calc((61.8vw - 16px) / 7), 47px);
-    border-radius: 7px;
-    border-width: 1.5px;
-  }
-  #installGame {
-    padding: 0 10px;
-    font-size: 16px;
-    gap: 4px;
-  }
-  #installGame svg {
-    width: 17px;
-    height: 17px;
-  }
-  #message {
-    font-size: 13px;
-    padding: 7px 10px;
-  }
-}
-@media (max-width: 370px) {
+@container (max-width: 370px) {
   #level {
     font-size: 14px;
   }
@@ -570,6 +506,22 @@ p {
   }
 }
 @media (max-height: 550px) {
+  #game {
+    max-width: 390px;
+  }
+  #music,
+  #sound {
+    display: none;
+  }
+  .goal {
+    width: 38cqw;
+  }
+  .goal b {
+    font-size: 4cqw;
+  }
+  .goal b.long {
+    font-size: 3.3cqw;
+  }
   header {
     top: 5px;
   }
@@ -644,39 +596,7 @@ p {
 #sound[aria-pressed='false'] {
   background: #ffe5b4;
 }
-@media (min-width: 741px) and (max-width: 970px) {
-  .right {
-    gap: 4px;
-  }
-  #music,
-  #sound {
-    width: 39px;
-    height: 39px;
-    padding: 7px;
-  }
-  #timer {
-    font-size: 14px;
-    padding: 4px 8px;
-    gap: 3px;
-  }
-  #timer svg {
-    width: 18px;
-  }
-}
-@media (max-width: 740px) {
-  #level {
-    padding: 0;
-    white-space: normal;
-    font-size: clamp(13px, 3.8vw, 16px);
-  }
-  header {
-    gap: 4px;
-  }
-  .right {
-    gap: 5px;
-  }
-}
-@media (max-width: 395px) {
+@container (max-width: 395px) {
   #timer svg {
     display: none;
   }
@@ -792,18 +712,7 @@ dialog:has(.guide) h1 {
 .grid button {
   padding: 4px 0;
 }
-.goal b.long {
-  font-size: 17px;
-}
-@media (max-width: 970px) {
-  #level {
-    font-size: 14px;
-  }
-}
-@media (max-width: 480px) {
-  #level {
-    font-size: 14px;
-  }
+@container (max-width: 480px) {
   .grid {
     gap: 6px;
   }
@@ -811,7 +720,7 @@ dialog:has(.guide) h1 {
     font-size: 13px;
   }
 }
-@media (max-width: 355px) {
+@container (max-width: 355px) {
   .grid strong {
     font-size: 12px;
   }
@@ -820,55 +729,7 @@ dialog:has(.guide) h1 {
   }
 }
 
-/* Keep both goal cards aligned even with longer category names. */
-.goal > div,
-.left,
-#level {
-  min-width: 0;
-}
-#level {
-  max-width: min(22vw, calc(48vw - 286px));
-  overflow-wrap: anywhere;
-}
-.right {
-  flex-shrink: 0;
-}
-@media (max-width: 970px) {
-  .goal b.long {
-    font-size: 14px;
-  }
-  #level {
-    max-width: min(19vw, calc(48vw - 230px));
-  }
-}
-@media (max-width: 740px) {
-  #level {
-    max-width: none;
-    line-height: 1.05;
-  }
-  .goal {
-    grid-template-columns: 31% minmax(0, 1fr);
-  }
-  .goal b.long {
-    font-size: clamp(12px, 3.55vw, 16px);
-  }
-  .goal b {
-    line-height: 1.25;
-  }
-}
-@media (max-height: 550px) and (max-width: 740px) {
-  #music,
-  #sound {
-    display: none;
-  }
-  #goals {
-    gap: 8px;
-  }
-  .goal {
-    width: min(38vw, 180px);
-  }
-}
-@media (max-width: 380px) {
+@container (max-width: 380px) {
   dialog {
     padding: 16px;
   }

@@ -16,6 +16,16 @@ async function exercise() {
   )
   const { game, board, gestures, start, draw, back } = app
   const space = $('space')
+  const frame = space.getBoundingClientRect()
+  check(Math.abs(frame.left + frame.right - innerWidth) < 1, 'centered game')
+  if (innerHeight > 550 && innerWidth >= innerHeight) {
+    check(frame.width < frame.height, 'portrait on wide screens')
+  }
+  if (innerWidth <= 430 && innerHeight > 550) check(frame.width === innerWidth, 'full phone width')
+  for (const id of ['pause', 'goals', 'sound', 'slots', 'hint', 'undo']) {
+    const rect = $(id).getBoundingClientRect()
+    if (rect.width) check(rect.left >= frame.left && rect.right <= frame.right, id + ' inside frame')
+  }
   game.data.sound = game.data.music = false
   start(1)
   $('pause').click()
@@ -53,6 +63,11 @@ async function exercise() {
       new PointerEvent('pointer' + type, { clientX: x + dx, clientY: y + dy, pointerId: id }),
     )
   check(board.renderer.pick(x, y) === camera.id, 'camera hit')
+  board.zoom(2, x, y)
+  board.pan(innerWidth, 0)
+  check(Math.abs(board.view.panX - 0.5) < 0.001, 'pan clamped to half the game width')
+  check(Math.abs($('world').getBoundingClientRect().left - frame.left) < 1, 'zoom stops at frame edge')
+  board.zoom(1, x, y)
   event('down')
   await new Promise((resolve) => setTimeout(resolve, 180))
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -66,6 +81,8 @@ async function exercise() {
   event('down')
   await wait()
   check(gestures.held?.p === camera, 'lift')
+  const lifted = gestures.held.image.getBoundingClientRect()
+  check(Math.abs(lifted.left + lifted.width / 2 - x) < 1, 'pickup aligned with pointer')
   check(!gestures.pendingLift && gestures.held.image.className === 'lifted', 'steady after pickup')
   event('down', 55, 0, 2)
   check(!gestures.held && board.renderer.pick(x, y) === camera.id, 'pinch restores')
@@ -80,6 +97,8 @@ async function exercise() {
   const d = Math.round(gestures.held.unit * (s.area.width / 2 - 88))
   event('move', d)
   check(gestures.held.target, 'clear drop')
+  const ring = gestures.held.ring.getBoundingClientRect()
+  check(Math.abs(ring.left + ring.width / 2 - x - d) < 10, 'drop ring aligned with pointer')
   event('up', d)
   check(camera.position.u - camera.position.v > s.area.width / 2 - 110, 'near-edge drop')
   check(camera.position.u !== 1100 && !s.tray.length && !s.counts.some(Boolean), 'move only')

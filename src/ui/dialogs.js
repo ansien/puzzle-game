@@ -60,12 +60,13 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
   }
   function celebrate() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const bounds = $('game').getBoundingClientRect()
     for (let i = 0; i < 32; i++) {
       const piece = document.createElement('i')
       piece.style.cssText =
         'position:fixed;pointer-events:none;left:' +
-        Math.random() * 100 +
-        'vw;top:-18px;width:10px;height:16px;border-radius:4px;background:' +
+        (bounds.left + Math.random() * bounds.width) +
+        'px;top:-18px;width:10px;height:16px;border-radius:4px;background:' +
         palette[i % 8]
       $('panel').append(piece)
       piece.animate(

@@ -1,6 +1,7 @@
 import { $ } from './dom.js'
 import { names } from '../game/collectibles.js'
 import { catalog } from '../game/catalog.js'
+import { schemes } from '../game/scenes.js'
 import { fitToArea, piecePose, flatItems, smallItems } from '../game/placement.js'
 import { roomCamera } from '../render/camera.js'
 import { touchRadius, nearbyTouch, touchPadding } from './touch.js'
@@ -12,8 +13,10 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     installed = false
   const maxZoom = 3
   scale = Math.max(1, Math.min(maxZoom, Number(data.zoom) || 1))
-  dx = (Number(data.panX) || 0) * innerWidth
-  dy = (Number(data.panY) || 0) * innerHeight
+  const space = $('space')
+  let bounds = space.getBoundingClientRect()
+  dx = (Number(data.panX) || 0) * bounds.width
+  dy = (Number(data.panY) || 0) * bounds.height
   let zoomSave
   function saveView() {
     clearTimeout(zoomSave)
@@ -23,20 +26,27 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     backdrop = ''
   let s
   function layout() {
-    const w = innerWidth,
-      h = innerHeight,
-      spec = catalog[s.room]
+    const spec = catalog[s.room]
+    const next = space.getBoundingClientRect()
+    if (!next.width || !next.height) return
+    const moved = bounds.left !== next.left || bounds.top !== next.top
+    if (bounds.width && bounds.height) {
+      dx *= next.width / bounds.width
+      dy *= next.height / bounds.height
+    }
+    bounds = next
     const lowerEdge = installed ? $('slots') : $('installGame')
+    const gap = Math.max(6, bounds.width * 0.022)
     const camera = roomCamera(
       s.room,
-      w,
-      h,
-      $('goals').getBoundingClientRect().bottom + 6,
-      lowerEdge.getBoundingClientRect().top - 6,
+      bounds.width,
+      bounds.height,
+      $('goals').getBoundingClientRect().bottom - bounds.top + gap,
+      lowerEdge.getBoundingClientRect().top - bounds.top - gap,
     )
     const scene = [s.room, camera.box, camera.scale, camera.area.height].join('|')
+    if (scene !== backdrop || moved) cancelGesture()
     if (scene !== backdrop) {
-      cancelGesture()
       fitToArea(spec, s, camera.area)
       if (!backdrop) drawButtons()
       const density = Math.min(
@@ -96,7 +106,13 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     const sample = renderer.touchPatch(x, y, touchRadius, nearby)
     const id = nearbyTouch(
       (dx, dy) => {
-        if (x + dx < 0 || x + dx >= innerWidth || y + dy < 0 || y + dy >= innerHeight) return -1
+        if (
+          x + dx < bounds.left ||
+          x + dx >= bounds.right ||
+          y + dy < bounds.top ||
+          y + dy >= bounds.bottom
+        )
+          return -1
         return sample(dx, dy)
       },
       (id) => padding.get(id) ?? 0,
@@ -104,18 +120,18 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     return id < 0 ? null : $('p' + id)
   }
   function transform() {
-    const X = ((scale - 1) * innerWidth) / 2,
-      Y = ((scale - 1) * innerHeight) / 2
+    const X = ((scale - 1) * bounds.width) / 2,
+      Y = ((scale - 1) * bounds.height) / 2
     dx = Math.max(-X, Math.min(dx, X))
     dy = Math.max(-Y, Math.min(dy, Y))
     $('world').style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'
   }
-  function zoom(next, x = innerWidth / 2, y = innerHeight / 2, tx = 0, ty = 0) {
+  function zoom(next, x, y, tx = 0, ty = 0) {
     dx += tx
     dy += ty
     next = Math.max(1, Math.min(maxZoom, next))
-    dx += (x - innerWidth / 2 - dx) * (1 - next / scale)
-    dy += (y - innerHeight / 2 - dy) * (1 - next / scale)
+    dx += (x - bounds.left - bounds.width / 2 - dx) * (1 - next / scale)
+    dy += (y - bounds.top - bounds.height / 2 - dy) * (1 - next / scale)
     scale = next
     transform()
     saveView()
@@ -127,6 +143,8 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   function draw(run) {
     s = run
+    const accent = schemes[catalog[s.room].tone].split(' ')[1]
+    document.body.style.setProperty('--room-accent', '#' + accent)
     redraw()
   }
   function drawButtons() {
@@ -156,6 +174,12 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     zoom,
     saveView,
     pan,
+    centerOn(rect) {
+      pan(
+        bounds.left + (bounds.width - rect.width) / 2 - rect.left,
+        bounds.top + (bounds.height - rect.height) / 2 - rect.top,
+      )
+    },
     reset() {
       dx = dy = 0
     },
@@ -169,7 +193,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       return renderer
     },
     get view() {
-      return { zoom: scale, panX: dx / innerWidth, panY: dy / innerHeight }
+      return { zoom: scale, panX: dx / bounds.width, panY: dy / bounds.height }
     },
   }
 }

@@ -46,8 +46,10 @@ export function bindGestures(game, board, { rememberMove, save, chime, collect }
     ring.className = 'landing'
     image.style.width = side * unit + 'px'
     ring.style.width = 2.3 * r * unit + 'px'
-    const cx = rect.left + rect.width / 2,
-      cy = rect.top + rect.height / 2
+    // The pickup and landing ring are positioned inside the portrait playfield.
+    const bounds = space.getBoundingClientRect()
+    const cx = rect.left - bounds.left + rect.width / 2,
+      cy = rect.top - bounds.top + rect.height / 2
     image.style.left = cx + 'px'
     image.style.top = cy + 'px'
     pendingLift = { p, image, ring, x, y, unit, cx, cy }

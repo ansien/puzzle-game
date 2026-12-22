@@ -121,10 +121,7 @@ export function createGame(renderRoom) {
     if (!p) return false
     game.glint?.classList.remove('glow')
     game.glint = $('p' + p.id)
-    if (board.scale > 1) {
-      const r = game.glint.getBoundingClientRect()
-      board.pan(innerWidth / 2 - r.left - r.width / 2, innerHeight / 2 - r.top - r.height / 2)
-    }
+    if (board.scale > 1) board.centerOn(game.glint.getBoundingClientRect())
     game.glint.classList.add('glow')
     say('Tap the glowing item')
     return true
