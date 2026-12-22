@@ -66,6 +66,7 @@ function zoom(next,x=innerWidth/2,y=innerHeight/2){
  scale=next;transform()
 }
 function hud(){
+ $('install').hidden=started||installed
  $('level').innerHTML='<small>Level '+s.level+'</small>'+titles[s.room]
  $('timer').innerHTML=ico('timer')+timeText(s.time)
  audioLabels()
@@ -141,7 +142,7 @@ function panel(id,title,content,escape='resume'){
 }
 function closePanel(){modal='';$('panel').close();tick=performance.now()}
 function pause(){
- panel('pause',titles[s.room],'<p>Level '+s.level+' · '+timeText(s.time)+' · '+s.pieces.length+' left</p>'+musicControls()+action('Resume','resume')+'<div class="line">'+action('Levels','levels',true)+action('New layout','restart',true)+'</div>'+action('How to play','help',true)+action('Install on phone','install',true))
+ panel('pause',titles[s.room],'<p>Level '+s.level+' · '+timeText(s.time)+' · '+s.pieces.length+' left</p>'+musicControls()+action('Resume','resume')+'<div class="line">'+action('Levels','levels',true)+action('New layout','restart',true)+'</div>'+action('How to play','help',true)+(installed?'':action('Install','install')))
  audioLabels()
 }
 function full(){panel('full','Tray full','<p>Undo a move and find a matching item to make space.</p>'+action('Undo last move','undo')+action('Try a new layout','restart',true),'')}
@@ -173,8 +174,29 @@ function levelList(n){
 function help(){panel('help','How to play','<p>Tap items matching either label. Finish a set to reveal a new category. Other items wait in the tray and move automatically when matched.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or use + to zoom, then drag. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
 let installer
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e})
-function install(){panel('install','Play anywhere','<b>iPhone or iPad</b><ol class="instructions"><li>Open the game link in Safari.</li><li>Tap Share, or open the page menu and choose Share.</li><li>Choose Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</li></ol><p>On Android or desktop, choose Install app in your browser menu. Open the installed game online once before playing offline.</p>'+(installer?action('Install','prompt'):'')+action('Back','pause',true),'pause')}
-const commands={music:()=>toggleAudio('music'),sound:()=>toggleAudio('sound'),track:changeSong,rescue:()=>{s.time+=15;started=true;zoom(1);uncover()},resume:closePanel,undo:back,pause,help,install,prompt:()=>{installer?.prompt();installer=null},restart:()=>start(s.level),next:()=>start(s.level+1),levels:()=>levelList(Math.floor((s.level-1)/12)),more:()=>levelList(page+1),prev:()=>levelList(page-1),won:win}
+let installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches
+window.addEventListener('appinstalled',()=>{
+ installed=true
+ $('install').hidden=true
+ if(modal==='install')closePanel()
+})
+$('install').onclick=install
+function install(){
+ const back=modal==='pause'?'pause':'resume'
+ panel('install','Install Pocket Tidy',
+  (installer?action('Install on this device','prompt'):'')+
+  '<div class="guide"><strong>iPhone &amp; iPad · Safari</strong>'+
+  '<ol>'+
+  '<li>Tap <b>Share</b> (the box with an up arrow).<img width="186" src="install-share.png" alt="Share is the leftmost toolbar icon."></li>'+
+  '<li><img width="74" src="install-more.png" alt="Down arrow labeled View More.">Tap <b>View More</b> if the actions are hidden.</li>'+
+  '<li>Choose <b>Add to Home Screen</b>.<img src="install-home.png" alt="Add to Home Screen has a plus in a square."></li>'+
+  '<li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.<img src="install-add.png" alt="The switch is on and Add is at the top right."></li>'+
+  '</ol><details><summary>Android &amp; desktop</summary>Choose Install app or Add to Home screen in your browser menu if available.</details>'+
+  '<p>Open the game from its new icon once while online to play offline.</p></div>'+
+  action(back==='pause'?'Back':'Got it',back),back)
+ $('panel').scrollTop=0
+}
+const commands={music:()=>toggleAudio('music'),sound:()=>toggleAudio('sound'),track:changeSong,rescue:()=>{s.time+=15;started=true;zoom(1);uncover()},resume:closePanel,undo:back,pause,help,install,prompt:()=>{installer?.prompt();installer=null;closePanel()},restart:()=>start(s.level),next:()=>start(s.level+1),levels:()=>levelList(Math.floor((s.level-1)/12)),more:()=>levelList(page+1),prev:()=>levelList(page-1),won:win}
 $('panel').onclick=e=>{const c=e.target.closest('button')?.dataset.cmd;if(c?.startsWith('go'))start(+c.slice(2));else commands[c]?.()}
 $('panel').oncancel=e=>{e.preventDefault();$('panel').querySelector('.close')?.click()}
 $('pause').innerHTML=ico('pause');$('pause').onclick=pause

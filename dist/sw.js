@@ -1,6 +1,6 @@
 const prefix='pocket-tidy-'+self.registration.scope+'-'
-const version=prefix+'3'
-const files=['./','./index.html','./style.css','./art.js','./rooms.js','./rules.js','./play.js','./music.js','./track1.mp3','./track2.mp3','./track3.mp3','./manifest.webmanifest','./apple.png','./icon.png','./small.png','./mask.png','./title.woff2','./text.woff2']
+const version=prefix+'5'
+const files=['./install-share.png','./install-more.png','./install-home.png','./install-add.png','./','./index.html','./style.css','./art.js','./rooms.js','./rules.js','./play.js','./music.js','./track1.mp3','./track2.mp3','./track3.mp3','./manifest.webmanifest','./apple.png','./icon.png','./small.png','./mask.png','./title.woff2','./text.woff2']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
