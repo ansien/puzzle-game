@@ -41,18 +41,51 @@ const cabinet=path('M0 0L175 87.5V348L0 260Z',rim)+
  g('matrix(1 -.5 0 1 175 87.5)',rect(0,0,212,260,1,wood)+rect(13,17,186,113,1,'#995b3d')+at(27,129,1.08,books)+rect(13,145,186,101,4,light)+oval(106,174,12,11,gold))+
  path('M-5 -14L211 -122 392 -31 392 -15 175 94 -5 3Z',wood)+path('M-5 -14L211 -122 392 -31 175 78Z',light)
 if(!portrait){
- bg+=at(-189,426,.77,cabinet+at(263,-33,.93,plant(1)))
+ if(!lounge)bg+=at(-189,426,.77,cabinet+at(263,-33,.93,plant(1)))
  if(study)bg+=at(1252,266,.77,cabinet+at(157,-10,.9,plant(2)))
 }
 const pillow=(x,y,r,c)=>at(x,y,1,path('M-115 -45Q-139 -78 -108 -76Q-34 -58 96 -78Q127 -81 115 -50Q106 -18 119 45Q131 83 92 69Q0 57 -83 73Q-125 86 -117 52Q-103 -16 -115 -45Z',c)+path('M-107 -61L-95 -46M-99 54L-84 39M105 -58L92 -39M106 52L91 41','none','opacity=".6"')+at(0,0,2.4,flower),r)
 if(portrait)bg=g('translate(-250 128) scale(.8)',bg)
-if(lounge){
- const upholstery=type===2?'#9bc7a3':'#efb275'
- bg+=g(portrait?'matrix(1 -.31 0 1 -40 225)':'matrix(1 .5 0 1 786 10)',
- rect(-23,-159,656,415,56,upholstery)+rect(-7,-139,300,189,34,upholstery)+rect(301,-139,306,189,34,upholstery)+rect(-9,55,632,124,27,upholstery)+pillow(155,-8,-7,'#ffca84')+pillow(450,4,7,'#ffdea3')+rect(535,13,105,234,30,upholstery))
+function sofa(){
+ const [dark,side,top,piping]=type===2?['#6fa28c','#93bea1','#b5d8ab','#537d63']:['#c77d52','#ebaa73','#ffd299','#ac6946']
+ const cloth='stroke="'+piping+'" stroke-width="2.2"'
+ // Local coordinates run along the back, toward the viewer, then down.
+ const project=(u,v,z)=>[u-v,(u+v)/2+z]
+ const block=(u,v,z,w,l,h,r,front=side,face=top)=>{
+   const [x,y]=project(u,v,z)
+   const far=w-r,near=l-r
+   const shape=path('M0 '+r+'Q0 0 '+r+' 0H'+far+'Q'+w+' 0 '+w+' '+r+'V'+near+'Q'+w+' '+l+' '+far+' '+l+'H'+r+'Q0 '+l+' 0 '+near+'Z',face,cloth)
+   // Rounded corners turn from the top into two shaded upright faces.
+   const left=-l+r*.5,right=w-r*.5,join=w-l,base=(w+l)/2
+   const edge='M'+left+' '+(l/2)+' L'+right+' '+(w/2)+'v'+h+' Q'+right+' '+(w/2+h+r*.25)+' '+(w-r)+' '+(w/2+h+r*.5)+' L'+(join+r)+' '+(base+h-r*.5)+' Q'+join+' '+(base+h)+' '+(join-r)+' '+(base+h-r*.5)+' L'+(-l+r)+' '+(l/2+h+r*.5)+' Q'+left+' '+(l/2+h+r*.25)+' '+left+' '+(l/2+h)+'Z'
+   return g('translate('+x+' '+y+')',path(edge,front,cloth)+
+    path('M'+join+' '+(base-r/4)+'L'+right+' '+(w/2)+'v'+h+' Q'+right+' '+(w/2+h+r*.25)+' '+(w-r)+' '+(w/2+h+r*.5)+' L'+(join+r)+' '+(base+h-r*.5)+' Q'+join+' '+(base+h)+' '+join+' '+(base+h-r*.25)+'Z','#532817','opacity=".14" stroke="none"')+
+    g('matrix(1 .5 -1 .5 0 0)',shape)+path('M'+join+' '+(base-r*.25)+'v'+h,'none',cloth))
+ }
+ let body=g('matrix(1 .5 -1 .5 0 317)',rect(-6,-6,566,270,30,'#774b29',shade))
+ for(const u of [23,530])for(const v of [19,231]){
+   const [x,y]=project(u,v,243)
+   body+=at(x,y,1,shadow(0,74,25,11)+path('M-16 0H16L12 72Q0 81 -12 72Z','#ac7047'))
+ }
+ body+=block(0,0,196,550,246,61,23,dark,side)
+ body+=block(0,0,0,550,63,202,25,dark,side)
+ body+=block(0,41,90,68,212,162,28)
+ for(let i=0;i<2;i++){
+   const u=68+i*207
+   body+=block(u,52,18,206,55,135,22,side,top)
+   body+=block(u,95,148,206,158,51,24)
+   body+=g('matrix(1 .5 -1 .5 '+(u-95)+' '+((u+95)/2+148)+')',rect(9,8,188,140,17,'none','stroke="'+piping+'" opacity=".65" stroke-width="1.6"'))
+ }
+ for(const [u,angle,color] of [[162,-6,'#ffe7a4'],[388,7,'#ffecb4']]){
+  const [x,y]=project(u,145,116)
+  body+=g('translate('+(x-19)+' '+(y+51)+') rotate(22)',shadow(0,0,96,18))+g('matrix(1 .5 -.26 .87 '+x+' '+y+')',at(5,9,.77,pillow(0,0,angle,'#d7a065'))+at(0,0,.77,pillow(0,0,angle,color)) + at(0,0,.5,star,angle))
+ }
+ body+=block(482,42,90,68,212,162,28)
+ return g(portrait?'matrix(-1 0 0 .74 463 -4)':'translate(874 -118)',body)
 }
+if(lounge)bg+=sofa()
 // Project the same rounded top at multiple vertical offsets, keeping the edges vertical.
-const matrix=portrait?(bed?[.99,.31,-.32,.82,108,201]:[.98,-.31,.32,.82,-146,365]):[.88,.44,-.84,.42,808,130]
+const matrix=portrait?(bed?[.99,.31,-.32,.82,108,201]:[.98,-.31,.32,.82,-146,lounge?467:365]):lounge?[.79,.395,-.75,.375,687,239]:[.88,.44,-.84,.42,808,130]
 const [a,b,c,d,tx,ty]=matrix
 const point=(u,v)=>[tx+a*u+c*v,ty+b*u+d*v]
 const plane=(body,z=0)=>g('matrix('+[a,b,c,d,tx,ty+z].join(' ')+')',body)
@@ -66,7 +99,7 @@ const slab=(color,depth,y=0,r=20)=>{
  const sides=path('M'+x0+' '+(y0+y)+'v'+depth+'M'+x1+' '+(y1+y)+'v'+depth)
  return plane(body,y+depth)+middle+sides+plane(body,y)
 }
-const height=bed?145:lounge?158:235
+const height=bed?145:lounge?125:235
 bg+=plane(rect(-15,-12,700,905,40,'#71361b',shade),height)
 if(bed){
  bg+=g('matrix('+[a,b,0,1,tx,ty].join(' ')+')',rect(0,-125,660,242,31,wood)+rect(19,-103,622,181,20,light)+repeat(8,i=>rect(36+i*74,-86,65,136,17,wood)))

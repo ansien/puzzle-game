@@ -51,9 +51,12 @@ dialog:has(.guide) h1{font-size:26px;margin:6px 26px 12px}
 .guide details{border-block:1px solid #dec291;padding:10px 0}
 .guide summary{cursor:pointer;font-weight:800}
 .guide p{font-size:14px;margin:10px 0}
+.grid strong{display:flex;align-items:center;justify-content:center;line-height:1.04;font-size:14px;min-height:32px;padding:0 2px}
+.grid button{padding:4px 0}
 .goal b.long{font-size:17px}
 @media(max-width:970px){#level{font-size:14px}}
-@media(max-width:480px){#level{font-size:14px}}
+@media(max-width:480px){#level{font-size:14px}.grid{gap:6px}.grid strong{font-size:13px}}
+@media(max-width:355px){.grid strong{font-size:12px}.grid span{font-size:11px}}
 
 
 /* Keep both goal cards aligned even with longer category names. */

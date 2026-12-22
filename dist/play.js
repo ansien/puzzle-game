@@ -33,25 +33,35 @@ const capacity=()=>data.best[4]?7:data.best[2]?6:5
 let backdrop=''
 function layout(){
  const w=innerWidth,h=innerHeight,mobile=w/h<.87,wide=w/h>1.85
- const scene=[mobile,s.room,s.chapter].join('-')
+ const themed=s.room>=3
+ const scene=[mobile,s.room,s.chapter,themed?(w/h).toFixed(2):''].join('-')
  if(scene!==backdrop){
-  $('room').innerHTML=room(s.room,s.chapter,mobile)
+  $('room').innerHTML=themed?scenery(catalog[s.room],mobile,w/h):room(s.room,s.chapter,mobile)
   backdrop=scene
  }
  const width=Math.min(w*.93,h*1.51),height=mobile?Math.min(w*1.4,Math.max(200,h-340)):Math.min(h*.68,w*.61)
  const base=mobile?Math.min(w*.275,height*.335):Math.min(width*.14,height*.32)
- const center=mobile?h*.532:h*.466
+ const lounge=s.room===2
+ const center=mobile?h*(lounge?.567:.532):h*(lounge?.547:.466)
  for(const p of s.pieces){
   const el=$('p'+p.id)
   if(!el)continue
   let u=p.u,v=p.row
-  const x=mobile?(.561*v+.026*u)*w:(.39*u+.249*v)*width
-  const y=mobile?(-.688*u+([1,5].includes(s.room) ? .08 : -.08)*v)*height:(-.31*u+.225*v)*height
-  const size=base*p.size*([2,7,13].includes(p.k)?.84:1)
-  el.style.cssText='left:'+(w/2+x)+'px;top:'+(center+y)+'px;--size:'+size+'px;--angle:'+p.a+'deg;'
+  const x=mobile?(.561*v+.026*u)*w:(.39*u+.249*v)*width*(lounge?.89:1)-(lounge?Math.min(w,h)*.085:0)
+  const y=mobile?((lounge?-.6:-.688)*u+([1,5].includes(s.room) ? .08 : -.08)*v)*height:(-.31*u+.225*v)*height*(lounge?.89:1)
+  let px=w/2+x,py=center+y
+  let size=base*p.size*([2,7,13].includes(p.k)?.84:1)
+  if(themed){
+   const [rx,ry]=placement(catalog[s.room],p,mobile)
+   const density=Math.max(.84,1-.004*(Object.values(s.totals).reduce((a,b)=>a+b,0)-36))
+   size=(mobile?Math.min(w*.246,h*.13):Math.min(w*.116,h*.18))*p.size*Math.min(1,density)
+   px=Math.max(size*.52,Math.min(w-size*.52,w*rx))
+   py=Math.min(h-Math.min(h*.15,105)-size*.48,h*ry)
+  }
+  el.style.cssText='left:'+px+'px;top:'+py+'px;--size:'+size+'px;--angle:'+p.a+'deg;'
  }
- $('room').style.transform=wide?'scaleY('+(1.65*h/w)+')':''
- $('room').style.inset=wide?'-60% 0':'0'
+ $('room').style.transform=wide&&!themed?'scaleY('+(1.65*h/w)+')':''
+ $('room').style.inset=wide&&!themed?'-60% 0':'0'
  transform()
 }
 function transform(){
@@ -69,7 +79,7 @@ function hud(){
  $('level').innerHTML='<small>Level '+s.level+'</small>'+titles[s.room]
  $('timer').innerHTML=ico('timer')+timeText(s.time)
  audioLabels()
- $('goals').innerHTML=s.goals.map((k,i)=>'<div id="target'+i+'" class="goal">'+(k===null?svg(star,'-18 -18 36 36')+'<b>Sorted!</b>':art({k,v:s.chapter%8})+'<div><b>'+names[k]+'</b><div class="progress"><i style="width:'+100*s.counts[k]/s.totals[k]+'%"></i><span>'+s.counts[k]+' / '+s.totals[k]+'</span></div></div>')+'</div>').join('')
+ $('goals').innerHTML=s.goals.map((k,i)=>'<div id="target'+i+'" class="goal">'+(k===null?svg(star,'-18 -18 36 36')+'<b>Sorted!</b>':art({k,v:s.chapter%8})+'<div><b class="'+(names[k].length>9?'long':'')+'">'+names[k]+'</b><div class="progress"><i style="width:'+100*s.counts[k]/s.totals[k]+'%"></i><span>'+s.counts[k]+' / '+s.totals[k]+'</span></div></div>')+'</div>').join('')
  $('slots').innerHTML=repeat(7,i=>i>=capacity()?'<div class="extra" aria-label="Locked slot">'+ico('lock')+'</div>':'<div id="slot'+i+'">'+(s.tray[i]?art(s.tray[i]):'')+'</div>')
  $('undo').style.opacity=undo.length?'1':'.76'
  $('hint').innerHTML=ico('hint')+'<em>'+hintCount+'</em>'
@@ -167,8 +177,8 @@ function levelList(n){
  page=Math.max(0,Math.min(4,n))
  panel('levels','Choose a level','<div class="grid">'+repeat(12,i=>{
  const l=page*12+i+1,b=data.best[l]
- return '<button data-cmd="go'+l+'" '+(l>1&&!data.best[l-1]?'disabled':'')+' class="'+(l===s.level?'current':'')+'">'+l+'<span>'+(b?'★'.repeat(rating(b))+' '+timeText(b):l===1||data.best[l-1]?'Play':'Locked')+'</span></button>'
- })+'</div><p>Chapter '+(page+1)+' of 5</p><div class="line">'+(page?action('Previous','prev',true):'')+(page<4?action('Next','more',true):'')+'</div>',fromWin?'won':'resume')
+ return '<button data-cmd="go'+l+'" '+(l>1&&!data.best[l-1]?'disabled':'')+' class="'+(l===s.level?'current':'')+'">'+l+'<strong>'+titles[l-1]+'</strong><span>'+(b?'★'.repeat(rating(b))+' '+timeText(b):l===1||data.best[l-1]?'Play':'Locked')+'</span></button>'
+ })+'</div><p>'+chapterNames[page]+' · '+(page+1)+' / 5</p><div class="line">'+(page?action('Previous','prev',true):'')+(page<4?action('Next','more',true):'')+'</div>',fromWin?'won':'resume')
 }
 function help(){panel('help','How to play','<p>Tap items matching either label. Finish a set to reveal a new category. Other items wait in the tray and move automatically when matched.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or scroll to zoom, then drag. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
 let installer
@@ -236,6 +246,7 @@ setInterval(()=>{let now=performance.now()
  if(started&&!modal&&!document.hidden){let t=s.time;s.time+=(now-tick)/1000;if(Math.floor(t)!==Math.floor(s.time))$('timer').innerHTML=ico('timer')+timeText(s.time)}
  tick=now
 },200)
-start(Math.min(levels,Object.keys(data.best).length+1),!!data.run)
+// Preserve earned stars and unlocks when a saved board predates themed rooms.
+start(data.run?.level||Math.min(levels,Object.keys(data.best).length+1),data.run?.edition===3)
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>say('Online play only in this browser'))
 

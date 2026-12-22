@@ -1,29 +1,30 @@
-const titles=['Sunny Study','Mint Bedroom','Cozy Lounge','Garden Nook','Art Studio','Lilac Loft']
-const levels=60
 function deal(level,random=Math.random){
- const room=(level-1)%6,chapter=Math.floor((level-1)/6)
+ const room=level-1,chapter=Math.floor(room/12),spec=catalog[room]
  function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
- const first=[[0,1,2,4,11,10],[8,6,3,5,12,13,2,7],[5,9,15,12,16,14,17,7,10,3]][level-1]
- const order=first||shuffle([...Array(18).keys()]).slice(0,8+Math.min(10,chapter+room%3))
+ const order=spec.items.slice(0,2).concat(shuffle(spec.items.slice(2)))
  const totals={},pieces=[]
  let id=0
  order.forEach((k,i)=>{
-   totals[k]=level===1?[5,5,3,3,4,3][i]:3+Math.floor(random()*(3+Math.min(3,chapter)))
+   totals[k]=level===1?[5,5,3,3,4,3][i]:3+Math.floor(chapter/2)+Math.floor(random()*(3+chapter%2))
    for(let v=0;v<totals[k];v++)pieces.push({id:id++,k,v:(v+chapter)%8,depth:i+random()*5})
  })
  pieces.sort((a,b)=>b.depth-a.depth)
  // Keep each layer spread out, with later goals buried under the first pair.
- const cells=Array.from({length:20},(_,i)=>i),offset=Math.floor(random()*20)
+ const n=room<3?1:surfaces(spec.layout,false).length
+ const columns=n===3?3:n===2?4:5,rows=n===1?4:3
+ const cells=Array.from({length:columns*rows*n},(_,i)=>i)
  let deck=shuffle([...cells])
  pieces.forEach((p,i)=>{
-    if(i>0&&i%20===0)deck=shuffle([...cells])
-    const cell=deck[(i+offset)%20]
-    p.u=(cell%5-2+(random()-.5)*.49)/4
-    p.row=(Math.floor(cell/5)-1.5+(random()-.5)*.53)/3
-    p.a=random()*78-39
+    if(i>0&&i%cells.length===0)deck=shuffle([...cells])
+    const cell=deck[i%cells.length],local=cell%(columns*rows)
+    p.zone=Math.floor(cell/(columns*rows))
+    const jitter=room<3?.38:n===1?.96:.63
+    p.u=Math.max(-.55,Math.min(.55,(local%columns+(random()-.5)*jitter)/(columns-1)-.5))
+    p.row=(Math.floor(local/columns)+(random()-.5)*.38)/(rows-1)-.5
+    p.a=(random()-.5)*([4,5,9,12,16].includes(p.k)?34:59)
     p.size=.91+random()*.23
  })
- return {level,room,chapter,totals,pieces,goals:order.slice(0,2),queue:order.slice(2),tray:[],counts:Array(18).fill(0),time:0}
+ return {edition:3,level,room,chapter,totals,pieces,goals:order.slice(0,2),queue:order.slice(2),tray:[],counts:Array(names.length).fill(0),time:0}
 }
 function move(s,id){
  const i=s.pieces.findIndex(o=>o.id===id)

@@ -1,7 +1,7 @@
 const prefix='pocket-tidy-'+self.registration.scope+'-'
 const release='local'
 const version=prefix+release
-const files=['./install-share.png','./install-more.png','./install-home.png','./install-add.png','./','./index.html','./style.css','./art.js','./rooms.js','./rules.js','./play.js','./music.js','./track1.mp3','./track2.mp3','./track3.mp3','./manifest.webmanifest','./apple.png','./icon.png','./small.png','./mask.png','./title.woff2','./text.woff2']
+const files=['./install-share.png','./install-more.png','./install-home.png','./install-add.png','./','./index.html','./style.css','./art.js','./rooms.js','./collectibles.js','./catalog.js','./scenes.js','./rules.js','./play.js','./music.js','./track1.mp3','./track2.mp3','./track3.mp3','./manifest.webmanifest','./apple.png','./icon.png','./small.png','./mask.png','./title.woff2','./text.woff2']
 const pages=['','index.html','play.html'].map(path=>new URL(path,self.registration.scope).href)
 const assets=new Set(files.map(path=>new URL(path,self.registration.scope).href))
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))

@@ -12,6 +12,7 @@ for(let c=0;c<3;c++){
  }
  render('rooms'+c,1660,1215,rows)
 }
+fs.writeFileSync('review/lounge.png',new Resvg(room(2,0,false).replace('0 0 1440 960','640 0 792 565')).render().asPng())
 let items=''
 for(let k=0;k<18;k++)for(let j=0;j<8;j++){
  const i=k*8+j
