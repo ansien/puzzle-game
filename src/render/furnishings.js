@@ -305,13 +305,45 @@ export function furnishing(m, b, { layout }, { accent, detail, wood, oak, cream,
   }
   const gift = style === 'gift',
     chest = style === 'chest'
-  B(u, v, z / 2, w - 14, d - 14, z - 7, chest ? trim : accent, 10)
-  B(u, v, z - 12, w, d, 24, gift ? detail : chest ? wood : cream, 6)
   if (gift) {
-    B(u, v, z / 2, 49, d + 1, z + 0.3, cream)
-    B(u, v, z / 2, w + 1, 49, z + 0.3, cream)
-  } else if (chest) {
-    for (const s of [-1, 1]) B(u + s * w * 0.32, v, z / 2, 26, d + 2, z + 0.4, gold, 5)
+    // Separate bands hug the recessed paper and the overhanging lid.
+    const [paper, lid, ribbon] = [
+      [accent, accent, cream],
+      [detail, detail, '#ffce61'],
+      ['#9866ad', '#b98ac9', cream],
+      ['#f39c54', '#f4ac59', cream],
+    ][Math.floor(z / 21) % 4]
+    const band = Math.min(w, d) * 0.15
+    B(u, v, (z - 21) / 2, w - 14, d - 14, z - 21, paper, 8)
+    B(u, v, z - 12, w, d, 24, lid, 5)
+    for (const vertical of [true, false]) {
+      B(u, v, (z - 22) / 2, vertical ? band : w - 9, vertical ? d - 9 : band, z - 22, ribbon, 2)
+      B(u, v, z - 12, vertical ? band : w + 1, vertical ? d + 1 : band, 24.3, ribbon, 1)
+    }
+    for (const s of [-1, 1]) {
+      B(u + s * band * 0.34, v, z, 3, d - 6, 0.5, gold)
+      B(u, v + s * band * 0.34, z, w - 6, 3, 0.5, gold)
+      for (const t of [-1, 1]) {
+        const x = u + s * w * 0.29,
+          y = v + t * d * 0.29
+        if (z % 2) B(x, y, z, 17, 17, 0.42, cream, 0, Math.PI / 4)
+        else D(x, y, z, 9, 0.44, cream, 9, 12)
+      }
+    }
+    // The seal lies flush so a collectible can rest on any part of the box.
+    D(u, v, z, band * 0.54, 0.64, gold, band * 0.54, 20)
+    D(u, v, z, band * 0.38, 0.86, accent, band * 0.38, 20)
+    return
+  }
+  B(u, v, z / 2, w - 14, d - 14, z - 7, chest ? trim : accent, 10)
+  B(u, v, z - 12, w, d, 24, chest ? wood : cream, 6)
+  if (chest) {
+    for (const s of [-1, 1]) {
+      const x = u + s * w * 0.32
+      B(x, v, z / 2, 26, d - 10, z - 5, gold, 3)
+      B(x, v, z - 12, 26, d + 2, 24.4, gold, 3)
+      for (const h of [25, z - 37]) E(x, v + d / 2 - 4, h, 6, 4, 6, trim, 8)
+    }
     B(u, v + d / 2, z * 0.56, 49, 11, 52, gold, 4)
     E(u, v + d / 2 + 6, z * 0.56, 7, 3, 11, ink)
   } else {
