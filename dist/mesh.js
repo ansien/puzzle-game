@@ -89,13 +89,15 @@ function meshBuilder(){
 // Software rasterization keeps the standalone game independent of GPU support.
 // For a fixed pixel the ray is (u0+t,v0+t,t), so interpolated height is depth.
 function roomRenderer(canvas,camera,spec,pieces,density,samples=2){
- const ctx=canvas.getContext('2d',{alpha:!!spec.preview})
+ // A null canvas requests only visible IDs for a tiny touch region.
+ const ctx=canvas?.getContext('2d',{alpha:!!spec.preview})
  // Four independent color, depth and object samples per output pixel.
  // Resolve only after shading and outlining, including on partial redraws.
- const W=canvas.width=Math.ceil(camera.width*density),H=canvas.height=Math.ceil(camera.height*density)
+ const W=Math.ceil(camera.width*density),H=Math.ceil(camera.height*density)
+ if(canvas){canvas.width=W;canvas.height=H}
  density*=samples
  const stride=W*samples,rows=H*samples
- const frame=ctx.createImageData(W,H),pixels=new Uint32Array(frame.data.buffer)
+ const frame=ctx?.createImageData(W,H),pixels=frame&&new Uint32Array(frame.data.buffer)
  const depth=new Float32Array(stride*rows).fill(-1e6),color=new Uint32Array(stride*rows),ids=new Int16Array(stride*rows)
  const X=x=>(x-camera.left)*density,Y=y=>(y-camera.upper)*density
  const clamp=v=>Math.min(255,Math.max(0,v))|0
@@ -131,18 +133,21 @@ function roomRenderer(canvas,camera,spec,pieces,density,samples=2){
  }
  function mesh(faces){
   for(const [hex,a,b,c,d] of faces){
-   const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2]
-   const j=c[0]-a[0],k=c[1]-a[1],l=c[2]-a[2]
-   let nx=v*l-w*k,ny=w*j-u*l,nz=u*k-v*j
-   // Collapsed profile rings at poles are single triangles.
-   if(!nx&&!ny&&!nz&&d){
-    nx=k*(d[2]-a[2])-l*(d[1]-a[1]);ny=l*(d[0]-a[0])-j*(d[2]-a[2]);nz=j*(d[1]-a[1])-k*(d[0]-a[0])
+   let paint=0
+   if(canvas){
+    const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2]
+    const j=c[0]-a[0],k=c[1]-a[1],l=c[2]-a[2]
+    let nx=v*l-w*k,ny=w*j-u*l,nz=u*k-v*j
+    // Collapsed profile rings at poles are single triangles.
+    if(!nx&&!ny&&!nz&&d){
+     nx=k*(d[2]-a[2])-l*(d[1]-a[1]);ny=l*(d[0]-a[0])-j*(d[2]-a[2]);nz=j*(d[1]-a[1])-k*(d[0]-a[0])
+    }
+    const norm=Math.hypot(nx,ny,nz)
+    if(!norm)continue
+    const dir=Math.sign(nx+ny+nz)/norm
+    const sun=(-nx*.19+ny*.46+nz*.83)*dir
+    paint=light(pigment(hex),.82+.29*sun,6+Math.max(0,sun-.74)*39)
    }
-   const norm=Math.hypot(nx,ny,nz)
-   if(!norm)continue
-   const dir=Math.sign(nx+ny+nz)/norm
-   const sun=(-nx*.19+ny*.46+nz*.83)*dir
-   const paint=light(pigment(hex),.82+.29*sun,6+Math.max(0,sun-.74)*39)
    const ax=X(720+a[0]-a[1]),ay=Y((a[0]+a[1])/2-a[2])
    const cx=X(720+c[0]-c[1]),cy=Y((c[0]+c[1])/2-c[2])
    triangle(ax,ay,a[2],X(720+b[0]-b[1]),Y((b[0]+b[1])/2-b[2]),b[2],cx,cy,c[2],paint)
@@ -161,22 +166,32 @@ function roomRenderer(canvas,camera,spec,pieces,density,samples=2){
    }
   }
  }
+ if(!canvas){
+  mesh(spec.faces)
+  for(const p of pieces){
+   id=p.id+1
+   mesh(makeModel(p).faces)
+  }
+  return ids
+ }
  const room=spec.preview?{faces:spec.preview,shadows:[]}:buildInterior(spec)
  if(spec.preview)id=1
  mesh(room.faces)
  for(const args of room.shadows)shadow(...args)
  const base=color.slice(),ground=depth.slice()
- const models=pieces.map(p=>{
+ function makeModel(p){
   const {u,v,z}=p.position,[x,y]=projectPoint(u,v,z)
   const model=meshBuilder(),r=contactRadius(p)
   model.add(itemMesh(names[p.k],p.v),u,v,z,p.a*Math.PI/180,r)
   return {id:p.id+1,x:X(x),y:Y(y),faces:model.faces,shadow:[u,v,z,1.18*r,1.17*r,.29]}
- })
- function render(removed){
+ }
+ const models=pieces.map(makeModel)
+ function render(removed,added){
   const index=models.findIndex(m=>m.id===removed+1)
   const pad=Math.ceil(245*density)
-  if(index>=0){
-   const [m]=models.splice(index,1)
+  if(index>=0||added){
+   const m=added||models.splice(index,1)[0]
+   if(added)models.push(m)
    left=Math.max(0,Math.floor((m.x-pad)/samples)*samples);right=Math.min(stride,Math.ceil((m.x+pad)/samples)*samples)
    top=Math.max(0,Math.floor((m.y-pad)/samples)*samples);bottom=Math.min(rows,Math.ceil((m.y+pad)/samples)*samples)
    for(let y=top;y<bottom;y++){
@@ -231,10 +246,13 @@ function roomRenderer(canvas,camera,spec,pieces,density,samples=2){
   ctx.putImageData(frame,0,0,left/samples,top/samples,(right-left)/samples,(bottom-top)/samples)
  }
  render()
- function pick(x,y){
-  const b=canvas.getBoundingClientRect()
+ function pick(x,y,b=canvas.getBoundingClientRect()){
   const i=Math.floor((x-b.left)*stride/b.width),j=Math.floor((y-b.top)*rows/b.height)
   return i>=0&&i<stride&&j>=0&&j<rows?ids[j*stride+i]-1:-1
  }
- return {pick,render,ids,W,H}
+ function touchPatch(x,y){
+  const b=canvas.getBoundingClientRect()
+  return (dx,dy)=>pick(x+dx,y+dy,b)
+ }
+ return {pick,touchPatch,render,ids,W,H,restore(p){render(undefined,makeModel(p))}}
 }

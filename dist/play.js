@@ -43,6 +43,7 @@ function say(text,ms=2600){
 const capacity=()=>data.best[4]?7:data.best[2]?6:5
 let renderer,backdrop=''
 function layout(){
+ cancelGesture()
  const w=innerWidth,h=innerHeight,spec=catalog[s.room]
  const lowerEdge=installed?$('slots'):installButton
  const camera=roomCamera(s.room,w,h,$('goals').getBoundingClientRect().bottom+6,lowerEdge.getBoundingClientRect().top-6)
@@ -65,6 +66,25 @@ function layout(){
 }
 function visibleItem(x,y){
  const id=renderer.pick(x,y)
+ return id<0?null:$('p'+id)
+}
+function assistedTap(x,y){
+ const nearby=[],padding=new Map()
+ for(const p of s.pieces){
+  const rect=$('p'+p.id).getBoundingClientRect()
+  const side=rect.width
+  if(Math.abs(x-rect.left-side/2)>side+touchRadius||Math.abs(y-rect.top-side/2)>side*1.5+touchRadius)continue
+  nearby.push(p)
+  const name=names[p.k]
+  const thin=smallItems.has(name)||flatItems.has(name)
+  padding.set(p.id,touchPadding(side,thin))
+ }
+ if(!nearby.length)return null
+ const sample=renderer.touchPatch(x,y,touchRadius,nearby)
+ const id=nearbyTouch((dx,dy)=>{
+  if(x+dx<0||x+dx>=innerWidth||y+dy<0||y+dy>=innerHeight)return -1
+  return sample(dx,dy)
+ },id=>padding.get(id)??0)
  return id<0?null:$('p'+id)
 }
 function transform(){
@@ -112,13 +132,16 @@ function fly(el,target){
  let x=to.x+to.width/2-b.x-b.width/2,y=to.y+to.height/2-b.y-b.height/2
  f.animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.22},{transform:'translate('+x+'px,'+y+'px) scale(.27)',opacity:.3}],{duration:340,easing:'ease-in-out'}).onfinish=()=>f.remove()
 }
+function rememberMove(){
+ undo.push(JSON.stringify(s));if(undo.length>16)undo.shift()
+}
 function collect(el){
  if(modal||!el||!el.isConnected)return
  const id=+el.dataset.id,p=s.pieces.find(o=>o.id===id)
  if(!p)return
  started=true;say('');glint?.classList.remove('glow')
  const idx=s.goals.indexOf(p.k)
- undo.push(JSON.stringify(s));if(undo.length>16)undo.shift()
+ rememberMove()
  fly(el,idx>=0?$('target'+idx):$('slot'+s.tray.length))
  move(s,id);el.remove();renderer.render(id)
  if(idx<0){chime(210);say('Saved until '+names[p.k].toLowerCase()+' appear',1600)}
@@ -155,6 +178,7 @@ function hint(){
 }
 const action=(text,cmd,secondary=false)=>'<button data-cmd="'+cmd+'" class="action '+(secondary?'secondary':'')+'">'+text+'</button>'
 function panel(id,title,content,escape='resume'){
+ cancelGesture()
  modal=id;tick=performance.now()
  $('panel').innerHTML=(escape?'<button class="close" aria-label="Close" data-cmd="'+escape+'">×</button>':'')+'<small>Pocket Tidy</small><h1 id="heading">'+title+'</h1>'+content
  if(!$('panel').open)$('panel').showModal()
@@ -190,7 +214,7 @@ function levelList(n){
  return '<button data-cmd="go'+l+'" '+(l>1&&!data.best[l-1]?'disabled':'')+' class="'+(l===s.level?'current':'')+'">'+l+'<strong>'+titles[l-1]+'</strong><span>'+(b?'★'.repeat(rating(b))+' '+timeText(b):l===1||data.best[l-1]?'Play':'Locked')+'</span></button>'
  })+'</div><p>'+chapterNames[page]+' · '+(page+1)+' / 5</p><div class="line">'+(page?action('Previous','prev',true):'')+(page<4?action('Next','more',true):'')+'</div>',fromWin?'won':'resume')
 }
-function help(){panel('help','How to play','<p>Tap items matching either label. Finish a set to reveal a new category. Other items wait in the tray and move automatically when matched.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or scroll to zoom, then drag. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
+function help(){panel('help','How to play','<p>Tap items matching either label. Other items wait in the tray until matched.</p><p>Hold an item until it lifts, then drag it aside. Release over a green ring to put it down. Undo reverses a move.</p><p>Keep one space free. Clear levels 2 and 4 for extra slots. Pinch or scroll to zoom, then swipe to pan. The bulb reveals a match.</p><p>★ Finish · ★★ Within 7 min<br>★★★ Within 5 min</p>'+action('Got it','resume'),'pause')}
 let installer
 // Allow the browser's install banner alongside the in-game shortcuts.
 window.addEventListener('beforeinstallprompt',e=>{
@@ -244,28 +268,122 @@ $('level').onclick=commands.levels;$('hint').onclick=hint
 setupAudio()
 $('slots').onclick=e=>{if(e.target.closest('.extra'))say('Clear levels 2 and 4 to unlock slots')}
 const space=$('space'),points=new Map()
-let drag=false,selected
+const holdDelay=330
+let drag=false,selected,holdTimer,wiggleTimer,pendingLift,held
+function prepareLift(){
+ if(modal||drag||!selected?.isConnected||points.size!==1)return
+ const p=s.pieces.find(o=>o.id===+selected.dataset.id)
+ if(!p)return
+ const spec=catalog[s.room],r=contactRadius(p)
+ const [x,y,size]=piecePose(spec,p),rect=selected.getBoundingClientRect()
+ const unit=parseFloat(selected.style.getPropertyValue('--size'))*scale/size
+ const image=document.createElement('canvas'),ring=document.createElement('div')
+ const model=meshBuilder()
+ model.add(itemMesh(names[p.k],p.v),0,0,0,p.a*Math.PI/180,r)
+ const side=4*r
+ roomRenderer(image,{width:side,height:side,left:720-side/2,upper:y-projectPoint(p.position.u,p.position.v,p.position.z)[1]-side/2},{preview:model.faces},[],240/side)
+ image.className='prelift'
+ ring.className='landing'
+ image.style.width=side*unit+'px'
+ ring.style.width=2.3*r*unit+'px'
+ const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2
+ image.style.left=cx+'px'
+ image.style.top=cy+'px'
+ pendingLift={p,image,ring,x,y,unit,cx,cy}
+ renderer.render(p.id)
+ space.append(image)
+}
+function cancelHold(){
+ clearTimeout(wiggleTimer)
+ clearTimeout(holdTimer)
+ if(!pendingLift)return
+ pendingLift.image.remove()
+ renderer.restore(pendingLift.p)
+ pendingLift=null
+}
+function liftItem(pointer){
+ if(!pointer||modal||drag||!selected?.isConnected||points.size!==1)return cancelHold()
+ if(!pendingLift)prepareLift()
+ if(!pendingLift)return
+ held=pendingLift
+ pendingLift=null
+ held.targets=dropTargets(catalog[s.room],s.pieces,held.p)
+ glint?.classList.remove('glow')
+ held.image.className='lifted'
+ space.insertBefore(held.ring,held.image)
+ space.classList.add('carrying')
+ drag=true
+ started=true
+ say('Drag to a clear spot',1400)
+ carry(pointer)
+}
+function carry(pointer){
+ const {image,ring,x,y,unit,cx,cy,targets}=held
+ const mx=pointer.x-pointer.ox,my=pointer.y-pointer.oy
+ image.style.left=cx+mx+'px'
+ image.style.top=cy+my+'px'
+ let best=Math.min(118,64/unit)**2
+ held.target=null
+ if(Math.hypot(mx,my)>8){
+  for(const t of targets){
+   const d=(t.x-x-mx/unit)**2+(t.y-y-my/unit)**2
+   if(d<best){best=d;held.target=t}
+  }
+ }
+ const t=held.target
+ ring.classList.toggle('clear',!!t)
+ ring.style.left=cx+(t?(t.x-x)*unit:mx)+'px'
+ ring.style.top=cy+(t?(t.y-y)*unit:my)+'px'
+}
+function putDown(commit){
+ if(!held)return
+ const {p,image,ring,target}=held
+ held=null
+ image.remove();ring.remove();space.classList.remove('carrying')
+ if(commit&&target){
+  rememberMove()
+  p.position=target.spot
+  save()
+  chime(320)
+ }
+ renderer.restore(p)
+ say('')
+ if(commit&&target)layout()
+}
+function cancelGesture(){
+ cancelHold()
+ points.clear()
+ selected=null
+ putDown(false)
+}
+space.oncontextmenu=e=>e.preventDefault()
+window.addEventListener('blur',cancelGesture)
 function span(){const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 space.onpointerdown=e=>{
  if(e.button)return
  panelPress=false
  if(points.size===0){
   selected=visibleItem(e.clientX,e.clientY)
-  if(glint?.isConnected&&glint.classList.contains('glow')){
+  if(!selected&&glint?.isConnected&&glint.classList.contains('glow')){
    const b=glint.getBoundingClientRect()
    if(Math.hypot(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2)<b.width/2)selected=glint
   }
   drag=false
+  if(selected){
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)wiggleTimer=setTimeout(prepareLift,100)
+   holdTimer=setTimeout(()=>liftItem(points.get(e.pointerId)),holdDelay)
+  }
  }
- else drag=true
- points.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY})
+ else{cancelHold();putDown(false);drag=true}
+ points.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,start:e.timeStamp})
  space.setPointerCapture(e.pointerId)
 }
 space.onpointermove=e=>{
  const p=points.get(e.pointerId);if(!p)return
  const a=points.size===2?span():0,tx=e.clientX-p.x,ty=e.clientY-p.y
  p.x=e.clientX;p.y=e.clientY
- if(Math.hypot(p.x-p.ox,p.y-p.oy)>8)drag=true
+ if(held){carry(p);return}
+ if(Math.hypot(p.x-p.ox,p.y-p.oy)>8){drag=true;cancelHold()}
  if(a){
   // Move the old midpoint to the new one before scaling around it.
   const [u,v]=points.values()
@@ -275,13 +393,20 @@ space.onpointermove=e=>{
  else if(drag){dx+=tx;dy+=ty;transform()}
 }
 space.onpointerup=e=>{
+ const p=points.get(e.pointerId)
  if(!points.delete(e.pointerId))return
- if(drag)saveView()
- else collect(selected)
+ cancelHold()
+ if(held){carry({...p,x:e.clientX,y:e.clientY});putDown(true)}
+ else if(drag)saveView()
+ else if(selected)collect(selected)
+ else if(e.pointerType==='touch'&&e.timeStamp-p.start<holdDelay&&Math.hypot(e.clientX-p.ox,e.clientY-p.oy)<=8){
+  collect(assistedTap(p.ox,p.oy))
+ }
 }
-space.onpointercancel=e=>{points.delete(e.pointerId);drag=true}
+space.onpointercancel=cancelGesture
+space.onlostpointercapture=e=>{if(points.has(e.pointerId))cancelGesture()}
 space.onclick=e=>{if(e.detail===0)collect(e.target.closest('.item'))}
-space.onwheel=e=>{e.preventDefault();zoom(scale*Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)}
+space.onwheel=e=>{e.preventDefault();cancelGesture();zoom(scale*Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)}
 window.addEventListener('pagehide',save)
 window.onresize=layout
 window.onkeydown=e=>{if(e.key==='Escape'&&!modal){e.preventDefault();pause()}}
@@ -291,11 +416,11 @@ setInterval(()=>{let now=performance.now()
  tick=now
 },200)
 // Preserve earned stars and unlocks when a saved board predates themed rooms.
-if([3,4,5].includes(data.run?.edition)){
+if([3,4,5,6].includes(data.run?.edition)){
  const history=(data.undo||[]).map(entry=>JSON.parse(entry))
  upgradeDeal(data.run,history)
  data.undo=history.map(entry=>JSON.stringify(entry))
 }
-start(data.run?.level||Math.min(levels,Object.keys(data.best).length+1),data.run?.edition===6)
+start(data.run?.level||Math.min(levels,Object.keys(data.best).length+1),data.run?.edition===7)
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>say('Online play only in this browser'))
 

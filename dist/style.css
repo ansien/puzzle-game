@@ -89,3 +89,15 @@ dialog:has(.guide) h1{font-size:26px;margin:6px 26px 12px}
  .mix>.line{font-size:13px}
  .mix button{padding:7px 9px}
 }
+.carrying{cursor:grabbing}
+.prelift,.lifted,.landing{position:absolute;pointer-events:none;translate:-50% -50%;z-index:2}
+.prelift{animation:anticipatePickup .23s ease-in-out}
+.lifted{transform:translateY(-32px) scale(1.09);filter:drop-shadow(0 16px 6px #40201766);animation:pickup .16s ease-out}
+.landing{aspect-ratio:2;border:2px dashed #fff8df;background:#a3322355;box-shadow:0 2px 4px #492c2366;border-radius:50%}
+.landing.clear{background:#53ef9ca6;border:3px solid #ecffda;outline:2px solid #187259}
+@keyframes pickup{from{transform:none}}
+@keyframes anticipatePickup{
+ 20%,80%{transform:translateX(-1px) rotate(-3deg)}
+ 50%{transform:translateX(1px) rotate(3deg)}
+}
+@media(prefers-reduced-motion:reduce){.prelift,.lifted{animation:none}}

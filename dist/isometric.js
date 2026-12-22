@@ -12,7 +12,9 @@ const uprightItems=new Set('Cameras Bags Mugs Teddies Plants Bottles Jars Milk C
 const softItems=new Set('Shirts Shorts Socks Towels Scarves Teddies Mittens Hats Bags Bows'.split(' '))
 const groundLayouts=new Set(['court','mat','floor','stage','boardwalk','cloud'])
 const fragileItems=new Set('Mugs Plants Cans Bottles Candles Jars Milk Flasks Jam Perfume Bowls Tea'.split(' '))
-const smallItems=new Set('Keys Cookies Remotes Watches Buttons Coins Glasses Bolts Limes Cherries'.split(' '))
+const smallItems=new Set('Keys Cookies Remotes Watches Buttons Coins Glasses Bolts Seeds'.split(' '))
+// Fruit fills its disc, while the can's spout and handle span half of it.
+const itemRadii={Apples:29,Limes:25,Cherries:29,Cans:70,Bottles:32,Flowers:44}
 // Each record describes a physical footprint in U,V. Its upper face is
 // the only playable support unless explicitly blocked.
 function roomGeometry(spec){
@@ -104,7 +106,7 @@ function piecePose(spec,p,total){
 }
 function contactRadius(p){
  const name=names[p.k]
- return p.size*(smallItems.has(name)?41:uprightItems.has(name)?46:54)
+ return p.size*(itemRadii[name]??(smallItems.has(name)?41:uprightItems.has(name)?46:54))
 }
 // Tight local bounds of a normalized mesh. The broad phase uses the
 // enclosing disc. Thin objects can use the gaps between those discs.
@@ -140,6 +142,29 @@ function fitsSupport(boxes,spot,r){
  }
  return true
 }
+function inPlayArea(x,y,size){
+ return y-size/2>=-58&&y+size/2<=1398&&x-size/2>=202&&x+size/2<=1238
+}
+// Compute once per pickup. A clear footprint alone can still hide a key
+// behind an upright object, so leave space between projected centers too.
+function dropTargets(spec,pieces,p){
+ const {floor,tops}=roomSpots(spec),boxes=roomGeometry(spec)
+ const shape=footprint(p),fragile=fragileItems.has(names[p.k])
+ const others=pieces.filter(q=>q!==p).map(q=>{
+  const [x,y,size]=piecePose(spec,q)
+  return {x,y,size,shape:footprint(q),spot:q.position}
+ })
+ const targets=[]
+ for(const spot of floor.concat(tops)){
+  if(fragile&&(spot.kind==='seat'||spot.kind==='bed'))continue
+  const [x,y,size]=piecePose(spec,{...p,position:spot})
+  if(!inPlayArea(x,y,size)||!fitsSupport(boxes,spot,shape.r))continue
+  if(others.some(q=>(x-q.x)**2+(y-q.y)**2<((size+q.size)*.29)**2||
+   (spot.z===q.spot.z&&!separate(shape,q.shape,spot.u-q.spot.u,spot.v-q.spot.v))))continue
+  targets.push({x,y,spot})
+ }
+ return targets
+}
 function furnish(spec,pieces,random){
  const {floor,tops}=roomSpots(spec),boxes=roomGeometry(spec)
  // Place the widest objects before the little ones fill the gaps.
@@ -161,7 +186,7 @@ function furnish(spec,pieces,random){
     if(!fitsSupport(boxes,spot,radius))continue
     if((spot.kind==='seat'||spot.kind==='bed')&&fragileItems.has(name))continue
     const [x,y,size]=piecePose(spec,{position:spot,k:p.k,size:p.size},pieces.length)
-    if(y-size/2< -58||y+size/2>1398||x-size/2<202||x+size/2>1238)continue
+    if(!inPlayArea(x,y,size))continue
     let clearance=1.5
     for(const q of placed){
      if(spot.z===q.spot.z&&!separate(shape,q.shape,spot.u-q.spot.u,spot.v-q.spot.v)){

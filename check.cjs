@@ -5,7 +5,23 @@ const random=()=>((seed= Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 // Classic scripts share global declarations, including on the standalone page.
 const scripts=Array.from(read('index.html').matchAll(/<script src="([^"]+)"/g),m=>m[1])
 new vm.Script(scripts.map(read).join('\n;\n'))
+const {nearbyTouch,touchPadding}=vm.runInNewContext(read('rooms.js')+'\n;({nearbyTouch,touchPadding})')
+const gap=(left,right,thin=true)=>nearbyTouch(
+ (x,y)=>x===-left?0:x===right?1:-1,()=>touchPadding(40,thin))
+assert.equal(gap(8,50),0,'small target near miss')
+assert.equal(gap(8,50,false),-1,'large target has less padding')
+assert.equal(gap(10,50),-1,'outside the touch radius')
+assert.equal(gap(5,5),-1,'equidistant')
+assert.equal(gap(6,3),-1,'ambiguous gap')
+assert.equal(gap(11,8),-1,'nearby item beyond the halo still vetoes')
+assert.equal(gap(9,4),1,'clear closest edge')
+assert.equal(touchPadding(120,true),3,'zoomed in')
+assert.equal(nearbyTouch((x,y)=>Math.abs(x)===5?0:-1,()=>9),0,'two edges of the same item')
 const {deal,move,hintPiece,levels,rating,modelPreview,names,catalog,piecePose,roomCamera,roomGeometry,surfaceAt,projectPoint,contactRadius,upgradeDeal,itemMesh,roomRenderer,fitsSupport,separate,footprint}=require('./preview.cjs')
+const radiusFor=name=>contactRadius({k:names.indexOf(name),size:1})
+assert(radiusFor('Cans')>=2*radiusFor('Apples'))
+assert(radiusFor('Cans')>radiusFor('Bottles'))
+assert(radiusFor('Apples')>radiusFor('Limes'))
 const key={k:0},glasses={k:1}
 const hintState={goals:[0,1],pieces:[key,glasses,{k:2}],totals:[9,9],counts:[8,0]}
 assert.equal(hintPiece(hintState),key)
@@ -76,9 +92,9 @@ for(let level=1;level<=levels;level++){
   legacy.pieces.shift()
   legacy.tray.push(legacy.pieces.shift())
   const restored=upgradeDeal(legacy,[before])
-  assert.equal(restored.edition,6)
+  assert.equal(restored.edition,7)
   assert.equal(restored.pieces.length,total-2)
-  assert.equal(before.edition,6)
+  assert.equal(before.edition,7)
   for(const p of restored.pieces.concat(restored.tray)){
    assert.deepEqual(p,before.pieces.find(q=>q.id===p.id))
   }

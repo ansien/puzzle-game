@@ -94,9 +94,10 @@ function gameRenderer(canvas,view,spec,pieces,density){
   scene.add(mesh)
   return mesh
  }
- const interior=add(geometry('room',buildInterior(spec).faces))
+ const room=buildInterior(spec)
+ const interior=add(geometry('room',room.faces))
  interior.material=furnishings
- for(const p of pieces){
+ function addPiece(p){
   const {u,v,z}=p.position
   const mesh=add(geometry(p.k+'-'+p.v,itemMesh(names[p.k],p.v)))
   mesh.scale.setScalar(contactRadius(p))
@@ -105,6 +106,7 @@ function gameRenderer(canvas,view,spec,pieces,density){
   mesh.userData.piece=p.id
   objects.set(p.id,mesh)
  }
+ for(const p of pieces)addPiece(p)
  function render(id){
   if(objects.has(id)){
    scene.remove(objects.get(id))
@@ -137,5 +139,16 @@ function gameRenderer(canvas,view,spec,pieces,density){
   target.dispose()
   sun.shadow.dispose()
  }
- return {pick,render,dispose}
+ // Only on a missed tap, resolve a small depth-tested patch instead of
+ // firing hundreds of individual rays or reading back the GPU framebuffer.
+ function touchPatch(x,y,radius,nearby){
+  const rect=canvas.getBoundingClientRect(),density=rect.width/view.width
+  const side=(radius*2+1)/density
+  const left=view.left+(x-rect.left-radius)/density
+  const upper=view.upper+(y-rect.top-radius)/density
+  const ids=roomRenderer(null,{left,upper,width:side,height:side},room,nearby,density,1)
+  const stride=Math.ceil(side*density)
+  return (dx,dy)=>ids[(dy+radius)*stride+dx+radius]-1
+ }
+ return {pick,touchPatch,render,dispose,restore(p){addPiece(p);render()}}
 }

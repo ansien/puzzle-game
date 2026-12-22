@@ -10,13 +10,18 @@ function deal(level,random=Math.random){
  })
  pieces.sort((a,b)=>b.depth-a.depth)
  furnish(spec,pieces,random)
- return {edition:6,level,room,chapter,totals,pieces,goals:order.slice(0,2),queue:order.slice(2),tray:[],counts:Array(names.length).fill(0),time:0}
+ return {edition:7,level,room,chapter,totals,pieces,goals:order.slice(0,2),queue:order.slice(2),tray:[],counts:Array(names.length).fill(0),time:0}
 }
 function upgradeDeal(run,history=[]){
- if(!run||![3,4,5].includes(run.edition))return run
+ if(!run||![3,4,5,6].includes(run.edition))return run
  let seed=run.level
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const snapshots=[...history,run]
+ // Only watering cans grew. Keep other edition 6 layouts and drag positions.
+ if(run.edition===6&&!catalog[run.room].items.includes(names.indexOf('Cans'))){
+  for(const state of snapshots)state.edition=7
+  return run
+ }
  const byId=new Map()
  for(const state of snapshots){
   for(const p of state.pieces.concat(state.tray))byId.set(p.id,p)
@@ -31,7 +36,7 @@ function upgradeDeal(run,history=[]){
    Object.assign(p,{position,a,size})
   }
   state.pieces.sort((a,b)=>order.get(a.id)-order.get(b.id))
-  state.edition=6
+  state.edition=7
  }
  return run
 }
