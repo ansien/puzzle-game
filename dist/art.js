@@ -135,7 +135,17 @@ function object(k,v=0){
  case 13:return rect(34,4,32,92,9,c)+repeat(3,i=>oval(50,80+i*5,1,1,ink))+oval(50,46,29,29,gold)+oval(50,46,24,24,white)+path('M50 29V46L64 54','none','stroke-width="4"')+oval(50,46,3,3,c)
  case 14:return rect(5,20,90,60,4,white)+path('M6 77 48 43 94 77M6 22 50 56 94 22')+oval(50,54,12,12,c)+at(50,54,.63,star)
  case 15:return path('M7 54a43 36 0 1 0 86 0a43 36 0 1 0 -86 0M37 49a13 8 0 1 1 26 0a13 8 0 1 1 -26 0','#d58c4c','fill-rule="evenodd"')+path('M9 47a41 33 0 1 0 82 0a41 33 0 1 0 -82 0M36 46a14 11 0 1 1 28 0a14 11 0 1 1 -28 0',c,'fill-rule="evenodd"')+repeat(12,i=>at(50,46,.95,g('rotate('+30*i+')',path('M0 -22l5 4','none','stroke-width="4" stroke="'+palette[i%8]+'"'))))
- case 16:return repeat(5,i=>at(50,60,1,oval(0,-23,10,25,i%2?'#32a274':'#8aca49')+path('M0 -42V-12','none',crease),i*35-70))+path('M20 50H80L71 88Q50 96 29 88Z',paint(c,'tube'))+oval(50,50,33,7,'#74462d')+path('M17 49Q50 61 83 49V59Q50 71 17 59Z',paint(c,'tube'))+at(50,74,.9,daisy)
+ case 16:{
+  // Back rim, soil, rooted leaves, then the near lip.
+  const sprout=(angle,size,color)=>at(50,53,size,
+   path('M0 1C-11 -7 -15 -33 0 -45C15 -33 11 -7 0 1Z',color)+
+   path('M0 0V-33','none',crease),angle)
+  return path('M20 50H80L71 88Q50 96 29 88Z',paint(c,'tube'))+
+   oval(50,50,33,10,c)+oval(50,50,28,7,'#74462d',fine)+
+   sprout(-66,.98,'#96cc49')+sprout(64,1,'#73bc38')+sprout(0,1.04,'#8aca49')+
+   sprout(-32,.92,'#239e6a')+sprout(33,.93,'#32a274')+sprout(-8,.62,'#badf58')+
+   path('M17 50C17 63 83 63 83 50V59C83 72 17 72 17 59Z',paint(c,'tube'))+at(50,77,.81,daisy)
+ }
  case 17:return oval(50,50,42,42,white)+path('M15 73Q25 37 63 26Q33 22 23 18Q-2 42 15 73M63 26Q80 56 45 91Q78 96 91 61Q80 36 63 26M63 26L66 11Q83 17 88 33Z',c)+oval(62,26,8,6,gold)
  }}
 function svg(body,box='0 0 100 100',w=1.65){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'" fill="none" stroke="'+ink+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round">'+lightDrawing(body)+'</svg>'}

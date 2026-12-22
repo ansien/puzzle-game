@@ -90,7 +90,9 @@ function fixture(key,direction=1){
  switch(key){
  case 'easel':return P('M-108 -6L0 -246 107 -6M0 -240V-3','none',stroke(M,14))+R(-127,-233,254,175,5,Y)+R(-111,-218,222,140,1,sky)+E(57,-174,28,28,G)+P('M-110 -94L-56 -164 17 -96 54 -133 111 -92V-79H-110Z',V)+R(-146,-60,292,15,3,L)
  case 'loftbed':return R(-162,-239,324,237,19,M)+R(-144,-220,288,143,5,'#8a6caa')+P('M-150 -226Q-91 -132 -152 -54H-159V-226ZM150 -226Q91 -132 152 -54H159V-226Z',d)+R(-145,-98,290,74,14,c)+R(-116,-128,118,52,21,Y)+item('Teddies',61,-130,1.08)+F(6,i=>A(i*48-120,-203+i%2*14,.94,star))
- case 'plant':return leaf(0,-114,1.27)+P('M-87 -116H87L60 -12Q0 10 -60 -12Z',Y)+E(0,-117,86,17,M)+leaf(0,-120,.62)+R(-97,-122,194,27,11,c)+A(0,-54,2,daisy)
+ case 'plant':return P('M-87 -116H87L60 -12Q0 10 -60 -12Z',paint(Y,'tube'))+
+  E(0,-117,97,25,c)+E(0,-117,86,18,M)+leaf(0,-117,1.27)+leaf(0,-113,.62)+
+  P('M-97 -117C-97 -84 97 -84 97 -117V-95C97 -62 -97 -62 -97 -95Z',paint(c,'tube'))+A(0,-43,1.75,daisy)
  case 'freezer':return frame(item('Snowflakes',0,-110,1.31),glass)+top(-140,-232,280,25,c)
  case 'fridge':return R(-87,-258,174,257,17,c)+P('M-87 -165H87')+R(51,-221,12,34,5,Y)+R(51,-148,12,68,6,Y)+item('Photos',-28,-118,.79,3,-8)+button(-30,-146)
  case 'oven':case 'cooker':return frame(R(-105,-161,210,130,13,D)+R(-83,-144,166,86,8,'#805754')+row('Bread Bread',-105,70,.73)+R(-91,-169,182,14,6,SILVER)+F(4,i=>button(i*51-75,-195)))+R(-143,-238,286,18,4,D)
@@ -98,9 +100,9 @@ function fixture(key,direction=1){
  case 'kennel':return R(-113,-170,226,170,7,B)+P('M-155 -148L0 -260 155 -148 139 -129 0 -224 -139 -129Z',c)+P('M-62 0V-82A62 62 0 0 1 62 -82V0Z','#6e4542')+item('Bones',0,-174,1.1)
  case 'tent':return P('M-151 0L-15 -253H74L164 -4Z',d)+P('M-151 0L-15 -253 114 0Z',c)+P('M-80 0L-15 -162 49 0Z',D)+P('M-36 -279L-5 -230M7 -279L-26 -230','none',stroke(M,9))+item('Teddies',-15,-43,.92)
  case 'mirror':case 'bulbs':return R(-138,-252,276,234,62,c)+R(-111,-231,222,184,45,glass)+P('M-88 -122L-12 -201M-90 -79L29 -200','none',stroke('#ffffff',11))+top(-154,-37,308,29,L)+(key==='bulbs'?F(5,i=>button(-123,-186+31*i)+button(123,-186+31*i)):'')
- case 'tub':return P('M-107 -109V-201Q-64 -244 -58 -189','none',stroke(D,14))+R(-149,-117,298,109,54,Y)+E(0,-115,153,36,glass)+F(9,i=>E(-120+i*29,-130+i%3*12,22,21,Y))+item('Ducks',54,-156,.97)+R(-158,-111,316,24,11,Y)
+ case 'tub':return P('M-107 -109V-201Q-64 -244 -58 -189','none',stroke(D,14))+R(-149,-117,298,109,54,Y)+E(0,-115,153,36,glass)+F(9,i=>E(-120+i*29,-130+i%3*12,22,21,Y))+item('Ducks',54,-156,.97)+P('M-153 -115C-153 -67 153 -67 153 -115V-92C153 -44 -153 -44 -153 -92Z',Y)
  case 'breadcase':return R(-160,-209,320,192,42,L)+R(-148,-195,296,151,31,'#b3d6d3')+row('Bread Bread Bread',-154,88,1)+R(-147,-111,294,12,4,B)+row('Breadsticks Cakes Cookies',-69,80,.72)+top(-164,-45,328,32,B)
- case 'teapot':return P('M61 -159Q201 -201 120 -81L67 -48','none',stroke(M,22))+P('M-69 -128L-152 -175Q-120 -63 -60 -51Z',d)+E(0,-93,97,83,c)+E(0,-155,70,19,d)+E(0,-181,22,19,G)+A(0,-86,2.7,daisy)
+ case 'teapot':return P('M61 -159Q201 -201 120 -81L67 -48','none',stroke(M,22))+P('M-69 -128L-152 -175Q-120 -63 -60 -51Z',d)+E(0,-93,97,83,c)+E(0,-162,70,22,d)+E(0,-181,22,19,G)+A(0,-86,2.7,daisy)
  case 'cart':case 'stand':case 'canopy':return wardrobe()+R(-150,-104,300,85,6,L)+curtain()+row(key==='cart'?'Flowers Flowers Plants Flowers':key==='canopy'?'Carrots Limes Apples Cherries':'Mushrooms Apples Jam Leaves',-112,72,.92)+R(-156,-87,312,15,4,B)+wheel(-105,-30,32)+wheel(105,-30,32)
  case 'deck':return top(-154,-113,308,84,B)+R(-145,-237,290,126,16,D)+E(-25,-109,99,47,D)+E(-25,-109,28,14,d)+P('M118 -153L65 -69 38 -68','none',stroke(SILVER,10))+button(114,-57)
  case 'dispenser':return R(-86,-117,172,111,25,c)+E(0,-157,98,93,glass)+F(15,i=>E((i%5-2)*30,-192+Math.floor(i/5)*35,18,18,palette[i%8]))+R(-72,-243,144,19,9,c)+R(-48,-53,96,39,13,D)+button(0,-76)
@@ -147,7 +149,9 @@ function fixture(key,direction=1){
  case 'clothes':case 'rack':case 'costume':return wardrobe()+row(key==='costume'?'Masks Crowns Fans':'Shirts Shirts Shirts',-161,80,1.17)+row('Shoes Shoes Shoes',-39,78,.75)
  case 'mannequin':return R(-10,-175,20,166,2,B)+R(-84,-23,168,21,7,L)+E(0,-226,27,27,B)+item('Shirts',0,-151,1.99,5)
  case 'plantation':case 'tree':case 'palm':return R(-27,-203,54,203,17,M)+(key==='palm'?A(0,-166,1.45,leaf(0,0,1)):E(0,-180,112,108,V)+E(-63,-151,68,67,'#91c679')+item('Apples',40,-143,.64))
- case 'chair':case 'seat':return legs()+R(-120,-208,240,153,39,c)+R(-127,-86,254,72,25,d)+F(2,i=>R(-141+i*226,-124,56,110,15,c))
+ case 'chair':case 'seat':return legs()+R(-120,-208,240,153,39,c)+
+  R(-102,-191,204,120,31,paint(c,'round'))+R(-127,-86,254,72,25,tint(c,-.2))+
+  R(-103,-98,206,62,20,d)+F(2,i=>R(-141+i*226,-124,56,110,15,paint(c,'tube'))+E(-113+i*226,-117,28,15,c))
  case 'arcade':return R(-109,-252,218,248,14,c)+screen(-92,-204,184,96)+R(-133,-96,266,48,9,D)+button(75,-72)+button(37,-72,d)+item('Stars',0,-155,.62)
  case 'console':return table()+screen(-109,-247,218,127)+F(5,i=>R(-95+i*40,-92,25,12,2,palette[i]))
  case 'speaker':return frame(E(0,-79,61,61,D)+E(0,-79,34,34,I)+E(0,-178,31,31,D),M)
@@ -233,7 +237,7 @@ function surface(z,i){
   if(round)furniture+=E(0,h/2+92,w*.19,36,M)+R(-48,h/2-40,96,132,15,B)
   else if(['counter','island','tiers','steps','bench','vanity','bins'].includes(layout)){
    furniture+=R(-w/2+11,0,w-22,h/2+176,9,c)+F(3,j=>R(-w/2+23+j*(w-46)/3,h/2+43,(w-46)/3-6,104,11,d)+button(-w/2+20+(j+.5)*(w-46)/3,h/2+66))
-  }else furniture+=F(2,j=>R((j-.5)*(w-133)-29,h/2-61,58,224,10,B)+R((j-.5)*(w-133)-28,h/2+24,15,137,5,M,N))
+  }else furniture+=F(2,j=>R((j-.5)*(layout==='curve'?w*.55:w-133)-29,h/2-61,58,224,10,B)+R((j-.5)*(layout==='curve'?w*.55:w-133)-28,h/2+24,15,137,5,M,N))
  }
  furniture+=shape(depth,0,edge)
  if(!floor)furniture+=shape(depth*.61,0,tint(edge,.23))+shape(depth*.4,0,edge)
@@ -260,7 +264,7 @@ function surface(z,i){
 }
 bg+=zones.map(surface).join('')
 // Foreground details occupy the additional floor visible on tall screens.
-if(camera.upper+camera.height>1040&&!narrow){
+if(camera.upper+camera.height>1320&&!narrow){
  if(view==='space'||view==='cloud'||view==='snow'){
   bg+=F(6,i=>E(i*320,1440+i%3*110,274,127,view==='space'?D:white,N))
  }else if(view==='reef'){

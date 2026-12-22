@@ -9,7 +9,7 @@ for(const mobile of [false,true])for(const filled of [false,true]){
   let sheet=''
   for(let i=0;i<20;i++){
    let k=i+j*20,spec=catalog[k]
-   const camera=roomCamera(k,w,h)
+   const camera=roomCamera(k,w,h,h*.15,h*.89)
    const s=k<3?room(k,0,camera):scenery(spec,camera)
    const x=(i%cols)*(w+5),y=Math.floor(i/cols)*(h+6)
    sheet+=place(s,x,y,w,h)
@@ -37,7 +37,7 @@ let portrait=false
 function showRooms(m){
  portrait=m
  document.querySelector('main').innerHTML=catalog.map((s,i)=>{
-  const camera=roomCamera(i,m?390:1440,m?844:960)
+  const camera=m?roomCamera(i,390,844,140,770):roomCamera(i,1440,960,108,840)
   return '<article>'+(i<3?room(i,0,camera):scenery(s,camera))+'<h2>'+(i+1)+' · '+s.title+'</h2><p>'+s.items.map(k=>'<span title="'+names[k]+'">'+svg(object(k,Math.floor(i/12)))+'</span>').join('')+'</p></article>'}).join('')
 }
 showRooms(false)</script>`
