@@ -1,10 +1,13 @@
 import { meshBuilder } from './mesh.js'
 import { modelPalette } from './models.js'
 import { schemes } from '../game/scenes.js'
-import { roomGeometry } from '../game/placement.js'
-function buildInterior(spec, area) {
+import { roomGeometry } from '../game/rooms.js'
+import { environment } from './environments.js'
+import { landmark } from './landmarks.js'
+import { furnishing } from './furnishings.js'
+function buildInterior(spec) {
   const m = meshBuilder(),
-    { box: B, egg: E, disc: D, rod: R, hoop: H } = m
+    { box: B, egg: E, disc: D, rod: R } = m
   const shadows = [],
     wood = '#d47d39',
     trim = '#a2532d',
@@ -12,88 +15,13 @@ function buildInterior(spec, area) {
     cream = '#ffedc8',
     ink = '#413951'
   const [wall, accent, detail] = schemes[spec.tone].split(' ').map((x) => '#' + x)
-  const { index, hero, view } = spec
-  const night = ['night', 'stars', 'space', 'dark', 'theatre', 'grid'].includes(view)
-  const garden = [
-    'garden',
-    'meadow',
-    'pines',
-    'hills',
-    'street',
-    'snow',
-    'reef',
-    'sea',
-    'ocean',
-    'cloud',
-    'pool',
-    'dusk',
-    'runway',
-  ].includes(view)
-  const floor = garden
-    ? view === 'snow'
-      ? '#d8edff'
-      : ['sea', 'ocean'].includes(view)
-        ? '#ffcd7c'
-        : '#94ca69'
-    : night
-      ? '#93738b'
-      : '#e9b875'
+  const { index } = spec
+  const colors = { wall, accent, detail, wood, oak, cream, trim, ink }
+  environment(m, spec, colors)
   const sofa = index === 2 ? '#40b99c' : accent
   const pair = (fn) => {
     fn(-1)
     fn(1)
-  }
-  // Room corner, woodwork and an inset multi-pane window.
-  B(3000, 3000, -10.48, 6000, 6000, 20, floor)
-  if (!garden) {
-    for (let i = 1; i < 34; i++) {
-      B(i * 85, 1800, -1.4, 1.8, 3600, 2, night ? '#896982' : '#c6905e')
-      for (let j = 1; j <= 6; j++)
-        B(i * 85 - 42, j * 480 - (i % 3) * 130, -1.38, 84, 1.6, 2, night ? '#896982' : '#c6905e')
-    }
-  }
-  const sky = night ? '#383765' : garden ? '#82d9f6' : wall
-  B(-10, 3000, 1300, 20, 6000, 2600, sky)
-  B(3000, -10, 1300, 6000, 20, 2600, sky)
-  if (garden) {
-    for (let i = 0; i < 15; i++) {
-      const j = i * 198 + 58
-      E(-29, j, 20, 46, 150, 129 + (i % 3) * 65, '#71b970')
-      E(j, -29, 30, 150, 46, 167 + (i % 4) * 30, '#5ca66a')
-      B(j, 6, 54, 171, 12, 108, oak, 6)
-      B(6, j, 54, 12, 171, 108, oak, 6)
-    }
-  } else {
-    B(3000, 6, 26, 6000, 12, 52, wood)
-    B(6, 3000, 26, 12, 6000, 52, wood)
-    B(9, 9, 1100, 18, 18, 2200, oak)
-    for (const v of [551, 1290]) {
-      B(6, v, 443, 12, 481, 338, wood)
-      B(13, v, 443, 5, 455, 308, night ? '#6365ae' : '#9ae2f6')
-      B(18, v, 443, 9, 14, 310, cream)
-      B(18, v, 429, 8, 454, 12, cream)
-      B(23, v, 276, 46, 522, 21, oak, 5)
-      pair((i) => B(28, v + i * 215, 466, 33, 58, 381, detail, 14))
-    }
-    for (const u of [508, 790, 1190]) {
-      B(u, 8, 442, 207, 16, 226, wood, 5)
-      B(u, 18, 442, 181, 6, 202, cream)
-      B(u, 23, 442, 148, 5, 164, accent)
-      E(u + 28, 28, 478, 30, 6, 30, '#ffcb46')
-      E(u - 29, 29, 400, 44, 7, 30, detail)
-    }
-  }
-  // The rug is woven flush with the walking plane.
-  if (!garden) {
-    const [u, v] = [686, 703]
-    for (const [r, col] of [
-      [506, trim],
-      [500, index === 0 ? '#36a8a0' : detail],
-      [476, cream],
-      [470, index === 0 ? '#36a8a0' : detail],
-    ]) {
-      D(u, v, -0.5 - (r - 470) * 0.008, r, 1, col, r, 96)
-    }
   }
   function shelf(b, theme, turned) {
     // Build against the rear wall, rotate the entire assembly for the side wall.
@@ -102,7 +30,7 @@ function buildInterior(spec, area) {
     const w = turned ? b.d : b.w,
       d = turned ? b.w : b.d,
       h = b.z
-    const body = theme === 'washer' || theme === 'fridge' || theme === 'freezer'
+    const body = theme === 'washer' || theme === 'fridge'
     const finish = body ? cream : wood
     box(0, 0, 45, w - 12, d - 9, 90, finish, 4)
     box(0, d / 2, 47, w - 24, 9, 67, body ? detail : oak, 4)
@@ -123,8 +51,7 @@ function buildInterior(spec, area) {
       box(0, 0, h / 2, w - 20, d, h - 19, ink)
       for (let i = 0; i < 18; i++) box((i - 8.5) * 16, d / 2, 127, 15, 51, 13, cream)
     } else {
-      const books = ['books', 'shelf', 'cubbies', 'rack', 'drawers', 'ladder'].includes(theme)
-      if (books) {
+      if (theme === 'books') {
         for (let i = 0; i < 11; i++) {
           const x = (i - 5) * 26,
             H = inside - 12 - ((i * 13) % 37),
@@ -143,15 +70,10 @@ function buildInterior(spec, area) {
         }
       }
     }
-    if (b.kind !== 'cabinet' && theme !== 'washer') {
-      box(0, 0, h + 16, 172, 108, 32, detail, 6)
-      box(0, 0, h + 36, 176, 112, 11, accent, 3)
-      box(0, 55, h + 17, 42, 3, 14, cream)
-    }
     m.add(unit.faces, b.u, b.v, 0, turned ? -Math.PI / 2 : 0)
   }
   function centerpiece(b) {
-    const { u, v } = b
+    const { u, v, style: hero } = b
     if (hero === 'lamp') {
       D(u, v, 10, 75, 20, trim, 75, 48)
       D(u, v, 20, 62, 12, goldWood, 62, 48)
@@ -160,10 +82,6 @@ function buildInterior(spec, area) {
       D(u, v, 195, 109, 8, cream, 109, 64)
       R(u + 43, v + 43, 216, u + 43, v + 43, 154, 2, trim)
       E(u + 43, v + 43, 151, 7, 7, 10, goldWood)
-      return
-    }
-    if (hero === 'washer' || hero === 'fridge') {
-      shelf(b, hero, false)
       return
     }
     if (hero === 'chandelier') {
@@ -184,14 +102,15 @@ function buildInterior(spec, area) {
   }
   const goldWood = '#f6aa31'
   for (const b of roomGeometry(spec)) {
-    const { u, v, w, d, z, id, kind } = b
-    if (z > 10 && kind !== 'blocked') shadows.push([u + 20, v, 0, w * 0.85, d * 0.85, 0.32])
-    if (id === 'left' || id === 'right') {
-      shelf(b, spec[id], id === 'left')
+    const { u, v, w, d, z, kind, style } = b
+    const id = style ?? b.id
+    if (z > 10) shadows.push([u + 20, v, 0, w * 0.79, d * 0.79, 0.32])
+    if (b.id === 'hero' || ['lamp', 'chandelier'].includes(style)) {
+      centerpiece(b)
       continue
     }
-    if (id === 'hero') {
-      centerpiece(b)
+    if (kind === 'cabinet' || style === 'washer') {
+      shelf(b, style, d > w)
       continue
     }
     if (id === 'chair-back' || id === 'sofa-back') {
@@ -215,28 +134,6 @@ function buildInterior(spec, area) {
       pair((s) => B(u + (s * w) / 4, v, 175, w / 2 - 18, d - 12, 54, cream, 26))
       continue
     }
-    if (kind === 'mat') {
-      B(u, v, z / 2, w, d, z, accent)
-      continue
-    }
-    if (kind === 'round') {
-      m.profile(
-        u,
-        v,
-        0,
-        oak,
-        [
-          [z - 23, 0],
-          [z - 23, w / 2, d / 2],
-          [z, w / 2, d / 2],
-          [z, 0],
-        ],
-        48,
-      )
-      D(u, v, 10, 85, 20, trim)
-      D(u, v, z / 2, 49, z - 38, wood, 32)
-      continue
-    }
     if (id === 'chair') {
       pair((i) => pair((j) => shadows.push([u + 74 * i, v + 90 * j, 0, 31, 31, 0.45])))
       B(u, v, 61, w, d, 26, trim, 4)
@@ -247,6 +144,14 @@ function buildInterior(spec, area) {
       B(u, v, 52, w, d, 74, sofa, 12)
       for (let i = -1; i <= 1; i++) B(u + (i * w) / 3, v, 106, w / 3, d, 36, detail, 13)
       pair((i) => pair((j) => B(u + i * 228, v + j * 70, 11, 31, 31, 22, trim)))
+      continue
+    }
+    if (kind === 'blocked') {
+      landmark(m, b, spec, colors)
+      continue
+    }
+    if (kind !== 'bed' && kind !== 'table') {
+      furnishing(m, b, spec, colors)
       continue
     }
     const bed = kind === 'bed',
@@ -262,52 +167,6 @@ function buildInterior(spec, area) {
     B(u, v, z - thick + 5, w - 20, d - 20, 14, trim, 4)
     B(u, v, z - thick / 2 + 4, w, d, thick - 8, bed ? accent : oak, bed ? 24 : 5)
     if (!bed) for (let i = -1; i <= 1; i++) B(u + (i * w) / 4, v, z - 0.44, 1.5, d - 20, 1, '#da914b')
-  }
-  // Furnish the outer walls and foreground visible on wider displays.
-  // Keep scenery outside the playable strip even at its nearest corner.
-  function planter(u, v, r) {
-    D(u, v, r * 0.65, r * 0.68, r * 1.3, cream, r)
-    D(u, v, r * 1.28, r * 1.05, r * 0.22, accent)
-    D(u, v, r * 1.4, r * 0.92, r * 0.05, trim)
-    for (let i = 0; i < 11; i++) {
-      const a = i * 2.4,
-        x = Math.cos(a) * r,
-        y = Math.sin(a) * r,
-        h = r * (2.2 + i * 0.11)
-      R(u, v, r * 1.4, u + x, v + y, h, r * 0.035, '#479356')
-      E(u + x, v + y, h, r * 0.44, r * 0.42, r * 0.7, i % 2 ? '#68b964' : '#96cb4e', 16)
-    }
-    shadows.push([u, v, 0, r * 1.4, r * 1.4, 0.4])
-  }
-  function bench(u, v, angle) {
-    const seat = meshBuilder()
-    pair((x) => pair((y) => seat.box(x * 205, y * 80, 34, 26, 26, 68, trim, 5)))
-    seat.box(0, 0, 72, 476, 223, 46, wood, 9)
-    seat.box(0, -95, 179, 478, 54, 211, wood, 12)
-    pair((i) => {
-      seat.box(i * 104, 18, 119, 204, 182, 54, detail, 23)
-      seat.box(i * 104, -63, 213, 204, 58, 150, accent, 28)
-      seat.box(i * 226, 0, 140, 38, 227, 135, wood, 13)
-      seat.box(i * 226, 0, 204, 44, 234, 25, oak, 10)
-      seat.box(i * 136, 12, 190, 113, 70, 95, cream, 29, i * 0.28)
-    })
-    m.add(seat.faces, u, v, 0, angle)
-    shadows.push([u, v, 0, 355, 305, 0.4])
-  }
-  const extra = ((area?.width ?? 1040) - 1040) / 2
-  bench(144, 1120 + extra, -Math.PI / 2)
-  planter(140, 805 + extra, 72)
-  planter(1370 + extra, 157, 86)
-  if (index !== 1 && index !== 2)
-    shelf({ u: 1040 + extra, v: 100, w: 320, d: 162, z: 225 }, 'books', false)
-  if (garden) {
-    planter(640, 1530 + extra, 95)
-    planter(1650 + extra, 740, 124)
-  } else {
-    shelf({ u: 597, v: 1570 + extra, w: 173, d: 350, z: 209 }, 'herbs', true)
-    bench(1650 + extra, 642, -Math.PI)
-    planter(1075, 2070 + extra, 103)
-    planter(1990 + extra, 1100, 91)
   }
   return { ...m, shadows }
 }

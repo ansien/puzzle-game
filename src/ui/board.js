@@ -11,10 +11,13 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   let dx,
     dy,
     scale,
+    roomRatio = 1,
     installed = false
   const maxZoom = 3
   scale = Math.max(1, Math.min(maxZoom, Number(data.zoom) || 1))
   const space = $('space')
+  const world = $('world')
+  const explore = $('explore')
   let bounds = space.getBoundingClientRect()
   dx = (Number(data.panX) || 0) * bounds.width
   dy = (Number(data.panY) || 0) * bounds.height
@@ -64,13 +67,20 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     bounds = next
     const lowerEdge = !$('aside').hidden ? $('aside') : installed ? $('slots') : $('installGame')
     const gap = Math.max(6, bounds.width * 0.022)
+    const guideTop = $('goals').getBoundingClientRect().bottom - bounds.top + gap
+    explore.style.top = guideTop + 'px'
     const camera = roomCamera(
       s.room,
       bounds.width,
       bounds.height,
-      $('goals').getBoundingClientRect().bottom - bounds.top + gap,
+      guideTop + 40 + gap,
       lowerEdge.getBoundingClientRect().top - bounds.top - gap,
     )
+    const ratio = camera.width / camera.frameWidth
+    if (roomRatio > 1) dx *= (ratio * scale - 1) / (roomRatio * scale - 1)
+    roomRatio = ratio
+    world.style.width = ratio * 100 + '%'
+    world.style.left = (1 - ratio) * 50 + '%'
     const scene = [s.room, camera.box, camera.scale, camera.area.height].join('|')
     if (scene !== backdrop || moved) {
       finishFall()
@@ -81,7 +91,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       if (!backdrop) drawButtons()
       const density = Math.min(
         Math.max(0.76, camera.scale * Math.max(1.25, devicePixelRatio)),
-        Math.sqrt(1450000 / (camera.width * camera.height)),
+        Math.sqrt(950000 / (camera.width * camera.height)),
       )
       renderer?.dispose?.()
       const room = $('room')
@@ -165,13 +175,20 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     return id < 0 ? null : $('p' + id)
   }
   function transform() {
-    const X = ((scale - 1) * bounds.width) / 2,
+    const X = ((scale * roomRatio - 1) * bounds.width) / 2,
       Y = ((scale - 1) * bounds.height) / 2
     dx = Math.max(-X, Math.min(dx, X))
     dy = Math.max(-Y, Math.min(dy, Y))
-    $('world').style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'
+    const visible = 1 / (scale * roomRatio)
+    explore.style.setProperty('--visible', visible * 100 + '%')
+    explore.style.setProperty('--position', (((X - dx) * visible) / bounds.width) * 100 + '%')
+    $('lookLeft').disabled = dx >= X - 0.5
+    $('lookRight').disabled = dx <= -X + 0.5
+    if (Math.abs(dx) > bounds.width * 0.07) explore.classList.add('explored')
+    world.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'
   }
   function zoom(next, x, y, tx = 0, ty = 0) {
+    world.classList.remove('paging')
     dx += tx
     dy += ty
     next = Math.max(1, Math.min(maxZoom, next))
@@ -210,12 +227,39 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       .join('')
   }
   function pan(x, y) {
+    world.classList.remove('paging')
     dx += x
     dy += y
     transform()
   }
+  function page(direction) {
+    cancelGesture()
+    finishFall()
+    world.classList.add('paging')
+    dx -= direction * bounds.width * 0.74
+    transform()
+    saveView()
+  }
+  $('lookLeft').onclick = () => page(-1)
+  $('lookRight').onclick = () => page(1)
+  world.ontransitionend = () => world.classList.remove('paging')
+  space.addEventListener('pointerdown', () => world.classList.remove('paging'))
+  function reveal(el) {
+    world.classList.remove('paging')
+    const rect = el.getBoundingClientRect()
+    if (rect.left < bounds.left || rect.right > bounds.right || scale > 1) {
+      pan(
+        bounds.left + (bounds.width - rect.width) / 2 - rect.left,
+        bounds.top + (bounds.height - rect.height) / 2 - rect.top,
+      )
+      saveView()
+    }
+  }
+  $('pile').onfocusin = (e) => reveal(e.target)
   return {
     layout,
+    page,
+    reveal,
     finishFall,
     release(pieces, height = 0) {
       for (const p of pieces) release(p, contactRadius(p), height, height ? 0 : 0.65)
@@ -227,13 +271,9 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     zoom,
     saveView,
     pan,
-    centerOn(rect) {
-      pan(
-        bounds.left + (bounds.width - rect.width) / 2 - rect.left,
-        bounds.top + (bounds.height - rect.height) / 2 - rect.top,
-      )
-    },
     reset() {
+      world.classList.remove('paging')
+      explore.classList.remove('explored')
       dx = dy = 0
       scale = 1
       transform()

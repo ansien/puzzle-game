@@ -48,8 +48,9 @@ export function createFinale(game, board) {
       skip.focus({ preventScroll: true })
     })
     later(980, () => {
-      const aspect = world.clientWidth / world.clientHeight
-      if (opening && Math.abs(opening.width / opening.height - aspect) < 0.02) {
+      // The room can change width as the tray tools hide. Match the
+      // current canvas so the wipe never disappears on short displays.
+      if (opening) {
         opening.className = 'opening'
         world.append(opening)
       }

@@ -58,4 +58,39 @@ for (const p of flat.pieces) {
   delete p.cover
   delete p.pile
 }
-assert.deepEqual(load({ run: flat }).run, { ...flat, edition })
+const upgradedFlat = load({ run: flat }).run
+assert.equal(upgradedFlat.edition, edition)
+assert.deepEqual(upgradedFlat.goals, flat.goals)
+assert.deepEqual(upgradedFlat.pieces.map((p) => p.id).sort(), flat.pieces.map((p) => p.id).sort())
+assert(upgradedFlat.pieces.every((p) => p.pile == null && p.cover == null))
+
+// An in-progress stacked deal must move off the retired corner cabinets
+// without rerolling its physics, covers, tray, clock or Undo history.
+const { catalog } = require('../src/game/catalog.js')
+const { roomGeometry, fitsSupport, contactRadius } = require('../src/game/placement.js')
+const previous = deal(19, () => 0.5)
+previous.edition = 9
+previous.time = 71
+for (const p of previous.pieces) {
+  p.position.support = 'retired'
+  p.anchor = { position: p.position, area: previous.area, size: p.size }
+}
+const oldUndo = JSON.stringify(previous)
+move(previous, previous.pieces.find((p) => p.cover == null && !previous.goals.includes(p.k)).id)
+const migrated = load({ run: previous, undo: [oldUndo] })
+assert.equal(migrated.run.edition, edition)
+assert.equal(migrated.run.time, 71)
+assert.equal(migrated.run.tray.length, 1)
+assert.deepEqual(migrated.run.goals, previous.goals)
+const snapshot = JSON.parse(migrated.undo[0])
+const supports = roomGeometry(catalog[previous.room])
+for (const p of migrated.run.pieces) {
+  const original = previous.pieces.find((q) => q.id === p.id)
+  assert.equal(p.cover, original.cover)
+  assert.deepEqual(p.rotation, original.rotation)
+  assert.equal(p.anchor, undefined)
+  assert.deepEqual(p.position, snapshot.pieces.find((q) => q.id === p.id).position)
+  assert(p.position.support === 'floor' || supports.some((b) => b.id === p.position.support))
+  assert(fitsSupport(supports, p.position, contactRadius(p)))
+}
+assert.deepEqual(load({ run: migrated.run }).run, migrated.run)

@@ -1,5 +1,6 @@
 import { dropPile, roundItems } from './physics.js'
-import { surfaces } from './scenes.js'
+import { roomWidth } from '../render/camera.js'
+import { roomGeometry } from './rooms.js'
 import { names } from './collectibles.js'
 import { itemMesh, pieceMesh } from '../render/models.js'
 // Oblique orthographic projection. U and V run along the floorboards,
@@ -23,69 +24,12 @@ const uprightItems = new Set(
   ),
 )
 const softItems = new Set('Shirts Shorts Socks Towels Scarves Teddies Mittens Hats Bags Bows'.split(' '))
-const groundLayouts = new Set(['court', 'mat', 'floor', 'stage', 'boardwalk', 'cloud'])
 const fragileItems = new Set(
   'Mugs Plants Cans Bottles Candles Jars Milk Flasks Jam Perfume Bowls Tea'.split(' '),
 )
 const smallItems = new Set('Keys Cookies Remotes Watches Buttons Coins Glasses Bolts Seeds'.split(' '))
 // Fruit fills its disc, while the can's spout and handle span half of it.
 const itemRadii = { Apples: 29, Limes: 25, Cherries: 29, Cans: 70, Bottles: 32, Flowers: 44 }
-// Each record describes a physical footprint in U,V. Its upper face is
-// the only playable support unless explicitly blocked.
-function roomGeometry(spec) {
-  const i = spec.index,
-    boxes = []
-  const add = (id, u, v, w, d, z, kind) => {
-    const b = { id, u, v, w, d, z, kind }
-    boxes.push(b)
-    return b
-  }
-  const block = (id, u, v, w, d, z) => add(id, u, v, w, d, z, 'blocked')
-  if (i === 2) {
-    add('sofa', 431, 233, 524, 202, 124, 'seat')
-    block('sofa-back', 431, 94, 604, 76, 281)
-    for (const sign of [-1, 1]) block('sofa-arm', 431 + 282 * sign, 233, 40, 202, 190)
-    add('main', 480, 686, 348, 408, 108, 'table')
-  } else if (i === 1) {
-    add('main', 465, 535, 456, 622, 147, 'bed')
-    block('pillows', 465, 147, 456, 154, 202)
-  } else if (i === 0) {
-    add('main', 489, 629, 398, 515, 164, 'table')
-  } else {
-    const floor = groundLayouts.has(spec.layout)
-    surfaces(spec.layout).forEach(({ x, y, w, h, kind }, j) => {
-      const [u, v] = floorPoint(x, y, floor ? 4 : 136)
-      add(
-        'surface' + j,
-        u,
-        v,
-        kind === 'shelf' ? w - 44 : w,
-        h,
-        floor ? 4 : 136,
-        floor ? 'mat' : kind === 'desk' ? 'table' : kind,
-      )
-    })
-  }
-  if (i !== 1 && (i < 3 || (!groundLayouts.has(spec.layout) && surfaces(spec.layout).length === 1))) {
-    const b = boxes.find((b) => b.kind === 'table' || b.kind === 'round')
-    const u = b.u + b.w / 2 + 142,
-      v = b.v
-    add('chair', u, v, 168, 158, 103, 'seat')
-    block('chair-back', u + 97, v, 26, 202, 251)
-    for (const s of [-1, 1]) block('chair-arm', u, v + s * 90, 168, 22, 171)
-  }
-  // The cabinet tops nearest the play area can hold loose items.
-  add('left', 102, i === 2 ? 552 : 480, 180, 339, 203, 'cabinet')
-  const corner = i === 2 || i === 1
-  add('right', i === 2 ? 907 : i === 1 ? 882 : 492, 102, 330, 180, 203, corner ? 'blocked' : 'cabinet')
-  if (i !== 1 && i !== 2) {
-    if (['lamp', 'washer', 'fridge', 'chandelier'].includes(spec.hero))
-      block('hero', 186, 166, 224, 225, 291)
-    else add('hero', 186, 166, 224, 225, 158, 'cabinet')
-  }
-  return boxes
-}
-
 // Intersect a viewing ray with the furniture. Moving one unit up the
 // ray adds one to U, V and Z. A side hit conceals the floor behind it.
 function surfaceAt(boxes, x, y) {
@@ -124,7 +68,7 @@ function surfaceAt(boxes, x, y) {
   }
 }
 
-const defaultArea = { width: 1040, height: 1460 }
+const defaultArea = { width: roomWidth, height: 1460 }
 const availableSpots = new Map()
 function roomSpots(spec, area) {
   const key = [spec.index, area.width, area.height].join(':')
@@ -173,14 +117,12 @@ function contactRadius(p) {
 }
 // Use a real piece for the cabinet display so picking, dragging and Undo all
 // work normally. Move it toward the front to clear the goal cards above it.
-function placeDisplayItem(spec, pieces, id, first = spec.items[0]) {
+function placeDisplayItem(spec, pieces, first = spec.items[0]) {
   const cabinet = roomGeometry(spec).find((b) => b.id === 'hero' && b.kind === 'cabinet')
   if (!cabinet) return
   const p =
-    id == null
-      ? (pieces.find((p) => p.pile == null && p.k === first && p.v === spec.index % 8) ??
-        pieces.find((p) => p.pile == null && p.k === first))
-      : pieces.find((p) => p.id === id)
+    pieces.find((p) => p.pile == null && p.k === first && p.v === spec.index % 8) ??
+    pieces.find((p) => p.pile == null && p.k === first)
   if (!p) return
   const { u, v, z, kind } = cabinet
   p.position = { u: u + 40, v: v + 40, z, kind, support: cabinet.id }
@@ -194,6 +136,7 @@ function placeDisplayItem(spec, pieces, id, first = spec.items[0]) {
   const [, y, side] = piecePose(spec, p)
   p.size *= Math.min(1, 115 / (58 - y + side / 2))
   delete p.anchor
+  delete p.offset
   return p.id
 }
 // Tight local bounds of a normalized mesh. The broad phase uses the
@@ -229,10 +172,14 @@ function separate(a, b, u, v) {
   )
 }
 function fitsSupport(boxes, spot, r) {
+  // A settled stack can spread behind its anchor. Check every piece against
+  // both walls, including those that rolled away during the drop.
+  if (spot.kind === 'floor' && Math.min(spot.u, spot.v) < r + 24) return false
   for (const b of boxes) {
     const u = Math.abs(spot.u - b.u),
       v = Math.abs(spot.v - b.v)
     if (spot.support === b.id) {
+      if (b.kind === 'round' && 2 * r >= Math.min(b.w, b.d)) return false
       if (b.kind === 'round') {
         if ((u / (b.w / 2 - r)) ** 2 + (v / (b.d / 2 - r)) ** 2 > 1) return false
       } else if (u + r > b.w / 2 || v + r > b.d / 2) return false
@@ -365,7 +312,7 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
   const piles = new Map()
   const display = resizing
     ? pieces.find((p) => p.anchor.position.support === 'hero')?.id
-    : placeDisplayItem(spec, pieces, undefined, firstGoal)
+    : placeDisplayItem(spec, pieces, firstGoal)
   for (const p of pieces) {
     if (p.id === display) {
       if (resizing) {
@@ -389,7 +336,32 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
     return group.length * 40 + Math.max(...group.map((p) => contactRadius(p)))
   }
   groups.sort((a, b) => extent(b) - extent(a))
-  for (const group of groups) {
+  // Give each wing a share of the stacks and keep a loose opening match
+  // near the center. This preference yields to visibility and safe support.
+  const preferred = new Map()
+  if (!resizing) {
+    const opening = groups.find((g) => g.length === 1 && g[0].k === firstGoal)
+    if (opening) {
+      groups.splice(groups.indexOf(opening), 1)
+      groups.unshift(opening)
+      preferred.set(opening, 0)
+    }
+    let i = 0
+    for (const g of groups) if (g !== opening) preferred.set(g, [-1, 1, 0, 0][i++ % 4])
+  }
+  // A dense deal may run out of floor before the last item. Try the
+  // whole board again a little smaller instead of making that item tiny.
+  const reserved = placed.length
+  for (const scale of [1, 0.92, 0.84, 0.76]) {
+    placed.length = reserved
+    if (!groups.every((group) => placeGroup(group, scale))) continue
+    for (const p of pieces) delete p.offset
+    if (!resizing) pieces.sort((a, b) => a.position.z - b.position.z)
+    return
+  }
+  throw Error('No clear support in ' + spec.title)
+
+  function placeGroup(group, scale) {
     const first = group[0],
       fragile = group.some((p) => fragileItems.has(names[p.k]))
     const soft = group.some((p) => softItems.has(names[p.k]))
@@ -401,7 +373,7 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
       targetY = position.z ? y : ((y + 60) * area.height) / from.height - 60
     }
     for (let attempt = 0; attempt < 8 && !selected; attempt++) {
-      const factor = 0.89 ** attempt
+      const factor = scale * 0.89 ** attempt
       const parts = group.map((p) => {
         const [u, v, z, size] = p.offset ?? [0, 0, 0, p.anchor.size]
         p.size = resizing ? p.anchor.size * factor : size * factor
@@ -483,7 +455,17 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
               : spot.kind === 'cabinet'
                 ? 1.8
                 : 1.15
-        const score = (entry.clearance + 0.35) * priority * (0.8 + random() * 0.4)
+        const offset = spot.u - spot.v
+        const zone = Math.abs(offset) < area.width * 0.255 ? 0 : Math.sign(offset)
+        const weight =
+          group === groups[0] && preferred.get(group) === 0 && Math.abs(offset) < 395
+            ? 50
+            : zone === preferred.get(group)
+              ? zone
+                ? 5
+                : 3
+              : 1
+        const score = (entry.clearance + 0.35) * priority * weight * (0.8 + random() * 0.4)
         if (score > best) {
           best = score
           selected = entry
@@ -495,14 +477,11 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
           if (selected) break
         }
     }
-    if (!selected) throw Error('No clear support in ' + spec.title)
-    for (const [i, p] of group.entries()) {
-      p.position = selected.next[i].spot
-      delete p.offset
-    }
+    if (!selected) return false
+    for (const [i, p] of group.entries()) p.position = selected.next[i].spot
     placed.push(...selected.next)
+    return true
   }
-  if (!resizing) pieces.sort((a, b) => a.position.z - b.position.z)
 }
 export {
   projectPoint,
@@ -514,7 +493,6 @@ export {
   fitsSupport,
   dropTargets,
   fitToArea,
-  placeDisplayItem,
   furnish,
   piecePose,
   smallItems,

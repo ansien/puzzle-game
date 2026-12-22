@@ -1,8 +1,9 @@
+import { roomWidth } from '../render/camera.js'
 import { names } from './collectibles.js'
 import { catalog, roomsPerChapter } from './catalog.js'
-import { settlePiles, height, fitToArea, furnish, placeDisplayItem } from './placement.js'
+import { settlePiles, height, fitToArea, furnish } from './placement.js'
 import { buildPiles, difficulty, topOf, uncover } from './piles.js'
-const edition = 9
+const edition = 10
 function createRun(level, random = Math.random) {
   for (let trial = 0; trial < 20; trial++) {
     const run = candidateRun(level, random, trial)
@@ -65,20 +66,41 @@ function deal(level, random = Math.random, area) {
   return run
 }
 function upgradeDeal(run, history = []) {
-  if (run?.edition === 8) {
-    for (const state of [...history, run]) state.edition = edition
-    return run
-  }
-  if (!run || ![3, 4, 5, 6, 7].includes(run.edition)) return run
+  if (!run || ![3, 4, 5, 6, 7, 8, 9].includes(run.edition)) return run
   let seed = run.level
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const snapshots = [...history, run]
   const spec = catalog[run.room]
-  // Keep the existing layout unless the older watering cans need repacking.
-  if (run.edition === 7 || (run.edition === 6 && !spec.items.includes(names.indexOf('Cans')))) {
-    const id = placeDisplayItem(spec, run.pieces)
-    if (id != null) for (const state of history) placeDisplayItem(spec, state.pieces, id)
-    for (const state of snapshots) state.edition = edition
+  // Move settled piles intact onto the new surfaces. Undo snapshots share
+  // a placement until Move Aside splits a pile.
+  if (run.edition >= 6) {
+    let previous
+    for (const state of snapshots) {
+      if (!previous || previous.asideUsed !== state.asideUsed) {
+        const bases = new Map()
+        for (const p of state.pieces) {
+          delete p.anchor
+          if (p.pile != null && !p.layer) bases.set(p.pile, p.position)
+        }
+        for (const p of state.pieces) {
+          const { u, v, z } = p.position
+          const base = bases.get(p.pile) ?? p.position
+          p.offset = [u - base.u, v - base.v, z - base.z, p.size]
+        }
+        state.area = { width: roomWidth, height: state.area?.height ?? 1460 }
+        furnish(spec, state.pieces, random, state.area, false, state.goals[0])
+      } else {
+        const placed = new Map(previous.pieces.map((p) => [p.id, p]))
+        for (const p of state.pieces) {
+          const { position, size, a } = placed.get(p.id)
+          Object.assign(p, { position, size, a })
+          delete p.anchor
+        }
+        state.area = previous.area
+      }
+      state.edition = edition
+      previous = state
+    }
     return run
   }
   const byId = new Map()

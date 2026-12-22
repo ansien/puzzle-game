@@ -22,13 +22,40 @@ async function exercise() {
   if (innerHeight > 550 && innerWidth >= innerHeight) {
     check(frame.width < frame.height, 'portrait on wide screens')
   }
-  if (innerWidth <= 430 && innerHeight > 550) check(frame.width === innerWidth, 'full phone width')
+  if (innerWidth <= 430 && innerHeight > 550)
+    check(Math.abs(frame.width - innerWidth) < 1, 'full phone width')
   for (const id of ['pause', 'goals', 'sound', 'slots', 'hint', 'undo']) {
     const rect = $(id).getBoundingClientRect()
     if (rect.width) check(rect.left >= frame.left && rect.right <= frame.right, id + ' inside frame')
   }
   game.data.sound = game.data.music = false
   start(1)
+  const world = $('world')
+  const middle = world.getBoundingClientRect()
+  check(
+    middle.width > frame.width * 1.3 && middle.left < frame.left && middle.right > frame.right,
+    'panorama',
+  )
+  check(!$('explore').classList.contains('explored'), 'opening swipe cue')
+  $('lookRight').click()
+  await wait()
+  check(
+    $('lookRight').disabled && Math.abs(world.getBoundingClientRect().right - frame.right) < 1,
+    'right edge',
+  )
+  check($('explore').classList.contains('explored'), 'cue collapses')
+  board.pan(frame.width * 4, 0)
+  check(
+    $('lookLeft').disabled && Math.abs(world.getBoundingClientRect().left - frame.left) < 1,
+    'left edge',
+  )
+  const far = game.run.pieces.find(
+    (p) => p.cover == null && $('p' + p.id).getBoundingClientRect().left > frame.right,
+  )
+  board.reveal($('p' + far.id))
+  const revealed = $('p' + far.id).getBoundingClientRect()
+  check(revealed.left >= frame.left - 1 && revealed.right <= frame.right + 1, 'reveal offscreen target')
+  board.reset()
   $('pause').click()
   document.querySelector('[data-cmd="settings"]').click()
   check($('songName'), 'settings')
@@ -79,10 +106,10 @@ async function exercise() {
     )
   check(board.renderer.pick(x, y) === camera.id, 'camera hit')
   board.zoom(2, x, y)
-  board.pan(innerWidth, 0)
-  check(Math.abs(board.view.panX - 0.5) < 0.001, 'pan clamped to half the game width')
+  board.pan(middle.width * 2, 0)
+  check(Math.abs(board.view.panX - (middle.width / frame.width - 0.5)) < 0.001, 'zoomed pan limit')
   check(Math.abs($('world').getBoundingClientRect().left - frame.left) < 1, 'zoom stops at frame edge')
-  board.zoom(1, x, y)
+  board.reset()
   event('down')
   await new Promise((resolve) => setTimeout(resolve, 180))
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -90,9 +117,11 @@ async function exercise() {
   }
   event('move', 20)
   await wait()
-  check(!gestures.pendingLift && board.renderer.pick(x, y) === camera.id, 'cancel wiggle')
+  check(!gestures.pendingLift && board.renderer.pick(x + 20, y) === camera.id, 'cancel wiggle')
   check(!gestures.held, 'pan')
   event('up', 20)
+  check(Math.abs(board.view.panX * frame.width - 20) < 1, 'swipe with no zoom')
+  board.reset()
   event('down')
   await wait()
   check(gestures.held?.p === camera, 'lift')
@@ -178,15 +207,18 @@ async function exercise() {
     check(game.run.counts[pair.k] === 0 && $('p' + pair.id), 'undo pair')
   }
   start(1)
-  const match = game.run.pieces.find((p) => p.cover == null && p.k === game.run.goals[0])
+  await wait()
+  const match = game.run.pieces.find((p) => p.pile == null && p.k === game.run.goals[0])
+  board.reveal($('p' + match.id))
   board.finishFall()
   const m = $('p' + match.id).getBoundingClientRect()
   let found = false
-  for (let i = m.left; i < m.right && !found; i += 2)
-    for (let j = m.top; j < m.bottom; j += 2) {
+  for (let i = Math.round(m.left + m.width * 0.3); i < m.right && !found; i += 2)
+    for (let j = Math.round(m.top + m.height * 0.3); j < m.bottom; j += 2) {
       if (board.renderer.pick(i, j) === match.id) {
         event('down', i - x, j - y)
         await wait()
+        check(gestures.held?.p === match, 'picked the revealed match')
         const t = $('target0').getBoundingClientRect()
         event('up', t.left + t.width / 2 - x, t.top + t.height / 2 - y)
         found = true

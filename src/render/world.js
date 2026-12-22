@@ -128,7 +128,7 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
     scene.add(mesh)
     return mesh
   }
-  const room = buildInterior(spec, view.area)
+  const room = buildInterior(spec)
   const interior = add(geometry('room', room.faces))
   interior.material = furnishings
   function position(mesh, p) {

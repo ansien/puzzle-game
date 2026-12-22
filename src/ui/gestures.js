@@ -221,6 +221,11 @@ export function bindGestures(game, board, { collect, cues, sync }) {
   space.onwheel = (e) => {
     e.preventDefault()
     cancelGesture()
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
+      board.pan(-(e.deltaX || e.deltaY), 0)
+      board.saveView()
+      return
+    }
     board.zoom(board.scale * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY)
   }
 

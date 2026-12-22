@@ -127,8 +127,9 @@ export function createGame(renderRoom) {
     game.run.asideUsed = true
     setAside(false)
     draw()
-    save()
     for (const q of below) settle(q)
+    board.reveal($('p' + p.id))
+    save()
     board.release([p], 48)
     cues.land(p, false)
     say(names[p.k] + ' moved aside')
@@ -193,6 +194,7 @@ export function createGame(renderRoom) {
     game.run = previous
     game.run.time = time
     draw(source?.piece)
+    if (source) board.reveal($('p' + source.piece.id))
     save()
     feedback.restore(source)
     say('Move undone', 1100)
@@ -208,7 +210,7 @@ export function createGame(renderRoom) {
     }
     game.glint?.classList.remove('glow')
     game.glint = $('p' + p.id)
-    if (board.scale > 1) board.centerOn(game.glint.getBoundingClientRect())
+    board.reveal(game.glint)
     game.glint.classList.add('glow')
     say(
       p === target
@@ -291,6 +293,17 @@ export function createGame(renderRoom) {
     board.layout()
   }
   window.onkeydown = (e) => {
+    if (
+      !game.modal &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      ['ArrowLeft', 'ArrowRight'].includes(e.key)
+    ) {
+      e.preventDefault()
+      board.page(e.key === 'ArrowLeft' ? -1 : 1)
+      return
+    }
     if (
       !game.modal &&
       e.shiftKey &&

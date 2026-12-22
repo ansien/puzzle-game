@@ -18,6 +18,8 @@ Visit the hosted link in a modern browser. Tap **Install** above Undo or in the 
 
 During play, press **Shift+N** to skip to the next room without recording a score. The last room wraps to level 1.
 
+Swipe or drag sideways to search the whole room. The arrows below the goals also move the view, and the mint bar shows which part of the room is visible. On desktop you can use the left and right arrow keys or a horizontal trackpad gesture.
+
 Clear the tops of piles first. Tap a buried item to highlight its cover. Tap a free item to collect it, or hold to peek underneath and drag it to the matching goal or the tray. Releasing elsewhere puts it back. A broad cover can reveal two items at once.
 
 Finish either goal to bring in the category shown under **Next**. Its items leave the tray automatically. From level 3, tap **Move Aside** and then a cover to park it on a spare surface once per room. Undo restores the item and the charge.
@@ -28,7 +30,7 @@ Quick matches build a melody. Watch for the last empty tray slot to turn amber. 
 
 Select objects matching either goal. The tray holds other items until their category appears. Filling it pauses play until you undo or replay. Two extra spaces unlock after levels 2 and 4. Pinch or use the wheel to zoom, then drag. The bulb suggests a match or a cover to store. If no safe route remains, it recommends Undo. Three hints are free per run, then each reveal adds 15 seconds. The timer starts on your first move. Complete a room in five minutes for three stars or seven minutes for two.
 
-Choose the level name to replay an unlocked room with a shuffled layout. The 60 named rooms span five chapters. Each room has its own inventory drawn from 108 collectible categories. Upgrading from a six-room version keeps unlocked levels, best scores and audio preferences, and deals a new pile for an unfinished room. An unfinished room from the previous release keeps its layout. Choose **Pause → New layout** to start a stacked deal right away. Later stages increase variety and pile depth. Saved times and stars are personal bests.
+Choose the level name to replay an unlocked room with a shuffled layout. The 60 named rooms span five chapters. Each room has its own floor plan and an inventory drawn from 108 collectible categories. Look for piles on the picnic blanket, gym mats, hotel sofa and even the drum kit. Upgrading from a six-room version keeps unlocked levels, best scores and audio preferences, and deals a new pile for an unfinished room. Unfinished rooms from the previous release keep their progress and piles. Items move to fit the new scenery. Later stages increase variety and pile depth. Saved times and stars are personal bests.
 
 ## Development
 
@@ -49,6 +51,7 @@ Use Node.js 24 and run `npm ci` in this directory. The checked-in files in `publ
 
 - `src/main.js` starts the game and registers the service worker. `src/app.js` connects the active run, undo history, timer and UI commands.
 - `src/game/catalog.js` lists the rooms in level order. Append rooms to preserve saved level numbers. Each line contains a title, scene settings and inventory separated by pipes. The first two items are the preferred opening goals. A deal that repeatedly tumbles apart can use flatter items from the same inventory instead. Add chapter labels as needed.
+- `src/game/rooms.js` defines each plan in floor coordinates. Use a unique layout key in the catalog. Furniture tops can hold piles, and blocked footprints reserve space for scenery. `src/render/environments.js`, `furnishings.js` and `landmarks.js` draw the settings, playable furniture and scenery.
 - `src/game/collectibles.js` defines persistent numeric item IDs by array position. Append new names, add their meshes in `src/render/models.js` and review their size and handling in `src/game/placement.js`.
 - `src/game/piles.js` builds the cover relationships and sets tray pressure. `src/game/placement.js` places each pile as a group and preserves its geometry on resize.
 - `src/game/rules.js` owns deals, moves, hints, scoring and board migrations. The solver tries the prerequisites of each active goal and verifies the minimum peak tray use without Move Aside. `src/game/progress.js` validates saved runs and undo entries. Keep the existing storage key when migrating saves.

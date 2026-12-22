@@ -33,6 +33,7 @@ function showRooms(m) {
         const el = entry.target,
           i = +el.dataset.index
         const camera = m ? roomCamera(i, 390, 844, 140, 770) : roomCamera(i, 1440, 960, 108, 840)
+        el.style.aspectRatio = camera.width + '/' + camera.height
         roomRenderer(el, camera, catalog[i], deal(i + 1, Math.random, camera.area).pieces, 0.48)
         renderPreviews(el.parentElement)
         observer.unobserve(el)
@@ -40,7 +41,7 @@ function showRooms(m) {
   })
   document.querySelectorAll('article>canvas').forEach((el, i) => {
     el.dataset.index = i
-    el.style.aspectRatio = m ? '390/844' : '1440/960'
+    el.style.aspectRatio = m ? '1' : '2'
     observer.observe(el)
   })
 }

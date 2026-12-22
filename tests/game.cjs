@@ -94,6 +94,15 @@ assert(levels >= 60, 'Keep all released rooms')
 assert.equal(new Set(names).size, names.length, 'Collectible names must be unique')
 assert.equal(new Set(catalog.map((s) => s.title)).size, levels)
 assert.equal(new Set(catalog.map((s) => s.items.slice().sort().join(','))).size, levels)
+// Compare playable footprints without decoration, object IDs or paint.
+const plans = catalog.map((spec) =>
+  roomGeometry(spec)
+    .filter((b) => b.kind !== 'blocked')
+    .map(({ u, v, w, d, z }) => [u, v, w, d, z].join(','))
+    .sort()
+    .join('|'),
+)
+assert.equal(new Set(plans).size, levels, 'Every level needs its own playable floor plan')
 const views = [
   [402, 690, 138, 559],
   [390, 844, 142, 763],
@@ -130,6 +139,7 @@ const ctx = {
 }
 for (const spec of catalog) {
   const boxes = roomGeometry(spec)
+  assert.equal(new Set(boxes.map((b) => b.id)).size, boxes.length, spec.title + ' support IDs')
   for (const [i, b] of boxes.entries())
     for (const t of boxes.slice(0, i)) {
       assert(
@@ -158,8 +168,17 @@ for (const spec of catalog) {
     const [x, , side] = piecePose(spec, p)
     return [(x - side / 2 - camera.left) * camera.scale, (x + side / 2 - camera.left) * camera.scale]
   })
-  assert(Math.min(...edges.map(([x]) => x)) < 30, spec.title + ' left margin')
-  assert(Math.max(...edges.map(([, x]) => x)) > 372, spec.title + ' right margin')
+  const middle = (camera.width * camera.scale) / 2
+  for (const sign of [-1, 1]) {
+    assert(
+      edges.some(([x, r]) => sign * ((x + r) / 2 - middle) > views[0][0] / 2 + 15),
+      spec.title + ' offscreen wing ' + sign,
+    )
+    assert(
+      boxes.some((b) => b.kind !== 'blocked' && sign * (b.u - b.v) > 600),
+      spec.title + ' furnished wing ' + sign,
+    )
+  }
   const positions = pieces.map((p) => p.position)
   fitToArea(spec, run, roomCamera(spec.index, 844, 390, 64, 319).area)
   fitToArea(spec, run, camera.area)
@@ -171,7 +190,7 @@ for (const spec of catalog) {
   if (spec.index === 1) {
     const p = pieces[0]
     const targets = dropTargets(spec, [p], p, camera.area)
-    assert(targets.some(({ x }) => x < 240) && targets.some(({ x }) => x > 1200))
+    assert(targets.some(({ x }) => x < 0) && targets.some(({ x }) => x > 1440))
   }
   const view = roomRenderer(
     { getContext: () => ctx },
@@ -227,6 +246,21 @@ for (let level = 1; level <= levels; level++) {
     const s = deal(level, random, cam.area),
       max = level > 4 ? 7 : level > 2 ? 6 : 5
     const total = s.pieces.length
+    if (cam.frameWidth <= 1400) {
+      const offset = (p) => p.position.u - p.position.v
+      for (const sign of [-1, 1])
+        assert(
+          s.pieces.some((p) => sign * offset(p) > cam.frameWidth / 2 + 40),
+          catalog[s.room].title + ' items to discover',
+        )
+      assert(
+        s.pieces.some(
+          (p) =>
+            p.cover == null && s.goals.includes(p.k) && Math.abs(offset(p)) < cam.frameWidth / 2 - 35,
+        ),
+        catalog[s.room].title + ' opening match',
+      )
+    }
     assert(total >= 50)
     const { peak, depth, fraction } = difficulty(level)
     assert(peak < max)
@@ -278,6 +312,8 @@ for (let level = 1; level <= levels; level++) {
       assert(spec.items.includes(p.k))
       assert(Number.isInteger(p.v) && p.v >= 0 && p.v < 8)
       const { u, v, z, support } = p.position
+      if (support === 'floor')
+        assert(Math.min(u, v) >= contactRadius(p) + 24, spec.title + ' within walls')
       if (!p.layer) {
         const hit = surfaceAt(boxes, ...projectPoint(u, v, z))
         assert.equal(hit?.support, support)
@@ -307,10 +343,11 @@ for (let level = 1; level <= levels; level++) {
           py = (y - cam.upper) * cam.scale,
           r = (side * cam.scale) / 2
         assert(
-          px >= r && px <= w - r && py >= top + r && py <= bottom - r,
+          px >= r && px <= cam.width * cam.scale - r && py >= top + r && py <= bottom - r,
           spec.title + ' ' + w + 'x' + h,
         )
-        assert(Math.abs(cam.width / w - cam.height / h) < 1e-8)
+        assert(Math.abs(cam.frameWidth / w - cam.height / h) < 1e-8)
+        assert(cam.width > cam.frameWidth)
       }
     }
     const check = () =>

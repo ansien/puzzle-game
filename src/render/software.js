@@ -161,7 +161,7 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
     }
     return ids
   }
-  const room = spec.preview ? { faces: spec.preview, shadows: [] } : buildInterior(spec, camera.area)
+  const room = spec.preview ? { faces: spec.preview, shadows: [] } : buildInterior(spec)
   if (spec.preview) id = 1
   mesh(room.faces)
   for (const args of room.shadows) shadow(...args)
