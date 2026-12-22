@@ -13,7 +13,13 @@ function build() {
     format: 'iife',
     minify: true,
     outfile: 'dist/game.js',
-    banner: { js: '/*!\n' + fs.readFileSync('node_modules/three/LICENSE', 'utf8') + '*/' },
+    banner: {
+      js:
+        '/*!\n' +
+        fs.readFileSync('node_modules/three/LICENSE', 'utf8') +
+        '*/\n' +
+        fs.readFileSync('node_modules/cannon-es/LICENSE', 'utf8').replace('/*', '/*!'),
+    },
   })
   buildIcons()
   const files = [...assets, 'game.js', ...Object.keys(iconSizes).map((name) => name + '.png')]

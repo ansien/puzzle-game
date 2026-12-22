@@ -7,7 +7,9 @@ export async function checkFeedback(app, check) {
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   start(1)
-  const stored = game.run.pieces.filter((p) => !game.run.goals.includes(p.k)).slice(0, 5)
+  const stored = game.run.pieces
+    .filter((p) => p.cover == null && !game.run.goals.includes(p.k))
+    .slice(0, 5)
   for (const p of stored.slice(0, 4)) $('p' + p.id).click()
   await pause(450)
   check($('slot4').classList.contains('last-space'), 'last slot warning')
@@ -20,6 +22,8 @@ export async function checkFeedback(app, check) {
   // the tray. Exercise the real input, storage, rendering and Undo paths.
   start(1)
   const run = game.run
+  // This fixture isolates the HUD cascade from pile dependencies.
+  for (const p of run.pieces) delete p.cover
   const [first, other] = run.goals,
     next = run.queue[0]
   const last = run.pieces.find((p) => p.k === first)

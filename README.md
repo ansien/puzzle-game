@@ -16,15 +16,17 @@ Visit the hosted link in a modern browser. Tap **Install** above Undo or in the 
 
 ## Play
 
-Tap to collect. Hold an item until it lifts, then drag it to a green ring to uncover things underneath. Releasing without a green ring puts it back. Moving items uses no tray space and works with Undo.
+Clear the tops of piles first. Tap a buried item to highlight its cover. Tap a free item to collect it, or hold to peek underneath and drag it to the matching goal or the tray. Releasing elsewhere puts it back. A broad cover can reveal two items at once.
+
+Finish either goal to bring in the category shown under **Next**. Its items leave the tray automatically. From level 3, tap **Move Aside** and then a cover to park it on a spare surface once per room. Undo restores the item and the charge.
 
 Open Pause → Settings to balance music and sound effects or skip a track. The sliders save on this device. Reset audio restores 30% music and 100% effects. On supported devices you can also turn on **Haptics** here. Vibration starts off.
 
 Quick matches build a melody. Watch for the last empty tray slot to turn amber. When a new goal arrives, stored matches fly to it automatically. Tap **Skip** or press Escape to go straight to your stars after finishing a room. The game follows your device’s reduced motion preference.
 
-Select objects matching either goal. The tray holds other items until their category appears. Filling it pauses play until you undo or replay. Two extra spaces unlock after levels 2 and 4. Pinch or use the wheel to zoom, then drag. The bulb reveals an item. Three hints are free per run, then each reveal adds 15 seconds. The timer starts on your first move. Complete a room in five minutes for three stars or seven minutes for two.
+Select objects matching either goal. The tray holds other items until their category appears. Filling it pauses play until you undo or replay. Two extra spaces unlock after levels 2 and 4. Pinch or use the wheel to zoom, then drag. The bulb suggests a match or a cover to store. If no safe route remains, it recommends Undo. Three hints are free per run, then each reveal adds 15 seconds. The timer starts on your first move. Complete a room in five minutes for three stars or seven minutes for two.
 
-Choose the level name to replay an unlocked room with a shuffled layout. The 60 named rooms span five chapters. Each room has its own inventory drawn from 108 collectible categories. Upgrading from a six-room version keeps unlocked levels, best scores and audio preferences, and deals a new pile for an unfinished room. Later stages increase variety and pile size. Saved times and stars are personal bests.
+Choose the level name to replay an unlocked room with a shuffled layout. The 60 named rooms span five chapters. Each room has its own inventory drawn from 108 collectible categories. Upgrading from a six-room version keeps unlocked levels, best scores and audio preferences, and deals a new pile for an unfinished room. An unfinished room from the previous release keeps its layout. Choose **Pause → New layout** to start a stacked deal right away. Later stages increase variety and pile depth. Saved times and stars are personal bests.
 
 ## Development
 
@@ -46,7 +48,9 @@ Use Node.js 24 and run `npm ci` in this directory. The checked-in files in `publ
 - `src/main.js` starts the game and registers the service worker. `src/app.js` connects the active run, undo history, timer and UI commands.
 - `src/game/catalog.js` lists the rooms in level order. Append rooms to preserve saved level numbers. Each line contains a title, scene settings and inventory separated by pipes. The first two items become the opening goals. Add chapter labels as needed.
 - `src/game/collectibles.js` defines persistent numeric item IDs by array position. Append new names, add their meshes in `src/render/models.js` and review their size and handling in `src/game/placement.js`.
-- `src/game/rules.js` owns deals, moves, hints, scoring and board migrations. `src/game/progress.js` validates saved runs and undo entries. Keep the existing storage key when migrating saves.
+- `src/game/piles.js` builds the cover relationships and sets tray pressure. `src/game/placement.js` places each pile as a group and preserves its geometry on resize.
+- `src/game/rules.js` owns deals, moves, hints, scoring and board migrations. The solver tries the prerequisites of each active goal and verifies the minimum peak tray use without Move Aside. `src/game/progress.js` validates saved runs and undo entries. Keep the existing storage key when migrating saves.
+- `src/game/physics.js` uses Cannon-es to drop and settle each pile independently at 90 simulation steps per second. It fits contact heights to the mesh surfaces and retries unstable piles with constrained lateral movement. Saves retain settled poses. Both renderers play the same trajectories unless reduced motion is enabled.
 - `src/render/` contains the camera, mesh primitives, furnishings, WebGL renderer, software fallback and preview renderer. The tests and gallery import these same modules.
 - `src/ui/` owns board layout, gestures, touch assistance, HUD, dialogs, installation and audio. Resolve media through `asset()` so standalone and hosted builds work alike.
 

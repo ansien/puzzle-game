@@ -6,6 +6,9 @@ import { renderHud } from './ui/hud.js'
 import { createDialogs } from './ui/dialogs.js'
 import { createBoard } from './ui/board.js'
 import { bindGestures, settle } from './ui/gestures.js'
+import { topOf, uncover } from './game/piles.js'
+import { dropTargets, piecePose } from './game/placement.js'
+import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
 import { createRun, move, hintPiece, timeText } from './game/rules.js'
 import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from './game/progress.js'
@@ -31,7 +34,7 @@ export function createGame(renderRoom) {
   const { chime, audioLabels, settings, resetAudio, toggleAudio, changeSong, setupAudio } = dialogs.audio
   const { cues } = dialogs.audio
   const feedback = createFeedback(game, cues, hud)
-  const gestures = bindGestures(game, board, { collect, cues, rememberMove, save })
+  const gestures = bindGestures(game, board, { collect, cues, sync: feedback.sync })
   function save() {
     saveProgress(data, game.run, undo, hintCount, board.view)
   }
@@ -46,6 +49,7 @@ export function createGame(renderRoom) {
   function start(level, resume = false) {
     feedback.reset()
     closePanel()
+    setAside(false)
     game.started = false
     game.tick = performance.now()
     if (!resume) board.reset()
@@ -65,11 +69,11 @@ export function createGame(renderRoom) {
     save()
     say(
       game.run.level === 1 && !resume
-        ? 'Tap notebooks and photos'
+        ? 'Tap the top items. Store covers in the tray.'
         : game.run.level === 2
-          ? 'Pinch to zoom. Drag to look around.'
+          ? 'Clear a goal to bring up Next.'
           : game.run.level === 3
-            ? 'Six tray slots available'
+            ? 'Six slots and one Move Aside per room'
             : '',
       game.run.level === 1 ? 0 : 3000,
     )
@@ -79,13 +83,70 @@ export function createGame(renderRoom) {
     undo.push(JSON.stringify(game.run))
     if (undo.length > 16) undo.shift()
   }
+  function setAside(active) {
+    game.aside = active
+    $('aside').setAttribute('aria-pressed', String(active))
+    say(active ? 'Tap a cover to move it to a free spot.' : '', 0)
+  }
+  $('aside').onclick = () => {
+    cancelGesture()
+    feedback.sync()
+    setAside(!game.aside)
+  }
+  function moveAside(p, below) {
+    if (game.run.asideUsed || game.run.level < 3 || !below.length) {
+      say('Choose an item covering another item.')
+      return
+    }
+    const spec = catalog[game.run.room]
+    const [x, y] = piecePose(spec, p)
+    let spot, size
+    for (const scale of [1, 0.88, 0.76, 0.64, 0.52]) {
+      size = p.size * scale
+      const targets = dropTargets(spec, game.run.pieces, { ...p, size }, game.run.area)
+      spot = targets.find((t) => Math.hypot(t.x - x, t.y - y) > 180)
+      if (spot) break
+    }
+    if (!spot) {
+      say('No space yet. Clear a few items first.')
+      return
+    }
+    rememberMove()
+    p.size = size
+    uncover(game.run.pieces, p.id)
+    p.position = spot.spot
+    delete p.rotation
+    delete p.pile
+    delete p.layer
+    // Establish a fresh, common resize anchor after the layout changes.
+    for (const q of game.run.pieces) delete q.anchor
+    game.run.asideUsed = true
+    setAside(false)
+    draw()
+    save()
+    for (const q of below) settle(q)
+    board.release([p], 48)
+    cues.land(p, false)
+    say(names[p.k] + ' moved aside')
+  }
   function collect(el, removed = false) {
     if (game.modal || !el || !el.isConnected) return
     const id = +el.dataset.id,
       p = game.run.pieces.find((o) => o.id === id)
     if (!p) return
     feedback.endReturn()
+    board.finishFall()
+    if (p.cover != null) {
+      const cover = topOf(p, game.run.pieces)
+      const node = $('p' + cover.id)
+      node.classList.add('blocking')
+      setTimeout(() => node.classList.remove('blocking'), 950)
+      say('Remove ' + names[cover.k].toLowerCase() + ' first', 1500)
+      return
+    }
+    const below = game.run.pieces.filter((q) => q.cover === id)
     game.started = true
+    if (game.aside) return moveAside(p, below)
     say('')
     game.glint?.classList.remove('glow')
     const from = el.getBoundingClientRect()
@@ -95,7 +156,8 @@ export function createGame(renderRoom) {
     move(game.run, id)
     el.remove()
     if (!removed) board.renderer.render(id)
-    settle(game.run, board, from)
+    for (const q of below) settle(q)
+    if (below.length) board.release(below)
     if (destination.idx < 0) say('Saved until ' + names[p.k].toLowerCase() + ' appear', 1600)
     const duration = feedback.collect(p, from, destination)
     $('undo').style.opacity = '1'
@@ -114,6 +176,7 @@ export function createGame(renderRoom) {
   }
   function back() {
     cancelGesture()
+    setAside(false)
     if (!undo.length) {
       say('Nothing to undo yet')
       return
@@ -132,13 +195,22 @@ export function createGame(renderRoom) {
     chime(360)
   }
   function highlightMatch() {
-    const p = hintPiece(game.run)
-    if (!p) return false
+    cancelGesture()
+    setAside(false)
+    const p = hintPiece(game.run, capacity())
+    if (!p) {
+      say('Undo a move to free up space.')
+      return false
+    }
     game.glint?.classList.remove('glow')
     game.glint = $('p' + p.id)
     if (board.scale > 1) board.centerOn(game.glint.getBoundingClientRect())
     game.glint.classList.add('glow')
-    say('Tap the glowing item')
+    say(
+      game.run.goals.includes(p.k)
+        ? 'Tap the glowing item'
+        : 'Store ' + names[p.k].toLowerCase() + ' to uncover a goal',
+    )
     return true
   }
   function hint() {
@@ -146,8 +218,8 @@ export function createGame(renderRoom) {
       panel(
         'rescue',
         'Need a hand?',
-        '<p>Highlight one match for 15 extra seconds on your timer.</p>' +
-          action('Reveal a match · +15s', 'rescue') +
+        '<p>Show a safe move for 15 extra seconds on your timer.</p>' +
+          action('Show a move · +15s', 'rescue') +
           action('Keep looking', 'resume', true),
       )
       return

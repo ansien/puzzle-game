@@ -142,3 +142,26 @@ function meshBuilder() {
 }
 
 export { meshBuilder }
+// Quaternion in the same right-handed U,V,Z space as the physics world.
+export function addPieceMesh(model, source, p, u, v, z, r) {
+  if (!p.rotation) {
+    model.add(source, u, v, z, (p.a * Math.PI) / 180, r)
+    return
+  }
+  const [a, b, c, w] = p.rotation
+  const rotate = ([x, y, h]) => {
+    const i = 2 * (b * h - c * y),
+      j = 2 * (c * x - a * h),
+      k = 2 * (a * y - b * x)
+    return [
+      u + r * (x + w * i + b * k - c * j),
+      v + r * (y + w * j + c * i - a * k),
+      z + r * (h + w * k + a * j - b * i),
+    ]
+  }
+  for (const [color, x, y, t, d] of source) {
+    const face = [color, rotate(x), rotate(y), rotate(t)]
+    if (d) face.push(rotate(d))
+    model.faces.push(face)
+  }
+}

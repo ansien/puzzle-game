@@ -1,6 +1,8 @@
+const { takeFall, release } = require('../src/game/physics.js')
 const assert = require('node:assert')
 const { nearbyTouch, touchPadding } = require('../src/ui/touch.js')
-const { deal, move, hintPiece, rating, upgradeDeal, edition } = require('../src/game/rules.js')
+const { difficulty, topOf } = require('../src/game/piles.js')
+const { deal, move, solve, hintPiece, rating, upgradeDeal, edition } = require('../src/game/rules.js')
 const { levels, catalog } = require('../src/game/catalog.js')
 const { names } = require('../src/game/collectibles.js')
 const {
@@ -117,6 +119,18 @@ for (const spec of catalog) {
   const camera = roomCamera(spec.index, ...views[0])
   const run = deal(spec.index + 1, random, camera.area)
   const { pieces } = run
+  const top = pieces.find((p) => p.layer && p.cover == null)
+  const fall = takeFall(top)
+  assert(fall.length > 3)
+  assert(fall[0].position.z > top.position.z)
+  assert(Math.abs(fall.at(-1).position.z - top.position.z) < 1e-6)
+  assert.equal(takeFall(top), undefined)
+  release(top, contactRadius(top), 45)
+  const dropped = takeFall(top)
+  assert(dropped[0].position.z - top.position.z > 44)
+  assert(Math.abs(dropped.at(-1).position.z - top.position.z) < 1e-6)
+  assert(dropped.every((p) => p.position.z >= top.position.z - 1e-6))
+
   const edges = pieces.map((p) => {
     const [x, , side] = piecePose(spec, p)
     return [(x - side / 2 - camera.left) * camera.scale, (x + side / 2 - camera.left) * camera.scale]
@@ -145,7 +159,8 @@ for (const spec of catalog) {
     spec.index === 0 ? 2 : 1,
   )
   const visible = new Set(view.ids)
-  assert(visible.size > pieces.length * 0.88, spec.title)
+  for (const p of pieces)
+    if (p.cover == null) assert(visible.has(p.id + 1), spec.title + ' hidden top ' + names[p.k])
   if (boxes.some((b) => b.id === 'hero' && b.kind === 'cabinet')) {
     const display = pieces.filter((p) => p.position.support === 'hero')
     assert.equal(display.length, 1, spec.title)
@@ -188,11 +203,34 @@ for (let level = 1; level <= levels; level++) {
     const s = deal(level, random, cam.area),
       max = level > 4 ? 7 : level > 2 ? 6 : 5
     const total = s.pieces.length
-    assert(total >= 65)
+    assert(total >= 50)
+    const { peak, depth, fraction } = difficulty(level)
+    assert(peak < max)
+    assert(Math.abs(s.pieces.filter((p) => p.pile != null).length - total * fraction) < 3)
+    const solution = solve(s, peak)
+    assert.equal(solution.length, total)
+    assert.equal(solve(s, peak - 1), null)
+    const copy = structuredClone(s)
+    let occupancy = 0
+    for (const id of solution) {
+      move(copy, id)
+      occupancy = Math.max(occupancy, copy.tray.length)
+    }
+    assert.equal(occupancy, peak)
+    assert(!copy.tray.length && !copy.pieces.length)
+    const blocked = s.pieces.find((p) => p.cover != null)
+    move(s, blocked.id)
+    assert.equal(s.pieces.length, total)
+    assert(topOf(blocked, s.pieces).cover == null)
     if (!j) {
       const legacy = JSON.parse(JSON.stringify(s))
       legacy.edition = 3
-      for (const p of legacy.pieces) delete p.position
+      for (const p of legacy.pieces) {
+        delete p.position
+        delete p.cover
+        delete p.layer
+        delete p.pile
+      }
       const before = JSON.parse(JSON.stringify(legacy))
       legacy.pieces.shift()
       legacy.tray.push(legacy.pieces.shift())
@@ -216,9 +254,21 @@ for (let level = 1; level <= levels; level++) {
       assert(spec.items.includes(p.k))
       assert(Number.isInteger(p.v) && p.v >= 0 && p.v < 8)
       const { u, v, z, support } = p.position
-      const hit = surfaceAt(boxes, ...projectPoint(u, v, z))
-      assert.equal(hit?.support, support)
-      assert.equal(hit.z, z)
+      if (!p.layer) {
+        const hit = surfaceAt(boxes, ...projectPoint(u, v, z))
+        assert.equal(hit?.support, support)
+        assert.equal(hit.z, z)
+      } else {
+        assert(p.layer < depth)
+        assert(p.rotation?.every(Number.isFinite) && Math.abs(Math.hypot(...p.rotation) - 1) < 1e-5)
+        const lower = s.pieces.filter((q) => q.cover === p.id)
+        assert(lower.length > 0)
+        for (const q of lower) {
+          assert.equal(q.pile, p.pile)
+          assert.equal(q.position.support, support)
+          assert(q.position.z < z, spec.title + ' ' + names[q.k] + ' supports ' + names[p.k])
+        }
+      }
       const r = contactRadius(p),
         shape = footprint(p)
       assert(fitsSupport(boxes, p.position, r))
@@ -242,16 +292,17 @@ for (let level = 1; level <= levels; level++) {
       assert.equal(s.counts.reduce((a, b) => a + b, 0) + s.tray.length + s.pieces.length, total)
     const snapshot = JSON.stringify(s)
     for (let i = 0; i < max; i++) {
-      const p = s.pieces.find((o) => !s.goals.includes(o.k))
+      const p = s.pieces.find((o) => o.cover == null && !s.goals.includes(o.k))
       move(s, p.id)
       check()
     }
     assert.equal(s.tray.length, max)
     Object.assign(s, JSON.parse(snapshot))
     for (let i = 0; i < total; i++) {
-      const p = s.tray.length < max - 1 && random() < 0.2 ? s.pieces[0] : hintPiece(s)
-      assert(p)
+      const p = hintPiece(s, max)
+      assert(p && p.cover == null, spec.title + ' legal hint')
       move(s, p.id)
+      assert(s.tray.length < max)
       check()
       assert(!s.tray.some((t) => s.goals.includes(t.k)))
     }

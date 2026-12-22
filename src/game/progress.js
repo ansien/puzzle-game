@@ -31,6 +31,22 @@ function validBoard(board) {
     !board.pieces.length
   )
     return false
+  const ids = new Map(board.pieces.map((p) => [p?.id, p]))
+  if (ids.size !== board.pieces.length) return false
+  for (const p of board.pieces) {
+    if (
+      p?.rotation &&
+      (!Array.isArray(p.rotation) ||
+        p.rotation.length !== 4 ||
+        !p.rotation.every(Number.isFinite) ||
+        Math.abs(Math.hypot(...p.rotation) - 1) > 0.001)
+    )
+      return false
+    if (p?.cover == null) continue
+    const above = ids.get(p.cover)
+    if (!above || !Number.isInteger(p.layer) || above.layer !== p.layer + 1 || p.pile !== above.pile)
+      return false
+  }
   return board.pieces
     .concat(board.tray)
     .every(

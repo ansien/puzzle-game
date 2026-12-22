@@ -1,7 +1,8 @@
 import { names } from './collectibles.js'
 import { catalog, roomsPerChapter } from './catalog.js'
-import { fitToArea, furnish, placeDisplayItem } from './placement.js'
-const edition = 8
+import { height, fitToArea, furnish, placeDisplayItem } from './placement.js'
+import { buildPiles, difficulty, uncover } from './piles.js'
+const edition = 9
 function createRun(level, random = Math.random) {
   const room = level - 1,
     chapter = Math.floor(room / roomsPerChapter),
@@ -14,17 +15,23 @@ function createRun(level, random = Math.random) {
     return a
   }
   const order = spec.items.slice(0, 2).concat(shuffle(spec.items.slice(2)))
+  // Choose low-profile covers first. A book can support a camera,
+  // while a camera balanced on a balloon would roll off.
+  const sorted = order.slice(2).sort((a, b) => height({ k: a, v: 0 }) - height({ k: b, v: 0 }))
+  for (const [i, k] of shuffle(sorted.slice(0, 4)).slice(0, 2).entries()) {
+    const index = order.indexOf(k)
+    ;[order[i + 2], order[index]] = [k, order[i + 2]]
+  }
   const totals = {},
     pieces = []
   let id = 0
+  const { peak } = difficulty(level)
   order.forEach((k, i) => {
     totals[k] =
-      Math.max(6, Math.ceil(65 / order.length)) + Math.floor(chapter / 2) + Math.floor(random() * 3)
-    for (let v = 0; v < totals[k]; v++)
-      pieces.push({ id: id++, k, v: (v + chapter) % 8, depth: i + random() * 4 })
+      Math.max(5, Math.round(57 / order.length), i < 4 ? peak + 2 : 0) + Math.floor(random() * 2)
+    for (let v = 0; v < totals[k]; v++) pieces.push({ id: id++, k, v: (v + chapter) % 8 })
   })
-  pieces.sort((a, b) => b.depth - a.depth)
-  return {
+  const run = {
     edition,
     level,
     room,
@@ -37,6 +44,9 @@ function createRun(level, random = Math.random) {
     counts: Array(names.length).fill(0),
     time: 0,
   }
+  buildPiles(run, order, shuffle, random)
+  if (!solve(run, peak) || solve(run, peak - 1)) throw Error('Invalid tray pressure in ' + spec.title)
+  return run
 }
 function deal(level, random = Math.random, area) {
   const run = createRun(level, random)
@@ -44,6 +54,10 @@ function deal(level, random = Math.random, area) {
   return run
 }
 function upgradeDeal(run, history = []) {
+  if (run?.edition === 8) {
+    for (const state of [...history, run]) state.edition = edition
+    return run
+  }
   if (!run || ![3, 4, 5, 6, 7].includes(run.edition)) return run
   let seed = run.level
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -74,14 +88,14 @@ function upgradeDeal(run, history = []) {
   }
   return run
 }
-function hintPiece(s) {
+function freeMatch(s) {
   let best,
     remaining = Infinity
   // Scan backwards to preserve the existing board order on equal progress.
   for (let i = s.pieces.length - 1; i >= 0; i--) {
     const p = s.pieces[i],
       k = p.k
-    if (!s.goals.includes(k)) continue
+    if (p.cover != null || !s.goals.includes(k)) continue
     const left = s.totals[k] - s.counts[k]
     if (
       left > 0 &&
@@ -95,7 +109,8 @@ function hintPiece(s) {
 }
 function move(s, id) {
   const i = s.pieces.findIndex((o) => o.id === id)
-  if (i < 0) return
+  if (i < 0 || s.pieces[i].cover != null) return
+  uncover(s.pieces, id)
   const p = s.pieces.splice(i, 1)[0],
     idx = s.goals.indexOf(p.k)
   if (idx === -1) s.tray.push(p)
@@ -113,6 +128,56 @@ function move(s, id) {
     }
   }
 }
+// Until a goal changes, storing anything outside its dependencies can
+// only use extra space. Branch on which card completes first, rather
+// than enumerating every permutation of equivalent taps.
+function solve(s, limit) {
+  if (s.tray.length > limit) return null
+  const byId = new Map(s.pieces.map((p) => [p.id, p]))
+  function required(k) {
+    const ids = new Set()
+    function add(p) {
+      if (ids.has(p.id)) return
+      if (p.cover != null) add(byId.get(p.cover))
+      ids.add(p.id)
+    }
+    for (const p of s.pieces) if (p.k === k) add(p)
+    const chain = [...ids].map((id) => byId.get(id))
+    const stored = chain.filter((p) => !s.goals.includes(p.k))
+    return { chain, cost: stored.length, later: stored.filter((p) => p.k !== s.queue[0]).length }
+  }
+  if (!s.pieces.length) return s.tray.length ? null : []
+  const choices = s.goals
+    .filter((k) => k != null)
+    .map(required)
+    .sort((a, b) => a.cost - b.cost || a.later - b.later)
+  for (const { chain, cost } of choices) {
+    if (!chain.length || s.tray.length + cost > limit) continue
+    const next = {
+      ...s,
+      pieces: s.pieces.map((p) => ({ ...p })),
+      goals: s.goals.slice(),
+      queue: s.queue.slice(),
+      counts: s.counts.slice(),
+      tray: s.tray.slice(),
+    }
+    const path = []
+    for (const p of chain) {
+      move(next, p.id)
+      path.push(p.id)
+      if (next.goals.some((k, i) => k !== s.goals[i])) break
+    }
+    const rest = solve(next, limit)
+    if (rest) return path.concat(rest)
+  }
+  return null
+}
+function hintPiece(s, capacity = 7) {
+  const match = freeMatch(s)
+  if (match || !s.queue) return match
+  const path = solve(s, capacity - 1)
+  return path && s.pieces.find((p) => p.id === path[0])
+}
 function rating(seconds) {
   return seconds <= 300 ? 3 : seconds <= 420 ? 2 : 1
 }
@@ -122,4 +187,4 @@ function timeText(seconds) {
     .join(':')
 }
 
-export { edition, createRun, deal, upgradeDeal, move, hintPiece, rating, timeText }
+export { edition, createRun, deal, upgradeDeal, move, solve, hintPiece, rating, timeText }

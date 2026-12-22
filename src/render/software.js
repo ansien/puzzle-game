@@ -1,6 +1,6 @@
 import { names } from '../game/collectibles.js'
-import { meshBuilder } from './mesh.js'
-import { itemMesh } from './models.js'
+import { meshBuilder, addPieceMesh } from './mesh.js'
+import { pieceMesh } from './models.js'
 import { buildInterior } from './interior.js'
 import { projectPoint, contactRadius } from '../game/placement.js'
 // Software rasterization keeps the standalone game independent of GPU support.
@@ -69,7 +69,7 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
         if (u < -0.00001 || v < -0.00001 || u + v > 1.00001) continue
         const z = az + (bz - az) * u + (cz - az) * v
         if (casting) {
-          if (!shade[i] && Math.abs(z - depth[i]) < 0.51) {
+          if (!shade[i] && Math.abs(z - depth[i]) < (ids[i] ? 6 : 0.51)) {
             shade[i] = 1
             color[i] = light(color[i], 0.78, 4)
           }
@@ -172,7 +172,7 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
       [x, y] = projectPoint(u, v, z)
     const model = meshBuilder(),
       r = contactRadius(p)
-    model.add(itemMesh(names[p.k], p.v), u, v, z, (p.a * Math.PI) / 180, r)
+    addPieceMesh(model, pieceMesh(names[p.k], p), p, u, v, z, r)
     return {
       id: p.id + 1,
       x: X(x),
@@ -183,8 +183,13 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
   }
   const models = pieces.map(makeModel)
   function render(removed, added) {
-    const index = models.findIndex((m) => m.id === removed + 1)
+    const index = removed == null ? -1 : models.findIndex((m) => m.id === removed + 1)
     const pad = Math.ceil(245 * density)
+    if (removed === null) {
+      left = top = 0
+      right = stride
+      bottom = rows
+    }
     if (index >= 0 || added) {
       const m = added || models.splice(index, 1)[0]
       if (added) models.push(m)
@@ -192,6 +197,8 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
       right = Math.min(stride, Math.ceil((m.x + pad) / samples) * samples)
       top = Math.max(0, Math.floor((m.y - pad) / samples) * samples)
       bottom = Math.min(rows, Math.ceil((m.y + pad) / samples) * samples)
+    }
+    if (removed === null || index >= 0 || added) {
       for (let y = top; y < bottom; y++) {
         const a = y * stride + left,
           b = y * stride + right
@@ -290,6 +297,13 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
     ids,
     W,
     H,
+    animate(pieces) {
+      for (const p of pieces) {
+        const index = models.findIndex((m) => m.id === p.id + 1)
+        if (index !== -1) models[index] = makeModel(p)
+      }
+      render(null)
+    },
     restore(p) {
       render(undefined, makeModel(p))
     },

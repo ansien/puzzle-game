@@ -8,7 +8,8 @@ export function renderHud(s, capacity, undo, hintCount) {
   $('level').innerHTML = '<small>Level ' + s.level + '</small>' + titles[s.room]
   $('timer').innerHTML = ico('timer') + timeText(s.time)
 
-  const key = [s.chapter, ...s.goals].join(':')
+  $('aside').hidden = s.level < 3 || !!s.asideUsed
+  const key = [s.chapter, ...s.goals, s.queue[0]].join(':')
   if ($('goals').dataset.key !== key) {
     $('goals').dataset.key = key
     $('goals').innerHTML = s.goals
@@ -28,6 +29,18 @@ export function renderHud(s, capacity, undo, hintCount) {
           '</div>',
       )
       .join('')
+    if (s.queue.length) {
+      const k = s.queue[0]
+      $('goals').insertAdjacentHTML(
+        'beforeend',
+        '<div class="nextGoal" title="Next up · ' +
+          names[k] +
+          '">Next' +
+          art({ k, v: s.chapter % 8 }) +
+          '</div>',
+      )
+    }
+    $('goals').classList.toggle('hasNext', !!s.queue.length)
     renderPreviews($('goals'))
   }
   s.goals.forEach((k, i) => {

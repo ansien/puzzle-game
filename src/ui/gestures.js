@@ -1,11 +1,10 @@
 import { sparkle, reduced } from './motion.js'
 import { material } from './materials.js'
 import { $, say } from './dom.js'
-import { catalog } from '../game/catalog.js'
 import { names } from '../game/collectibles.js'
-import { contactRadius, dropTargets, piecePose, projectPoint } from '../game/placement.js'
-import { meshBuilder } from '../render/mesh.js'
-import { itemMesh } from '../render/models.js'
+import { contactRadius, piecePose, projectPoint } from '../game/placement.js'
+import { meshBuilder, addPieceMesh } from '../render/mesh.js'
+import { pieceMesh } from '../render/models.js'
 import { roomRenderer } from '../render/software.js'
 
 function itemImage(p, width) {
@@ -14,7 +13,7 @@ function itemImage(p, width) {
   const unit = width / size
   const image = document.createElement('canvas')
   const model = meshBuilder()
-  model.add(itemMesh(names[p.k], p.v), 0, 0, 0, (p.a * Math.PI) / 180, r)
+  addPieceMesh(model, pieceMesh(names[p.k], p), p, 0, 0, 0, r)
   const side = 4 * r
   roomRenderer(
     image,
@@ -33,33 +32,13 @@ function itemImage(p, width) {
   return image
 }
 
-// Only animate an object exposed at the center of the lifted piece.
-export function settle(run, board, from) {
-  if (reduced()) return
-  const id = board.renderer.pick(from.left + from.width / 2, from.top + from.height / 2)
-  const p = run.pieces.find((q) => q.id === id)
-  if (!p) return
-  const button = $('p' + id)
-  const image = itemImage(p, parseFloat(button.style.getPropertyValue('--size')))
-  image.className = 'settling'
-  button.append(image)
-  sparkle(button)
-  const { squish, lift } = material(p)
-  image.animate(
-    [
-      { transform: 'none', filter: 'drop-shadow(0 1px 1px #46253655)' },
-      {
-        transform: 'translateY(-' + lift * 0.42 + 'px) scale(1.04)',
-        filter: 'drop-shadow(0 6px 3px #44223544)',
-        offset: 0.34,
-      },
-      { transform: 'scale(' + (1 + squish * 0.43) + ',' + (1 - squish * 0.54) + ')', offset: 0.72 },
-      { transform: 'none' },
-    ],
-    { duration: 225, easing: 'ease-out' },
-  ).onfinish = () => image.remove()
+export function settle(p) {
+  const button = $('p' + p.id)
+  button.removeAttribute('aria-disabled')
+  button.tabIndex = 0
+  if (!reduced()) sparkle(button)
 }
-export function bindGestures(game, board, { rememberMove, save, cues, collect }) {
+export function bindGestures(game, board, { collect, cues, sync }) {
   const space = $('space'),
     points = new Map()
   const holdDelay = 330
@@ -72,25 +51,18 @@ export function bindGestures(game, board, { rememberMove, save, cues, collect })
   function prepareLift() {
     if (game.modal || drag || !selected?.isConnected || points.size !== 1) return
     const p = game.run.pieces.find((o) => o.id === +selected.dataset.id)
-    if (!p) return
-    const spec = catalog[game.run.room],
-      r = contactRadius(p)
-    const [x, y, size] = piecePose(spec, p),
-      rect = selected.getBoundingClientRect()
-    const unit = rect.width / size
-    const image = itemImage(p, rect.width),
-      ring = document.createElement('div')
+    if (!p || p.cover != null || game.aside) return
+    const rect = selected.getBoundingClientRect()
+    const image = itemImage(p, rect.width)
     image.className = 'prelift'
     image.style.setProperty('--press', 0.93 - material(p).squish * 0.38)
-    ring.className = 'landing'
-    ring.style.width = 2.3 * r * unit + 'px'
-    // The pickup and landing ring are positioned inside the portrait playfield.
+    // Position the pickup inside the portrait playfield.
     const bounds = space.getBoundingClientRect()
     const cx = rect.left - bounds.left + rect.width / 2,
       cy = rect.top - bounds.top + rect.height / 2
     image.style.left = cx + 'px'
     image.style.top = cy + 'px'
-    pendingLift = { p, image, ring, x, y, unit, cx, cy }
+    pendingLift = { p, image, cx, cy }
     board.renderer.render(p.id)
     space.append(image)
   }
@@ -108,58 +80,46 @@ export function bindGestures(game, board, { rememberMove, save, cues, collect })
     if (!pendingLift) prepareLift()
     if (!pendingLift) return
     held = pendingLift
-    cues.pickup(held.p)
+    sync()
     pendingLift = null
-    held.targets = dropTargets(catalog[game.run.room], game.run.pieces, held.p, game.run.area)
+    const idx = game.run.goals.indexOf(held.p.k)
+    held.destination = idx < 0 ? $('slots') : $('target' + idx)
+    held.destination.classList.add('destination')
     game.glint?.classList.remove('glow')
     held.image.className = 'lifted'
-    space.insertBefore(held.ring, held.image)
     space.classList.add('carrying')
     drag = true
     game.started = true
-    say('Drag to a clear spot', 1400)
+    const below = game.run.pieces.filter((q) => q.cover === held.p.id)
+    const target = idx < 0 ? 'Tray' : names[held.p.k]
+    const peek = below.length
+      ? ' · Underneath — ' + [...new Set(below.map((q) => names[q.k]))].join(' & ')
+      : ''
+    say('Drop on ' + target + peek, 0)
     carry(pointer)
   }
   function carry(pointer) {
-    const { image, ring, x, y, unit, cx, cy, targets } = held
-    const mx = pointer.x - pointer.ox,
-      my = pointer.y - pointer.oy
-    image.style.left = cx + mx + 'px'
-    image.style.top = cy + my + 'px'
-    let best = Math.min(118, 64 / unit) ** 2
-    held.target = null
-    if (Math.hypot(mx, my) > 8) {
-      for (const t of targets) {
-        const d = (t.x - x - mx / unit) ** 2 + (t.y - y - my / unit) ** 2
-        if (d < best) {
-          best = d
-          held.target = t
-        }
-      }
-    }
-    const t = held.target
-    ring.classList.toggle('clear', !!t)
-    ring.style.left = cx + (t ? (t.x - x) * unit : mx) + 'px'
-    ring.style.top = cy + (t ? (t.y - y) * unit : my) + 'px'
+    const { image, destination, cx, cy } = held
+    image.style.left = cx + pointer.x - pointer.ox + 'px'
+    image.style.top = cy + pointer.y - pointer.oy + 'px'
+    const b = destination.getBoundingClientRect()
+    held.target =
+      pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
+    destination.classList.toggle('ready', held.target)
   }
   function putDown(commit) {
     if (!held) return
-    const { p, image, ring, target } = held
+    const { p, image, destination, target } = held
     held = null
     image.remove()
-    ring.remove()
+    destination.classList.remove('destination', 'ready')
     space.classList.remove('carrying')
-    if (commit && target) {
-      rememberMove()
-      p.position = target.spot
-      delete p.anchor
-      save()
-      cues.land(p, false)
-      settle(game.run, board, $('p' + p.id).getBoundingClientRect())
-    }
-    board.renderer.restore(p)
     say('')
-    if (commit && target) board.layout()
+    if (commit && target) collect(selected, true)
+    else {
+      board.renderer.restore(p)
+      if (commit) board.release([p], 42)
+    }
   }
   function cancelGesture() {
     cancelHold()
@@ -175,6 +135,7 @@ export function bindGestures(game, board, { rememberMove, save, cues, collect })
   }
   space.onpointerdown = (e) => {
     if (e.button) return
+    board.finishFall()
     game.panelPress = false
     if (points.size === 0) {
       selected = board.visibleItem(e.clientX, e.clientY)

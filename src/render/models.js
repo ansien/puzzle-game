@@ -705,4 +705,24 @@ function itemMesh(name, variant) {
   return out.faces
 }
 
-export { modelPalette, itemMesh }
+// Tall objects trapped in a heap lie on their side. Recenter and normalize
+// the rotated mesh so both renderers, picking and the drag ghost agree.
+const resting = new Map()
+function pieceMesh(name, p) {
+  if (!p.side) return itemMesh(name, p.v)
+  const key = name + p.v
+  if (resting.has(key)) return resting.get(key)
+  const model = meshBuilder()
+  model.add(itemMesh(name, p.v), 0, 0, 0, 0, 1, Math.PI / 2)
+  const pts = model.faces.flatMap((f) => f.slice(1))
+  const ys = pts.map((v) => v[1])
+  const mid = (Math.min(...ys) + Math.max(...ys)) / 2
+  const bottom = Math.min(...pts.map((v) => v[2]))
+  const radius = Math.max(...pts.map(([x, y]) => Math.hypot(x, y - mid)))
+  const out = meshBuilder()
+  out.add(model.faces, 0, -mid / radius, -bottom / radius, 0, 1 / radius)
+  if (resting.size >= 64) resting.delete(resting.keys().next().value)
+  resting.set(key, out.faces)
+  return out.faces
+}
+export { modelPalette, itemMesh, pieceMesh }

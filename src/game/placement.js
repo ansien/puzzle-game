@@ -1,6 +1,7 @@
+import { dropPile, roundItems } from './physics.js'
 import { surfaces } from './scenes.js'
 import { names } from './collectibles.js'
-import { itemMesh } from '../render/models.js'
+import { itemMesh, pieceMesh } from '../render/models.js'
 // Oblique orthographic projection. U and V run along the floorboards,
 // Z measures height above the floor. All distances are in room units.
 function projectPoint(u, v, z = 0) {
@@ -15,6 +16,7 @@ const flatItems = new Set(
     ' ',
   ),
 )
+
 const uprightItems = new Set(
   'Cameras Bags Mugs Teddies Plants Bottles Jars Milk Cans Perfume Candles Robots Lanterns Paintbrushes'.split(
     ' ',
@@ -153,7 +155,7 @@ function piecePose(spec, p) {
   const { u, v, z } = p.position
   const [x, y] = projectPoint(u, v, z)
   const r = contactRadius(p)
-  return [x, y - (uprightItems.has(names[p.k]) ? 0.76 : 0.27) * r, 3 * r]
+  return [x, y - (p.side ? 0.4 : Math.max(0.22, height(p) * 0.45)) * r, 3 * r]
 }
 function contactRadius(p) {
   const name = names[p.k]
@@ -166,8 +168,8 @@ function placeDisplayItem(spec, pieces, id) {
   if (!cabinet) return
   const p =
     id == null
-      ? (pieces.find((p) => p.k === spec.items[0] && p.v === spec.index % 8) ??
-        pieces.find((p) => p.k === spec.items[0]))
+      ? (pieces.find((p) => p.pile == null && p.k === spec.items[0] && p.v === spec.index % 8) ??
+        pieces.find((p) => p.pile == null && p.k === spec.items[0]))
       : pieces.find((p) => p.id === id)
   if (!p) return
   const { u, v, z, kind } = cabinet
@@ -179,6 +181,8 @@ function placeDisplayItem(spec, pieces, id) {
   for (const [, ...points] of itemMesh(names[p.k], p.v))
     for (const [, y, h] of points) height = Math.max(height, h - y / Math.SQRT2)
   p.size = Math.min(1, 110 / (height * contactRadius(p)))
+  const [, y, side] = piecePose(spec, p)
+  p.size *= Math.min(1, 115 / (58 - y + side / 2))
   delete p.anchor
   return p.id
 }
@@ -187,17 +191,18 @@ function placeDisplayItem(spec, pieces, id) {
 const modelBounds = new Map()
 function footprint(p) {
   const name = names[p.k]
-  if (!modelBounds.has(name)) {
+  const key = p.side ? name + '-side' : name
+  if (!modelBounds.has(key)) {
     let w = 0,
       d = 0
-    for (const [, ...points] of itemMesh(name, 0))
+    for (const [, ...points] of pieceMesh(name, { ...p, v: 0 }))
       for (const [x, y] of points) {
         w = Math.max(w, Math.abs(x))
         d = Math.max(d, Math.abs(y))
       }
-    modelBounds.set(name, { w, d })
+    modelBounds.set(key, { w, d })
   }
-  const { w, d } = modelBounds.get(name),
+  const { w, d } = modelBounds.get(key),
     r = contactRadius(p),
     a = (p.a * Math.PI) / 180
   return { w: w * r, d: d * r, x: Math.cos(a), y: Math.sin(a), r }
@@ -233,7 +238,7 @@ function inPlayArea(area, x, y, size) {
     Math.abs(x - 720) + size / 2 <= area.width / 2 - 2
   )
 }
-// Compute once per pickup. A clear footprint alone can still hide a key
+// Find a spare surface for Move Aside. A clear footprint alone can still hide a key
 // behind an upright object, so leave space between projected centers too.
 function dropTargets(spec, pieces, p, area = defaultArea) {
   const { floor, tops } = roomSpots(spec, area),
@@ -241,7 +246,7 @@ function dropTargets(spec, pieces, p, area = defaultArea) {
   const shape = footprint(p),
     fragile = fragileItems.has(names[p.k])
   const others = pieces
-    .filter((q) => q !== p)
+    .filter((q) => q.id !== p.id)
     .map((q) => {
       const [x, y, size] = piecePose(spec, q)
       return { x, y, size, shape: footprint(q), spot: q.position }
@@ -255,7 +260,8 @@ function dropTargets(spec, pieces, p, area = defaultArea) {
       others.some(
         (q) =>
           (x - q.x) ** 2 + (y - q.y) ** 2 < ((size + q.size) * 0.29) ** 2 ||
-          (spot.z === q.spot.z && !separate(shape, q.shape, spot.u - q.spot.u, spot.v - q.spot.v)),
+          (spot.support === q.spot.support &&
+            !separate(shape, q.shape, spot.u - q.spot.u, spot.v - q.spot.v)),
       )
     )
       continue
@@ -278,109 +284,202 @@ function fitToArea(spec, run, area = defaultArea, random = Math.random) {
   run.area = area
 }
 
+// Mesh heights are invariant across colour variants. Stack in room units,
+// then move or scale the entire group together when the viewport changes.
+const heights = new Map()
+export function height(p) {
+  const key = p.k + (p.side ? 1000 : 0)
+  if (!heights.has(key)) {
+    let h = 0
+    for (const [, ...face] of pieceMesh(names[p.k], p))
+      for (const point of face) h = Math.max(h, point[2])
+    heights.set(key, h)
+  }
+  return heights.get(key)
+}
+function arrange(group, random) {
+  const fork = group[1]?.layer === 0
+  let rise = 0,
+    forward = 0
+  const sign = random() < 0.5 ? 1 : -1
+  for (const [i, p] of group.entries()) {
+    if (
+      (p.cover != null &&
+        (height(p) > 1.1 || names[p.k] === 'Glasses') &&
+        !roundItems.has(names[p.k])) ||
+      height(p) > 3.4
+    )
+      p.side = true
+    const base = height(p)
+    p.a = -45 + (random() - 0.5) * (base > 1 ? 72 : 132)
+    p.size = (1.09 + random() * 0.13) * Math.min(1, 2.4 / base)
+    if (fork && i === 1) p.size = group[0].size
+    const r = contactRadius(p)
+    const spread =
+      fork && !p.layer
+        ? (i ? 1 : -1) * r * 1.43
+        : !p.layer
+          ? 0
+          : sign * (p.layer % 2 ? 1 : -0.55) * (random() * 0.36 + 0.28) * r
+    p.offset = [forward + spread / 2, forward - spread / 2, rise, p.size]
+    if (fork && !i) continue
+    const h = base * r
+    rise += h
+    forward += Math.min(0.22 * r, h * 0.3)
+  }
+  dropPile(group, group.map(contactRadius))
+}
 function furnish(spec, pieces, random, area = defaultArea, resizing = false) {
   const { floor, tops } = roomSpots(spec, area),
     boxes = roomGeometry(spec)
   const allSpots = floor.concat(tops)
-  // Place the widest objects before the little ones fill the gaps.
   const placed = []
-  pieces.sort((a, b) => {
-    if (resizing) {
-      const byHeight = b.anchor.position.z - a.anchor.position.z
-      if (byHeight) return byHeight
-    }
-    return contactRadius({ ...b, size: 1 }) - contactRadius({ ...a, size: 1 })
-  })
+  const piles = new Map()
+  const display = resizing
+    ? pieces.find((p) => p.anchor.position.support === 'hero')?.id
+    : placeDisplayItem(spec, pieces)
   for (const p of pieces) {
-    const name = names[p.k],
-      upright = uprightItems.has(name)
-
-    let targetX, targetY
+    if (p.id === display) {
+      if (resizing) {
+        p.position = p.anchor.position
+        p.size = p.anchor.size
+      }
+      const [x, y, size] = piecePose(spec, p)
+      placed.push({ x, y, size, spot: p.position, shape: footprint(p) })
+      continue
+    }
+    const key = p.pile ?? p.id
+    if (!piles.has(key)) piles.set(key, [])
+    piles.get(key).push(p)
+  }
+  const groups = [...piles.values()]
+  for (const group of groups) {
+    group.sort((a, b) => a.layer - b.layer || a.id - b.id)
+    if (!resizing) arrange(group, random)
+  }
+  function extent(group) {
+    return group.length * 40 + Math.max(...group.map((p) => contactRadius(p)))
+  }
+  groups.sort((a, b) => extent(b) - extent(a))
+  for (const group of groups) {
+    const first = group[0],
+      fragile = group.some((p) => fragileItems.has(names[p.k]))
+    const soft = group.some((p) => softItems.has(names[p.k]))
+    let selected, targetX, targetY
     if (resizing) {
-      const { position, size, area: from } = p.anchor
-      p.size = size
+      const { position, area: from } = first.anchor
       const [x, y] = projectPoint(position.u, position.v, position.z)
       targetX = position.z ? x : 720 + ((x - 720) * area.width) / from.width
       targetY = position.z ? y : ((y + 60) * area.height) / from.height - 60
-    } else {
-      p.a = -45 + (random() - 0.5) * (upright ? 77 : 144)
-      p.size = (0.94 + random() * 0.2) * Math.min(1, Math.sqrt(81 / pieces.length))
     }
-    let selected
-    for (let attempt = 0; attempt < 6 && !selected; attempt++) {
-      if (attempt) p.size *= 0.87
-      const shape = footprint(p)
-      function candidate(spot) {
-        if (!fitsSupport(boxes, spot, shape.r)) return
-        if ((spot.kind === 'seat' || spot.kind === 'bed') && fragileItems.has(name)) return
-        const [x, y, size] = piecePose(spec, { position: spot, k: p.k, size: p.size })
-        if (!inPlayArea(area, x, y, size)) return
-        let clearance = 1.5
-        for (const q of placed) {
-          if (spot.z === q.spot.z && !separate(shape, q.shape, spot.u - q.spot.u, spot.v - q.spot.v))
-            return
-          const dist = ((x - q.x) ** 2 + (y - q.y) ** 2) / ((size + q.size) * 0.5) ** 2
-          if (dist < clearance) clearance = dist
+    for (let attempt = 0; attempt < 8 && !selected; attempt++) {
+      const factor = 0.89 ** attempt
+      const parts = group.map((p) => {
+        const [u, v, z, size] = p.offset ?? [0, 0, 0, p.anchor.size]
+        p.size = resizing ? p.anchor.size * factor : size * factor
+        const shape = footprint(p)
+        const [, y, side] = piecePose(spec, { ...p, position: { u: 0, v: 0, z: 0 } })
+        return { p, u: u * factor, v: v * factor, z: z * factor, shape, dy: y, size: side }
+      })
+      // Use the original relative offsets on resize, including separated
+      // lower items that remain after removing a shared cover.
+      if (resizing)
+        for (const part of parts) {
+          for (const axis of ['u', 'v', 'z'])
+            part[axis] = (part.p.anchor.position[axis] - first.anchor.position[axis]) * factor
         }
-        if (clearance) return { spot, x, y, size, shape, clearance }
+      function candidate(spot) {
+        if (fragile && (spot.kind === 'seat' || spot.kind === 'bed')) return
+        let clearance = 1.5
+        const next = []
+        for (const part of parts) {
+          const { shape, size, dy } = part
+          const u = spot.u + part.u,
+            v = spot.v + part.v,
+            z = spot.z + part.z
+          const x = 720 + u - v,
+            y = (u + v) / 2 - z + dy
+          if (!inPlayArea(area, x, y, size) || !fitsSupport(boxes, { ...spot, u, v, z }, shape.r)) return
+          if (
+            part.z === 0 &&
+            (part.u || part.v) &&
+            surfaceAt(boxes, x, y - dy)?.support !== spot.support
+          )
+            return
+          for (const q of placed) {
+            if (spot.support === q.spot.support && !separate(shape, q.shape, u - q.spot.u, v - q.spot.v))
+              return
+            const dist = ((x - q.x) ** 2 + (y - q.y) ** 2) / ((size + q.size) * 0.5) ** 2
+            if (dist < 0.27) return
+            clearance = Math.min(clearance, dist)
+          }
+          next.push({ spot: { ...spot, u, v, z }, shape, x, y, size })
+        }
+        return { next, clearance }
       }
       if (resizing) {
-        // Check the exact anchor first. Returning to the original viewport
-        // should also restore off-grid positions from older saves.
+        if (
+          !attempt &&
+          group.every((p) => p.anchor.area.width === area.width && p.anchor.area.height === area.height)
+        ) {
+          selected = {
+            next: group.map((p, i) => {
+              const [x, y, size] = piecePose(spec, { ...p, position: p.anchor.position })
+              return { spot: p.anchor.position, x, y, size, shape: parts[i].shape }
+            }),
+          }
+          break
+        }
         let best = Infinity
-        for (let i = -1; i < allSpots.length && best > 0; i++) {
-          const spot = i < 0 ? p.anchor.position : allSpots[i]
-          const dx = 720 + spot.u - spot.v - targetX
-          const dy = (spot.u + spot.v) / 2 - spot.z - targetY
-          const distance = dx * dx + dy * dy
+        for (const spot of allSpots) {
+          const distance =
+            (720 + spot.u - spot.v - targetX) ** 2 + ((spot.u + spot.v) / 2 - spot.z - targetY) ** 2
           if (distance >= best) continue
-          const next = candidate(spot)
-          if (!next) continue
-          best = distance
-          selected = next
+          const entry = candidate(spot)
+          if (entry) {
+            selected = entry
+            best = distance
+          }
         }
         continue
       }
       let best = -1
-      for (let trial = 0; trial < 48; trial++) {
-        const pool = trial % 3 === 0 && tops.length ? tops : floor
+      for (let trial = 0; trial < 80; trial++) {
+        const pool = trial % 3 && tops.length ? tops : floor
         const spot = pool[Math.floor(random() * pool.length)]
-        const next = candidate(spot)
-        if (!next) continue
+        const entry = candidate(spot)
+        if (!entry) continue
         const priority =
-          spot.kind === 'cabinet'
-            ? 2.8
-            : spot.kind === 'seat' && softItems.has(name)
-              ? 2.4
-              : spot.z > 8 && (fragileItems.has(name) || flatItems.has(name))
+          spot.kind === 'floor'
+            ? 1
+            : group.length > 1 && spot.kind !== 'cabinet'
+              ? soft && ['seat', 'bed'].includes(spot.kind)
+                ? 8
+                : 5
+              : spot.kind === 'cabinet'
                 ? 1.8
-                : spot.z > 8
-                  ? 1.18
-                  : 1
-        const score = next.clearance * priority * (0.8 + random() * 0.4)
+                : 1.15
+        const score = (entry.clearance + 0.35) * priority * (0.8 + random() * 0.4)
         if (score > best) {
           best = score
-          selected = next
+          selected = entry
         }
       }
-      if (!selected) {
+      if (!selected)
         for (const spot of allSpots) {
           selected = candidate(spot)
           if (selected) break
         }
-      }
     }
     if (!selected) throw Error('No clear support in ' + spec.title)
-    p.position = selected.spot
-    placed.push(selected)
+    for (const [i, p] of group.entries()) {
+      p.position = selected.next[i].spot
+      delete p.offset
+    }
+    placed.push(...selected.next)
   }
-  if (resizing) return
-  placeDisplayItem(spec, pieces)
-  // Keep a stable order for keyboard traversal and hints.
-  const depth = ({ u, v, z }) => u + v + z
-  pieces.sort((a, b) => depth(a.position) - depth(b.position))
+  if (!resizing) pieces.sort((a, b) => a.position.z - b.position.z)
 }
-
 export {
   projectPoint,
   roomGeometry,

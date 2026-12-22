@@ -1,6 +1,6 @@
 import { names } from '../game/collectibles.js'
 import { contactRadius } from '../game/placement.js'
-import { itemMesh } from './models.js'
+import { pieceMesh } from './models.js'
 import { buildInterior } from './interior.js'
 import { roomRenderer } from './software.js'
 import * as THREE from 'three'
@@ -131,12 +131,19 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
   const room = buildInterior(spec, view.area)
   const interior = add(geometry('room', room.faces))
   interior.material = furnishings
-  function addPiece(p) {
+  function position(mesh, p) {
     const { u, v, z } = p.position
-    const mesh = add(geometry(p.k + '-' + p.v, itemMesh(names[p.k], p.v)))
-    mesh.scale.setScalar(contactRadius(p))
-    mesh.rotation.z = (-p.a * Math.PI) / 180
+    if (p.rotation) {
+      // Reflect V for Three's world. Axial rotation vectors flip X and Z.
+      const [x, y, h, w] = p.rotation
+      mesh.quaternion.set(-x, y, -h, w)
+    } else mesh.rotation.set(0, 0, (-p.a * Math.PI) / 180)
     mesh.position.set(u, -v, z)
+  }
+  function addPiece(p) {
+    const mesh = add(geometry(p.k + '-' + p.v + (p.side ? '-side' : ''), pieceMesh(names[p.k], p)))
+    mesh.scale.setScalar(contactRadius(p))
+    position(mesh, p)
     mesh.userData.piece = p.id
     objects.set(p.id, mesh)
   }
@@ -191,6 +198,10 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
     touchPatch,
     render,
     dispose,
+    animate(pieces) {
+      for (const p of pieces) if (objects.has(p.id)) position(objects.get(p.id), p)
+      render()
+    },
     restore(p) {
       addPiece(p)
       render()

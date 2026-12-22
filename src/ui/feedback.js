@@ -144,6 +144,7 @@ export function createFeedback(game, cues, hud) {
   }
   return {
     before,
+    sync,
     collect,
     undoSource,
     endReturn,

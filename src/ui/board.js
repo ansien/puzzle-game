@@ -1,8 +1,9 @@
+import { takeFall, release } from '../game/physics.js'
 import { $ } from './dom.js'
 import { names } from '../game/collectibles.js'
 import { catalog } from '../game/catalog.js'
 import { schemes } from '../game/scenes.js'
-import { fitToArea, piecePose, flatItems, smallItems } from '../game/placement.js'
+import { contactRadius, fitToArea, piecePose, flatItems, smallItems } from '../game/placement.js'
 import { roomCamera } from '../render/camera.js'
 import { touchRadius, nearbyTouch, touchPadding } from './touch.js'
 
@@ -24,7 +25,33 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   let renderer,
     backdrop = ''
-  let s, returning
+  let s, returning, fall
+  function finishFall() {
+    if (!fall) return
+    cancelAnimationFrame(fall.id)
+    renderer.animate(fall.pieces)
+    fall = null
+  }
+  function animateFall(pieces) {
+    finishFall()
+    const paths = pieces.map((p) => takeFall(p)).filter(Boolean)
+    if (!paths.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const end = Math.max(...paths.map((t) => t.length)) - 1
+    let start,
+      previous = -1
+    fall = { pieces: paths.map((t) => t.at(-1)) }
+    function frame(time) {
+      start ??= time
+      const index = Math.floor((time - start) * 0.03)
+      if (index >= end) return finishFall()
+      if (previous !== index) {
+        renderer.animate(paths.map((t) => t[Math.min(t.length - 1, index)]))
+        previous = index
+      }
+      fall.id = requestAnimationFrame(frame)
+    }
+    fall.id = requestAnimationFrame(frame)
+  }
   function layout() {
     const spec = catalog[s.room]
     const next = space.getBoundingClientRect()
@@ -35,7 +62,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       dy *= next.height / bounds.height
     }
     bounds = next
-    const lowerEdge = installed ? $('slots') : $('installGame')
+    const lowerEdge = !$('aside').hidden ? $('aside') : installed ? $('slots') : $('installGame')
     const gap = Math.max(6, bounds.width * 0.022)
     const camera = roomCamera(
       s.room,
@@ -45,7 +72,10 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       lowerEdge.getBoundingClientRect().top - bounds.top - gap,
     )
     const scene = [s.room, camera.box, camera.scale, camera.area.height].join('|')
-    if (scene !== backdrop || moved) cancelGesture()
+    if (scene !== backdrop || moved) {
+      finishFall()
+      cancelGesture()
+    }
     if (scene !== backdrop) {
       fitToArea(spec, s, camera.area)
       if (!backdrop) drawButtons()
@@ -70,6 +100,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         returning = null
       }
       backdrop = scene
+      animateFall(s.pieces)
     }
     for (const p of s.pieces) {
       const el = $('p' + p.id)
@@ -170,7 +201,9 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
           p.id +
           '" data-id="' +
           p.id +
-          '" aria-label="Collect ' +
+          '" ' +
+          (p.cover != null ? 'aria-disabled="true" tabindex="-1" ' : '') +
+          'aria-label="Collect ' +
           names[p.k] +
           '"></button>',
       )
@@ -183,6 +216,11 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   return {
     layout,
+    finishFall,
+    release(pieces, height = 0) {
+      for (const p of pieces) release(p, contactRadius(p), height, height ? 0 : 0.65)
+      animateFall(pieces)
+    },
     draw,
     visibleItem,
     assistedTap,

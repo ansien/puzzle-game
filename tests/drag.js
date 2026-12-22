@@ -48,6 +48,13 @@ async function exercise() {
   const camera = s.pieces.find((o) => names[o.k] === 'Cameras')
   const key = s.pieces.find((o) => names[o.k] === 'Keys')
   const floor = (y) => ({ u: y, v: y, z: 0, kind: 'floor', support: 'floor' })
+  delete camera.cover
+  delete camera.side
+  delete camera.rotation
+  key.cover = camera.id
+  camera.pile = key.pile = key.id
+  camera.layer = 1
+  key.layer = 0
   camera.position = floor(1100)
   camera.a = -45
   camera.size = 1
@@ -55,6 +62,13 @@ async function exercise() {
   key.a = -45
   s.pieces = [key, camera]
   draw()
+  $('p' + key.id).click()
+  check(
+    game.run.pieces.length === 2 &&
+      !app.undo.length &&
+      $('p' + camera.id).classList.contains('blocking'),
+    'block lower item',
+  )
   const rect = $('p' + camera.id).getBoundingClientRect()
   const x = rect.x + rect.width / 2,
     y = rect.y + rect.height / 2
@@ -94,21 +108,26 @@ async function exercise() {
   check(!app.undo.length && board.renderer.pick(x, y) === camera.id, 'invalid drop')
   event('down')
   await wait()
-  // Use the outer strip that was unreachable on short phone screens.
-  const d = Math.round(gestures.held.unit * (s.area.width / 2 - 88))
-  event('move', d)
-  check(gestures.held.target, 'clear drop')
-  const ring = gestures.held.ring.getBoundingClientRect()
-  check(Math.abs(ring.left + ring.width / 2 - x - d) < 10, 'drop ring aligned with pointer')
-  event('up', d)
-  check(camera.position.u - camera.position.v > s.area.width / 2 - 110, 'near-edge drop')
-  check(camera.position.u !== 1100 && !s.tray.length && !s.counts.some(Boolean), 'move only')
+  event('move', 70)
+  event('up', 70)
   check(
-    JSON.parse(localStorage.getItem(storeKey)).run.pieces[1].position.u === camera.position.u,
-    'save',
+    !app.undo.length && camera.position.u === 1100 && board.renderer.pick(x, y) === camera.id,
+    'no free reposition',
   )
-  const at = $('p' + camera.id).getBoundingClientRect()
-  check(board.renderer.pick(at.x + at.width / 2, at.y + at.height / 2) === camera.id, 'new hit')
+  const drop = async (target) => {
+    event('down')
+    await wait()
+    const r = target.getBoundingClientRect()
+    const dx = r.left + r.width / 2 - x,
+      dy = r.top + r.height / 2 - y
+    event('move', dx, dy)
+    event('up', dx, dy)
+  }
+  await drop($('target0'))
+  check(!app.undo.length && !s.tray.length, 'wrong card')
+  await drop($('slot0'))
+  check(s.tray[0] === camera && key.cover == null && $('p' + key.id).tabIndex === 0, 'store cover')
+  check(JSON.parse(localStorage.getItem(storeKey)).run.tray[0].id === camera.id, 'save')
   const kr = $('p' + key.id).getBoundingClientRect()
   let exposed = false
   for (let i = kr.x; i < kr.right && !exposed; i += 3)
@@ -124,6 +143,25 @@ async function exercise() {
   event('down')
   event('up')
   check(game.run.tray.length === 1, 'quick tap')
+  start(3)
+  check(
+    document.querySelector('.nextGoal canvas').getAttribute('aria-label') === names[game.run.queue[0]],
+    'preview',
+  )
+  const cover = game.run.pieces.find(
+    (p) => p.cover == null && game.run.pieces.some((q) => q.cover === p.id),
+  )
+  $('aside').click()
+  $('p' + cover.id).click()
+  check(
+    game.run.asideUsed && $('aside').hidden && !game.run.tray.length && cover.pile == null,
+    'move aside',
+  )
+  back()
+  check(
+    !game.run.asideUsed && !$('aside').hidden && game.run.pieces.some((q) => q.cover === cover.id),
+    'undo move aside',
+  )
   start(6)
   const pair = game.run.pieces.find((p) => p.position.support === 'hero')
   check(names[pair.k] === 'Socks', 'Lilac Loft cabinet pair')
@@ -139,6 +177,37 @@ async function exercise() {
     back()
     check(game.run.counts[pair.k] === 0 && $('p' + pair.id), 'undo pair')
   }
+  start(1)
+  const match = game.run.pieces.find((p) => p.cover == null && p.k === game.run.goals[0])
+  board.finishFall()
+  const m = $('p' + match.id).getBoundingClientRect()
+  let found = false
+  for (let i = m.left; i < m.right && !found; i += 2)
+    for (let j = m.top; j < m.bottom; j += 2) {
+      if (board.renderer.pick(i, j) === match.id) {
+        event('down', i - x, j - y)
+        await wait()
+        const t = $('target0').getBoundingClientRect()
+        event('up', t.left + t.width / 2 - x, t.top + t.height / 2 - y)
+        found = true
+        break
+      }
+    }
+  check(game.run.counts[match.k] === 1, 'drop match on card')
+  let taps = 0
+  while (game.run.pieces.some((p) => p.cover == null && game.run.goals.includes(p.k))) {
+    const p = game.run.pieces.find((p) => p.cover == null && game.run.goals.includes(p.k))
+    check(taps++ < 30, 'reachable opening matches')
+    $('p' + p.id).click()
+  }
+  $('hint').click()
+  const suggested = document.querySelector('.glow')
+  check(
+    suggested && game.run.pieces.some((p) => p.cover === +suggested.dataset.id),
+    'suggest safe cover',
+  )
+  suggested.click()
+  check(game.run.tray.length === 1, 'hint stores blocker')
   await checkFeedback(app, check)
   // Keep the timer and status nodes mounted while the test result is displayed.
   $('game').hidden = true
