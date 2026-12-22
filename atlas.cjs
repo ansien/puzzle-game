@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),{Resvg}=require('@resvg/resvg-js')
-const {room,scenery,object,svg,catalog,deal,placement,names}=vm.runInNewContext(['art','collectibles','catalog','rooms','scenes','rules'].map(f=>fs.readFileSync('dist/'+f+'.js','utf8')).join('\n')+'\n;({room,scenery,object,svg,catalog,deal,placement,names})')
+const {room,scenery,object,svg,catalog,deal,roomCamera,piecePose,names}=vm.runInNewContext(['art','collectibles','catalog','rooms','scenes','rules'].map(f=>fs.readFileSync('dist/'+f+'.js','utf8')).join('\n')+'\n;({room,scenery,object,svg,catalog,deal,roomCamera,piecePose,names})')
 fs.mkdirSync('review',{recursive:true})
 function render(key,w,h,s){fs.writeFileSync('review/'+key+'.png',new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="#fff3db"/>'+s+'</svg>').render().asPng())}
 const place=(s,x,y,w,h)=>s.replace('<svg ','<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" ')
@@ -9,14 +9,16 @@ for(const mobile of [false,true])for(const filled of [false,true]){
   let sheet=''
   for(let i=0;i<20;i++){
    let k=i+j*20,spec=catalog[k]
-   let s=k<3?room(k,0,mobile):scenery(spec,mobile)
+   const camera=roomCamera(k,w,h)
+   const s=k<3?room(k,0,camera):scenery(spec,camera)
    const x=(i%cols)*(w+5),y=Math.floor(i/cols)*(h+6)
    sheet+=place(s,x,y,w,h)
    if(filled){
     const game=deal(k+1)
     for(let p of game.pieces){
-     const [a,b]=k<3?[.5+p.u*.48,.53+p.row*.44]:placement(spec,p,mobile)
-     const side=(mobile?w*.25:w*.119)*p.size
+     const [u,v,size]=piecePose(spec,p,game.pieces.length,camera)
+     const a=(u-camera.left)/camera.width,b=(v-camera.upper)/camera.height
+     const side=size*camera.scale
      sheet+='<g transform="translate('+(x+a*w)+' '+(y+b*h)+') rotate('+p.a+')">'+place(svg(object(p.k,p.v)),-side/2,-side/2,side,side)+'</g>'
     }
    }
@@ -34,7 +36,9 @@ const gallery=`<!doctype html><meta charset="utf-8"><meta name="viewport" conten
 let portrait=false
 function showRooms(m){
  portrait=m
- document.querySelector('main').innerHTML=catalog.map((s,i)=>'<article>'+(i<3?room(i,0,m):scenery(s,m))+'<h2>'+(i+1)+' · '+s.title+'</h2><p>'+s.items.map(k=>'<span title="'+names[k]+'">'+svg(object(k,Math.floor(i/12)))+'</span>').join('')+'</p></article>').join('')
+ document.querySelector('main').innerHTML=catalog.map((s,i)=>{
+  const camera=roomCamera(i,m?390:1440,m?844:960)
+  return '<article>'+(i<3?room(i,0,camera):scenery(s,camera))+'<h2>'+(i+1)+' · '+s.title+'</h2><p>'+s.items.map(k=>'<span title="'+names[k]+'">'+svg(object(k,Math.floor(i/12)))+'</span>').join('')+'</p></article>'}).join('')
 }
 showRooms(false)</script>`
 fs.writeFileSync('review/Room Gallery.html',gallery)

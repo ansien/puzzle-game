@@ -2,16 +2,19 @@ const schemes={
  butter:'fff0c1 f2bb52 b0c993',sea:'ccefe7 4dbabb f8cd76',leaf:'e1efd1 81b276 f3a873',candy:'ffe2d6 f28a94 85cdd3',rose:'ffe2dd d98593 edb670',sky:'d8eff8 71afd3 f8ca7c',peach:'ffe3ca ed9569 93bea7',plum:'ddd6ed 8975aa f0af97',honey:'ffebc5 d59a51 84b7ac',coral:'ffe0cb f57d6a 76beb5',red:'ffe3bc cc6154 f1b757',walnut:'f7dfb9 ad6848 e5ad53',clay:'fbe3c2 d58358 bdc680',steel:'d7e7ec 6387aa e3a45e',lilac:'eee0fa b599cd f5af95',mint:'d7f0db 65b28c ffd481',ice:'eff7ff 77bee1 f68375',grape:'e4d7f2 9664b7 74cfcd'
 }
 // Furniture is centered on its floor contact. Each prop has a local drawing space.
-function scenery(spec,phone,ratio){
+function scenery(spec,camera=roomCamera(spec.index,1440,960)){
 const [wall,c,d]=schemes[spec.tone].split(' ').map(h=>'#'+h)
+
 const {index,layout,view,left,hero,right}=spec
-const W=phone?640:1440,H=phone?1100:960
-const P=path,R=rect,E=oval,A=at,F=repeat,N=bare,G=gold,I=ink,D='#465675',M='#ab6947',L='#f4bf80',B='#d38d59',Y='#fff6d8',V='#7aad6c',sky='#b1e3ef',glass='#d9f3f5'
+// Extend the scenery past the fixed play area without distorting any props.
+const padX=Math.max(0,-camera.left),padY=Math.max(0,-camera.upper)
+const W=1440+2*padX,H=padY+Math.max(960,camera.upper+camera.height)
+const P=path,R=rect,E=oval,A=at,F=repeat,N=bare,G=gold,I=ink,D='#465675',M='#a4522b',L='#ffb957',B='#d57b36',Y='#fff6d8',V='#51af63',sky='#7bd4f5',glass='#d9f3f5'
 const SILVER='#c4d2d6',redPaint='#b9493c'
 const stroke=(s,w)=>'stroke="'+s+'" stroke-width="'+w+'"'
 const item=(name,x,y,size,v=0,r=0)=>A(x,y,size,g('translate(-50 -50)',object(names.indexOf(name),v)),r)
 const row=(list,y,w,size)=>list.split(' ').map((name,i,a)=>item(name,(i-(a.length-1)/2)*w,y,size,(index+i)%8)).join('')
-const glow=(x,y,r)=>E(x,y,r,r,'#fff4a8','opacity=".32" stroke="none"')
+const glow=(x,y,r)=>E(x,y,r,r,paint('#ffdf46','shade'),N)
 const crop=(w,h)=>'<svg width="'+w+'" height="'+h+'" overflow="hidden">'+skyline(w,h)+'</svg>'
 const night='dark stars night space theatre grid'.split(' ').includes(view)
 const outside='garden street meadow hills ocean pines pool runway snow reef dusk sea space cloud night'.split(' ').includes(view)
@@ -29,34 +32,48 @@ const skyline=(width,h)=>{
  if(['pines','snow','hills','garden'].includes(view))s+=F(13,i=>A(i*width/12,h,.6+i%4*.19,P('M-48 0L-18 -59H-36L0 -156 36 -59H18L48 0Z',i%2?'#659977':'#78ad84',N)+(view==='snow'?P('M-24 -95L0 -156 24 -95 6 -105 -7 -92Z',white,N):'')))
  return s
 }
-const base=phone?445:383
-let bg=R(0,0,W,H,0,ground,N)
+const base=383+padY
+let bg=R(0,0,W,H,0,paint(ground,'floor'),N)
 if(outside)bg+=crop(W,base)
 else{
  bg+=R(0,0,W,base,0,night?'#685982':wall,N)
  const brick=['tiles','brick','grid','castle'].includes(view)
- if(brick)bg+=F(7,j=>F(19,i=>R(i*90-((view==='brick'||view==='castle')?j%2*45:0),j*73,90,73,3,'none','stroke="'+(night?d:M)+'" opacity=".22"')))
- else bg+=F(24,i=>R(i*64,0,view==='stripe'?24:4,base,1,c,'stroke="none" opacity=".2"'))
+ if(brick)bg+=F(Math.ceil(base/73),j=>F(Math.ceil(W/90)+1,i=>R(i*90-((view==='brick'||view==='castle')?j%2*45:0),j*73,90,73,3,'none','stroke="'+(night?d:M)+'" opacity=".22"')))
+ else bg+=F(Math.ceil(W/64),i=>R(i*64,0,view==='stripe'?24:4,base,1,c,'stroke="none" opacity=".2"'))
  if(view==='stars')bg+=F(32,i=>A(i*157%W,19+i*113%base,.26+i%4*.22,star))
  if(['day','city','gym','loft','shop'].includes(view)){
- const wx=phone?30:300,ww=W-wx*2
- bg+=R(wx-12,-28,ww+24,292,11,L)+g('translate('+wx+' 0)',crop(ww,238)+F(5,i=>R(ww*i/4-5,-10,10,250,1,L))+R(0,88,ww,10,1,L))+R(wx-25,238,ww+50,30,4,B)
+ const wx=W/2-420,ww=840
+ const wy=Math.max(0,padY-290),wh=238+padY-wy
+ bg+=g('translate('+wx+' '+wy+')',R(-12,-28,ww+24,wh+54,11,L)+crop(ww,wh)+
+  F(5,i=>R(ww*i/4-5,-10,10,wh+10,1,L))+R(0,wh*.42,ww,10,1,L)+R(-25,wh,ww+50,30,4,B))
  }
  if(view==='theatre')bg+=F(2,i=>g(i?'translate('+W+' 0) scale(-1 1)':'',P('M0 0H330Q275 196 85 260L180 380H0Z','#b84c60')+P('M2 255H105V275H2Z',G)))
- bg+=R(-4,base-29,W+8,32,1,night?D:B)
+ if(!night)bg+=P('M'+W*.21+' 0h'+W*.22+'l'+(-W*.28)+' '+base+'h'+(-W*.22)+'ZM'+W*.48+' 0h'+W*.055+'l'+(-W*.28)+' '+base+'h'+(-W*.055)+'Z','#fffce1','opacity=".34" stroke="none"')
+ bg+=R(-4,base-29,W+8,32,1,night?D:B)+R(-4,base-34,W+8,10,2,night?c:L)
+ bg+=R(0,base+3,W,9,0,'#622234','opacity=".13" stroke="none"')
 }
 if(['street','shop','city','runway','night'].includes(view))bg+=R(0,base-8,W,12,0,B)
 if(!outside||['street','runway','night'].includes(view)){
- bg+=F(22,i=>P('M'+(W/2+(i-11)*83)+' '+(base+4)+'l'+((i-11)*86)+' 780','none','opacity=".23"'))
- bg+=F(7,i=>P('M0 '+(base+42+i*79+i*i*8)+'h'+W,'none','opacity=".17"'))
+ bg+=F(2*Math.ceil(W/166)+2,i=>P('M'+(W/2+(i-Math.ceil(W/166))*83)+' '+(base+4)+'l'+((i-Math.ceil(W/166))*208)+' 1900','none','opacity=".23"'))
+ bg+=F(15,i=>P('M0 '+(base+42+i*79+i*i*8)+'h'+W,'none','opacity=".17"'))
 }
-if(['garden','meadow','pines','hills'].includes(view))bg+=F(66,i=>A((i*167)%W,base+23+i*131%(H-base),.6+i%2*.31,daisy))
-const top=(x,y,w,h,color)=>R(x,y+11,w,h,7,M)+R(x,y,w,h,7,color)
-const casework=(color=c)=>R(-132,-211,264,210,11,color)+top(-143,-223,286,13,L)+R(-117,-198,234,178,4,'#975a41')+R(-117,-116,234,12,1,L)+R(-117,-21,234,11,1,L)
+if(['garden','meadow','pines','hills'].includes(view))bg+=F(Math.ceil(H/14),i=>A((i*167)%W,base+23+i*131%(H-base),.6+i%2*.31,daisy))
+// Cabinet fronts sit in front of a darker side and a sunlit top.
+const carcass=(x,y,w,h,color,dx)=>{
+ const X=x+w,side=dx>0?X:x
+ return P('M'+x+' '+y+'l'+dx+' -30h'+w+'l'+(-dx)+' 30Z',tint(color,.26))+
+  P('M'+side+' '+y+'l'+dx+' -30v'+h+'l'+(-dx)+' 30Z',tint(color,-.34))+
+  R(x,y,w,h,7,color)
+}
+const top=(x,y,w,h,color)=>R(x,y+11,w,h,7,M)+R(x,y,w,h,7,color)+R(x+3,y+2,w-6,4,2,Y,'opacity=".57" stroke="none"')
+const casework=(side=1)=>carcass(-132,-211,264,210,c,side*36)+R(-117,-198,234,178,4,'#81402d')+
+ F(2,i=>A(0,i*94,1,R(-110,-187,221,68,1,'#ae623a')+
+  P('M-110 -130H110L117 -115H-117Z',L)+R(-118,-116,236,10,2,B)+
+  R(-115,-116,230,3,1,Y,N)))+top(-143,-223,286,13,L)
 const legs=()=>R(-118,-110,23,110,5,M)+R(95,-110,23,110,5,M)
 const table=()=>legs()+top(-140,-116,280,22,L)
-const shadow=(x,y,w)=>E(x,y,w,19,'#713320','opacity=".18" stroke="none"')
-const button=(x,y,color=G)=>E(x,y,9,9,color)
+const shadow=(x,y,w)=>E(x+18,y+3,w*1.46,36,paint('#52223a','shade'),N)
+const button=(x,y,color=G)=>E(x+3,y+5,10,9,recess,shadowInk)+E(x,y,9,9,color)+E(x-3,y-3,3,2,Y,N)
 const wheel=(x,y,r)=>E(x,y,r,r,D)+E(x,y,r*.64,r*.64,glass)+E(x,y,r*.23,r*.23,M)
 const screen=(x,y,w,h)=>R(x,y,w,h,11,D)+R(x+9,y+9,w-18,h-18,6,'#80c6d2')+P('M'+(x+17)+' '+(y+30)+'l12 -12m-10 33 32 -32','none',stroke(glass,5))
 const frame=(body,color=L)=>R(-128,-225,256,217,14,color)+body
@@ -65,10 +82,11 @@ const curtain=()=>P('M-172 -166L-135 -233H135L172 -166Z',c)+F(9,i=>R(-171+i*38,-
 const leaf=(x,y,size)=>A(x,y,size,F(7,i=>A(0,0,1,P('M0 0Q-41 -69 0 -109Q38 -55 0 0Z',i%2?'#6da77c':'#a3c96b')+P('M0 0V-87'),-78+i*26)))
 const wardrobe=()=>R(-127,-225,254,12,4,B)+F(2,i=>R(i*232-122,-220,13,219,3,B))
 const trio=(itemName,count=3)=>F(count,i=>item(itemName,(i-(count-1)/2)*77,-62,.83,i+index))
-function fixture(key){
+function fixture(key,direction=1){
  const big=(name,size=2.35)=>item(name,0,-118,size,index)
  const shelfGoods={dock:'Ropes Fish Shells',paints:'Paint Paintbrushes Tubes',shelf:'Plants Jars Books',pantry:'Milk Jam Jars',toys:'Teddies Trucks Blocks',pots:'Plants Flowers Cans',films:'Film Film Cameras',records:'Records Tapes Records',sweets:'Treats Cookies Jars',jars:'Jars Jam Jars',tools:'Hammers Bolts Wrenches',buckets:'Flowers Plants Flowers',books:'Books Books Notebooks',gifts:'Gifts Gifts Gifts',clocks:'Watches Watches Watches',cloth:'Rolls Yarn Spools',towels:'Towels Towels Soap',cubbies:'Letters Envelopes Stamps',blocks:'Blocks Blocks Trucks',herbs:'Leaves Jars Flasks',crates:'Apples Carrots Mushrooms',lumber:'Hammers Rolls Pencils'}
- if(shelfGoods[key])return casework()+row(shelfGoods[key],-156,75,.8)+row(shelfGoods[key].split(' ').reverse().join(' '),-63,76,.84)
+ if(shelfGoods[key])return g('skewY('+(direction*4)+')',casework(direction)+
+  row(shelfGoods[key],-156,75,.8)+row(shelfGoods[key].split(' ').reverse().join(' '),-63,76,.84))
  switch(key){
  case 'easel':return P('M-108 -6L0 -246 107 -6M0 -240V-3','none',stroke(M,14))+R(-127,-233,254,175,5,Y)+R(-111,-218,222,140,1,sky)+E(57,-174,28,28,G)+P('M-110 -94L-56 -164 17 -96 54 -133 111 -92V-79H-110Z',V)+R(-146,-60,292,15,3,L)
  case 'loftbed':return R(-162,-239,324,237,19,M)+R(-144,-220,288,143,5,'#8a6caa')+P('M-150 -226Q-91 -132 -152 -54H-159V-226ZM150 -226Q91 -132 152 -54H159V-226Z',d)+R(-145,-98,290,74,14,c)+R(-116,-128,118,52,21,Y)+item('Teddies',61,-130,1.08)+F(6,i=>A(i*48-120,-203+i%2*14,.94,star))
@@ -166,18 +184,42 @@ function fixture(key){
  }
 }
 // The same zones position the artwork and the interactive pile.
-const zones=surfaces(layout,phone)
-const heroX=W*(phone?.5:[.289,.711,.307,.693][index%4])
-// Keep furniture proportions independent of the full-bleed wall and floor.
-const stretch=(ratio||W/H)*H/W
-const prop=(key,x,y,sz)=>g('translate('+x+' '+y+') scale('+Math.min(1,1/stretch)+' '+Math.min(1,stretch)+')',shadow(0,0,sz*133)+A(0,0,sz,fixture(key)))
-const baseline=phone?429:343
-const flank=phone?.57:1.04
-const margin=phone?76:137
-bg+=prop(left,margin,baseline+(phone?10:48),flank)+prop(right,W-margin,baseline+(phone?5:88),flank)+prop(hero,heroX,baseline,phone?.87:1.06)
+const zones=surfaces(layout,camera.board)
+const {narrow}=camera.board
+const heroX=720+(1-narrow)*1440*[-.211,.211,-.193,.193][index%4]
+const prop=(key,x,y,sz)=>{
+ const box=({fridge:[-87,-258,174,257,c],washer:[-128,-225,256,217,Y],cooker:[-128,-225,256,217,L],oven:[-128,-225,256,217,L],
+  freezer:[-128,-225,256,217,glass],drawers:[-128,-225,256,217,c],vanity:[-128,-225,256,217,c],speaker:[-128,-225,256,217,M],
+  piano:[-128,-225,256,217,D],lockers:[-143,-218,278,218,c],arcade:[-109,-252,218,248,c],pinball:[-115,-238,230,233,c]})[key]
+ const direction=x<720?1:-1
+ const volume=box?carcass(...box,direction*43):''
+ const front=fixture(key,direction)
+ const art=volume?g('skewY('+(direction*4)+')',volume+front):front
+ return A(x,y,1,shadow(0,0,sz*133)+A(0,0,sz,art))
+}
 if(view==='space')bg+=F(16,i=>E(i*197%W,base+65+i*173%(H-base),49,16,'#766683','opacity=".6"'))
 if(['sea','ocean','reef'].includes(view))bg+=F(90,i=>E(i*127%W,base+25+i*137%(H-base),i%4+3,2,'#d99d62',N))
 if(view==='cloud')bg+=F(17,i=>E(i*111%W,H-10-i%4*20,129,87,white,N))
+bg=g('translate('+(-padX)+' '+(-padY)+')',bg)
+if(!outside){
+ bg+=E(720,795,688,386,c)+E(720,795,659,354,'none',stroke(Y,7))+
+  E(720,795,644,341,'none',stroke(Y,3)+' stroke-dasharray="14 12"')
+}
+if(hero==='chandelier')bg+=P('M'+heroX+' -'+(padY+140)+'V-80','none',stroke(G,10))
+if(padY>0){
+ if(night||view==='dusk'){
+  bg+=P('M-80 -406Q720 -49 1520 -406','none',stroke(I,6))
+  bg+=F(15,i=>{
+   const x=(i-7)*100,y=-227.5-178.5*(x/800)**2
+   return A(x+720,y,1,P('M0 0v30','none',stroke(I,5))+glow(0,40,67)+E(0,40,12,17,i%3?Y:G))
+  })
+ }else if(!outside){
+  bg+=F(2,i=>A(i?1225:215,-175-i*93,1,
+   P('M0 -'+(padY+100)+'V0','none',stroke(I,8))+glow(0,63,149)+E(0,65,41,38,Y)+
+   P('M-97 65Q-72 -12 0 -12Q72 -12 97 65Z',paint(c,'round'))+R(-101,61,202,15,7,L)))
+ }
+}
+bg+=prop(left,137+310*narrow,399,1.04-.43*narrow)+prop(right,1303-310*narrow,412,1.04-.43*narrow)+prop(hero,heroX,hero==='chandelier'?343:393,1.06-.22*narrow)
 function surface(z,i){
  const {x,y,w,h,kind}=z
  const round=kind==='round',floor=['mat','floor','court','cloud','boardwalk','stage'].includes(layout)
@@ -186,16 +228,20 @@ function surface(z,i){
  const color=({floor:d,mat:'#ffebbf',court:'#86cbae',boardwalk:'#e0a977',stage:'#d9a271',cloud:Y,bench:'#abc8cc',vanity:'#ffeccf',island:wall,bins:L,tiers:wall,counter:'#efc88b',steps:wall})[layout]||[wall,'#ffdea6','#f5c993'][index%3]
  const radius=kind==='bin'?23:layout==='curve'?h*.42:kind==='shelf'?12:45
  const shape=(offset,inset,fill,attr='')=>round?E(0,offset,w/2-inset,h/2-inset,fill,attr):R(-w/2+inset,offset-h/2+inset,w-2*inset,h-2*inset,Math.max(3,radius-inset),fill,attr)
- let furniture=shape(depth+24,0,'#614133',soft)
+ let furniture=shape(depth+22,0,'#614133',soft)+shape(depth+9,0,'#522438','opacity=".12" stroke="none"')
  if(!floor){
   if(round)furniture+=E(0,h/2+92,w*.19,36,M)+R(-48,h/2-40,96,132,15,B)
   else if(['counter','island','tiers','steps','bench','vanity','bins'].includes(layout)){
    furniture+=R(-w/2+11,0,w-22,h/2+176,9,c)+F(3,j=>R(-w/2+23+j*(w-46)/3,h/2+43,(w-46)/3-6,104,11,d)+button(-w/2+20+(j+.5)*(w-46)/3,h/2+66))
   }else furniture+=F(2,j=>R((j-.5)*(w-133)-29,h/2-61,58,224,10,B)+R((j-.5)*(w-133)-28,h/2+24,15,137,5,M,N))
  }
- furniture+=shape(depth,0,edge)+shape(0,0,color)
- if(kind==='bin')furniture+=shape(0,18,'#d59d68')+shape(9,29,'#ffe0ae')
- if(layout==='boardwalk'||layout==='stage')furniture+=F(6,j=>P('M'+(-w/2+35)+' '+(-h/2+(j+1)*h/7)+'h'+(w-70),'none','opacity=".33"'))
+ furniture+=shape(depth,0,edge)
+ if(!floor)furniture+=shape(depth*.61,0,tint(edge,.23))+shape(depth*.4,0,edge)
+ furniture+=shape(0,0,paint(color,'floor'))
+ if(kind==='bin')furniture+=shape(0,18,'#b36333')+shape(9,29,paint('#ffda8b','floor'))
+ if(layout==='boardwalk'||layout==='stage')furniture+=F(6,j=>A(0,-h/2+(j+1)*h/7,1,
+  P('M'+(-w/2+35)+' 0h'+(w-70),'none','opacity=".33"')+P('M'+(-w/2+35)+' 4h'+(w-70),'none',edgeLight)+
+  P('M'+((j%3-1)*w*.23)+' 0v'+h/7,'none','opacity=".27"')))
  if(layout==='mat')furniture+=F(9,j=>R(-w/2+32+j*(w-78)/9,-h/2+14,21,h-28,2,c,'opacity=".32" stroke="none"'))+F(7,j=>R(-w/2+14,-h/2+21+j*(h-62)/7,w-28,22,2,c,'opacity=".28" stroke="none"'))
  if(layout==='court')furniture+=P('M0 '+(-h/2+30)+'v'+(h-60)+'M'+(-w/2+30)+' 0h'+(w-60),'none',stroke(Y,8))+E(0,0,93,93,'none',stroke(Y,8))
  if(layout==='floor')furniture+=F(12,j=>A((j-5.5)*(w-112)/12,-h/2+34,1.3,star)+A((j-5.5)*(w-112)/12,h/2-34,1.3,star))
@@ -208,38 +254,68 @@ function surface(z,i){
  if(hero==='easel')furniture+=F(12,j=>A((j%2-.5)*(w-178-j*6),j*27-155,1,E(0,0,19,14,palette[j%7],N)+E(19,-17,6,6,palette[j%7],N),j*31))
  if(hero==='sewing'||hero==='saw')furniture+=F(Math.floor((w-94)/12),j=>R(-w/2+49+j*12,h/2-39,2,j%5?10:21,1,M,N))
  if(hero==='moon'||hero==='robot')furniture+=F(2,j=>A((j-.5)*(w-180),0,1,P('M-50 -111H-9L36 -65V120','none',stroke(D,7))+E(-50,-111,10,10,G)+E(36,120,10,10,G),180*j))
+ if(!floor&&kind!=='bin')furniture+=shape(0,6,'none',stroke(white,7)+' opacity=".42"')
  furniture+=shape(0,12,'none',stroke(floor?Y:'#ffffff',4)+' opacity=".65"')
  return g('translate('+x+' '+y+') rotate('+z.tilt+')',furniture)
 }
 bg+=zones.map(surface).join('')
-return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" stroke="#79482f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none">'+bg+'</svg>'
+// Foreground details occupy the additional floor visible on tall screens.
+if(camera.upper+camera.height>1040&&!narrow){
+ if(view==='space'||view==='cloud'||view==='snow'){
+  bg+=F(6,i=>E(i*320,1440+i%3*110,274,127,view==='space'?D:white,N))
+ }else if(view==='reef'){
+  bg+=prop('coral',135,1550,2.1)+prop('coral',1180,1660,2.4)
+ }else if(outside&&view!=='night'){
+  bg+=leaf(0,1480,3.8)+leaf(1280,1680,4.7)+leaf(960,1750,2.9)
+ }else{
+  bg+=prop('plant',154,1530,1.88)+prop('chair',1160,1590,1.85)
+ }
+}
+return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+camera.box+'" stroke="#79482f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none">'+lightDrawing(bg)+'</svg>'
 }
 
-function surfaces(layout,phone){
+function surfaces(layout,board){
  const z=(x,y,w,h,kind='desk',tilt=0)=>({x,y,w,h,kind,tilt})
- const twin=(k)=>phone?[z(320,530,600,229,k),z(320,804,600,244,k)]:[z(406,537,593,405,k,-4),z(1034,557,598,414,k,4)]
+ if(board){
+  const {width:w,height:h}=board
+  const zones=surfaces(layout)
+  const stack=w<1050||layout==='steps'||layout==='tiers'
+  const n=zones.length,gap=44
+  return zones.map(({kind,tilt},i)=>{
+   const width=stack?w:(w-gap*(n-1))/n,height=stack?(h-gap*(n-1))/n:h
+   const x=stack?720:720+(i-(n-1)/2)*(width+gap)
+   const y=383+height/2+(stack?i*(height+gap):0)
+   return z(x,y,width,height,kind,tilt*.45)
+  })
+ }
+ const twin=(k)=>[z(406,537,593,405,k,-4),z(1034,557,598,414,k,4)]
  switch(layout){
  case 'split':return twin('desk')
  case 'pods':return twin('round')
- case 'bins':return phone?[z(165,546,294,271,'bin'),z(475,546,294,271,'bin'),z(320,814,601,234,'bin')]:[z(327,538,374,418,'bin'),z(720,504,374,418,'bin'),z(1113,538,374,418,'bin')]
- case 'steps':case 'tiers':return phone?[z(320,528,594,217,'shelf'),z(320,800,628,243,'shelf')]:[z(layout==='steps'?653:720,383,939,203,'shelf'),z(layout==='steps'?785:720,643,1100,222,'shelf')]
- case 'corner':return phone?[z(162,683,287,535),z(471,740,292,414)]:[z(426,492,557,468),z(984,581,534,376)]
- case 'round':case 'oval':case 'cloud':return phone?[z(320,662,678,593,'round')]:[z(720,533,layout==='round'?995:1240,544,'round')]
- case 'floor':case 'mat':case 'court':return phone?[z(320,686,604,508,'desk',-3)]:[z(720,568,1090,442,'desk',layout==='court'?0:4)]
- case 'vanity':case 'curve':return phone?[z(320,673,653,538)]:[z(720,557,1180,444)]
- case 'boardwalk':case 'stage':return phone?[z(320,675,780,515)]:[z(720,561,1620,428)]
- case 'island':return phone?[z(320,676,614,509,'desk',2)]:[z(720,545,1070,436,'desk',-4)]
- default:return phone?[z(320,676,612,519)]:[z(720,540,1146,457)]
+ case 'bins':return [z(327,538,374,418,'bin'),z(720,504,374,418,'bin'),z(1113,538,374,418,'bin')]
+ case 'steps':case 'tiers':return [z(layout==='steps'?653:720,383,939,203,'shelf'),z(layout==='steps'?785:720,643,1100,222,'shelf')]
+ case 'corner':return [z(426,492,557,468),z(984,581,534,376)]
+ case 'round':case 'oval':case 'cloud':return [z(720,533,layout==='round'?995:1240,544,'round')]
+ case 'floor':case 'mat':case 'court':return [z(720,568,1090,442,'desk',layout==='court'?0:4)]
+ case 'vanity':case 'curve':return [z(720,557,1180,444)]
+ case 'boardwalk':case 'stage':return [z(720,561,1620,428)]
+ case 'island':return [z(720,545,1070,436,'desk',-4)]
+ default:return [z(720,540,1146,457)]
  }
 }
-function placement(spec,p,phone){
- const zones=surfaces(spec.layout,phone),z=zones[p.zone%zones.length]
- const x0=2*p.u,y0=2*p.row
- const round=z.kind==='round',width=Math.min(z.w,phone?620:1160)
- let x=x0*(width*.5-(phone?99:104)),y=y0*(z.h*.5-(phone?88:82))
+function placement(spec,p,board){
+ const zones=surfaces(spec.layout,board),z=zones[p.zone%zones.length]
+ // Keep the jitter from pushing edge items off the furniture.
+ const bound=n=>Math.max(-1,Math.min(1,2*n))
+ const vertical=zones.length===1&&z.h>z.w
+ const x0=bound(vertical?p.row:p.u),y0=bound(vertical?p.u:p.row)
+ const round=z.kind==='round',width=z.w
+ let x=x0*(width*.5-104),y=y0*(z.h*.5-82)
  if(z.h<280)y=y0*z.h*.236
  if(z.w<400)x=x0*z.w*.26
  if(round){x*=Math.sqrt(1-Math.min(.71,.48*y0*y0));y*=Math.sqrt(1-Math.min(.71,.48*x0*x0))}
  const theta=z.tilt*Math.PI/180
- return [(z.x+x*Math.cos(theta)-y*Math.sin(theta))/(phone?640:1440),(z.y+x*Math.sin(theta)+y*Math.cos(theta))/(phone?1100:960)]
+ const px=z.x+x*Math.cos(theta)-y*Math.sin(theta)
+ const py=z.y+x*Math.sin(theta)+y*Math.cos(theta)
+ return [Math.max(720-board.width/2+85,Math.min(720+board.width/2-85,px)),Math.min(383+board.height-89,py)]
 }

@@ -10,8 +10,9 @@ function deal(level,random=Math.random){
  })
  pieces.sort((a,b)=>b.depth-a.depth)
  // Keep each layer spread out, with later goals buried under the first pair.
- const n=room<3?1:surfaces(spec.layout,false).length
- const columns=n===3?3:n===2?4:5,rows=n===1?4:3
+ const n=room<3?1:surfaces(spec.layout).length
+ const dense=room>=3&&n===1&&pieces.length>36
+ const columns=n===3?3:n===2?4:dense?8:5,rows=n===1?(dense?5:4):3
  const cells=Array.from({length:columns*rows*n},(_,i)=>i)
  let deck=shuffle([...cells])
  pieces.forEach((p,i)=>{

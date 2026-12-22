@@ -32,36 +32,21 @@ function say(text,ms=2600){
 const capacity=()=>data.best[4]?7:data.best[2]?6:5
 let backdrop=''
 function layout(){
- const w=innerWidth,h=innerHeight,mobile=w/h<.87,wide=w/h>1.85
- const themed=s.room>=3
- const scene=[mobile,s.room,s.chapter,themed?(w/h).toFixed(2):''].join('-')
+ const w=innerWidth,h=innerHeight,spec=catalog[s.room]
+ const camera=roomCamera(s.room,w,h,$('goals').getBoundingClientRect().bottom+6,$('slots').getBoundingClientRect().top-6)
+ const scene=[s.room,s.chapter,camera.box].join('|')
  if(scene!==backdrop){
-  $('room').innerHTML=themed?scenery(catalog[s.room],mobile,w/h):room(s.room,s.chapter,mobile)
+  $('room').innerHTML=s.room<3?room(s.room,s.chapter,camera):scenery(spec,camera)
   backdrop=scene
  }
- const width=Math.min(w*.93,h*1.51),height=mobile?Math.min(w*1.4,Math.max(200,h-340)):Math.min(h*.68,w*.61)
- const base=mobile?Math.min(w*.275,height*.335):Math.min(width*.14,height*.32)
- const lounge=s.room===2
- const center=mobile?h*(lounge?.567:.532):h*(lounge?.547:.466)
+ const total=Object.values(s.totals).reduce((a,b)=>a+b,0)
  for(const p of s.pieces){
   const el=$('p'+p.id)
   if(!el)continue
-  let u=p.u,v=p.row
-  const x=mobile?(.561*v+.026*u)*w:(.39*u+.249*v)*width*(lounge?.89:1)-(lounge?Math.min(w,h)*.085:0)
-  const y=mobile?((lounge?-.6:-.688)*u+([1,5].includes(s.room) ? .08 : -.08)*v)*height:(-.31*u+.225*v)*height*(lounge?.89:1)
-  let px=w/2+x,py=center+y
-  let size=base*p.size*([2,7,13].includes(p.k)?.84:1)
-  if(themed){
-   const [rx,ry]=placement(catalog[s.room],p,mobile)
-   const density=Math.max(.84,1-.004*(Object.values(s.totals).reduce((a,b)=>a+b,0)-36))
-   size=(mobile?Math.min(w*.246,h*.13):Math.min(w*.116,h*.18))*p.size*Math.min(1,density)
-   px=Math.max(size*.52,Math.min(w-size*.52,w*rx))
-   py=Math.min(h-Math.min(h*.15,105)-size*.48,h*ry)
-  }
-  el.style.cssText='left:'+px+'px;top:'+py+'px;--size:'+size+'px;--angle:'+p.a+'deg;'
+  const [x,y,side]=piecePose(spec,p,total,camera)
+  const px=(x-camera.left)*camera.scale,py=(y-camera.upper)*camera.scale
+  el.style.cssText='left:'+px+'px;top:'+py+'px;--size:'+side*camera.scale+'px;--angle:'+p.a+'deg;'
  }
- $('room').style.transform=wide&&!themed?'scaleY('+(1.65*h/w)+')':''
- $('room').style.inset=wide&&!themed?'-60% 0':'0'
  transform()
 }
 function transform(){
@@ -86,7 +71,7 @@ function hud(){
 }
 function draw(){
  $('pile').innerHTML=s.pieces.map(p=>'<button class="item" id="p'+p.id+'" data-id="'+p.id+'" aria-label="Collect '+names[p.k]+'">'+art(p)+'</button>').join('')
- layout();hud()
+ hud();layout()
 }
 function start(level,resume=false){
  closePanel();zoom(1);started=false;tick=performance.now()
@@ -101,7 +86,8 @@ function fly(el,target){
  if(!target||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const b=el.getBoundingClientRect(),to=target.getBoundingClientRect(),f=document.createElement('div')
  f.className='fly';f.style.cssText='width:'+b.width+'px;height:'+b.height+'px;left:'+b.left+'px;top:'+b.top+'px;rotate:'+el.style.getPropertyValue('--angle')
- f.innerHTML=el.innerHTML;document.body.append(f)
+ // Move the SVG with its paint definitions so each ID stays unique.
+ f.append(el.firstElementChild);document.body.append(f)
  let x=to.x+to.width/2-b.x-b.width/2,y=to.y+to.height/2-b.y-b.height/2
  f.animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.22},{transform:'translate('+x+'px,'+y+'px) scale(.27)',opacity:.3}],{duration:340,easing:'ease-in-out'}).onfinish=()=>f.remove()
 }
