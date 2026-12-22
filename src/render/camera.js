@@ -1,6 +1,7 @@
 // The canvas spans the entire room. Only frameWidth is on screen at once.
 // Keeping the original projection scale makes a swipe reveal new objects
 // without making any of the tap targets smaller.
+export const roomPixelDensity = 0.25
 export const roomWidth = 2400
 export function roomCamera(type, w, h, top = 0, bottom = h) {
   const space = Math.max(1, bottom - top)

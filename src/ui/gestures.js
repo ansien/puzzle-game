@@ -1,3 +1,4 @@
+import { roomPixelDensity } from '../render/camera.js'
 import { sparkle, reduced } from './motion.js'
 import { material } from './materials.js'
 import { $, say } from './dom.js'
@@ -25,7 +26,8 @@ function itemImage(p, width) {
     },
     { preview: model.faces },
     [],
-    240 / side,
+    roomPixelDensity,
+    1,
   )
 
   image.style.width = side * unit + 'px'

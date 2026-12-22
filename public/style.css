@@ -1,5 +1,6 @@
 @font-face {
-  font-family: Baloo;
+  font-family: Pixelify;
+  font-weight: 700 800;
   src: url(title.woff2);
 }
 @font-face {
@@ -60,9 +61,8 @@ main,
   height: 40px;
   color: var(--cream);
   background: #58372dee;
-  box-shadow: 0 2px 4px #44221142;
-  border-radius: 30px;
-  font: 800 14px/1 Baloo;
+  box-shadow: 0 3px #44221142;
+  font: 800 14px/1 Pixelify;
   white-space: nowrap;
 }
 #explore > div {
@@ -72,7 +72,6 @@ main,
 #explore button {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
   background: #ffce60;
   color: #64341e;
   border: var(--border);
@@ -95,7 +94,6 @@ main,
   background: #2f1917;
   height: 6px;
   margin-top: 3px;
-  border-radius: 5px;
   position: relative;
 }
 #explore i {
@@ -152,6 +150,10 @@ main,
 #world {
   overflow: visible;
 }
+.preview,
+.prelift,
+.lifted,
+.settling,
 #room,
 .opening,
 .return-surface {
@@ -247,8 +249,11 @@ header > * {
   pointer-events: auto;
 }
 :root {
-  --border: 2.5px solid #684329;
-  --shadow: inset 0 3px #fff9, inset 0 -4px #b5683033, 0 3px #774323, 0 6px 5px #663e2438;
+  /* Stretch the straight edges while keeping each corner one square step. */
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5'%3E%3Cpath fill='%23452d32' fill-rule='evenodd' d='M1 0h3v1h1v3H4v1H1V4H0V1h1zM1 2v1h1v1h1V3h1V2H3V1H2v1z'/%3E%3C/svg%3E")
+    2 / 2;
+  --border: 3px solid #452d32;
+  --shadow: inset 0 3px #fff9, inset 0 -4px #b5683040, 0 4px #452d324d;
   --cream: #fff7de;
   --mint: #68dcc2;
 }
@@ -266,7 +271,6 @@ footer button,
   border: var(--border);
   background: var(--cream);
   box-shadow: var(--shadow);
-  border-radius: 18px;
 }
 #pause,
 #music,
@@ -277,7 +281,6 @@ footer button,
   height: max(44px, 10cqw);
   padding: max(8px, 1.8cqw);
   flex-shrink: 0;
-  border-radius: 50%;
   background: #ffcb60;
 }
 .left,
@@ -296,7 +299,7 @@ footer button,
   padding: 0.9cqw 2.4cqw 1.2cqw;
   text-align: left;
   overflow-wrap: anywhere;
-  font: 800 max(14px, 3.45cqw)/1.05 Baloo;
+  font: 800 max(14px, 3.45cqw)/1.05 Pixelify;
 }
 #level small {
   font-size: max(12px, 2.7cqw);
@@ -317,17 +320,16 @@ footer button,
 }
 small {
   display: block;
-  font: 800 12px Nunito;
+  font: 700 12px Pixelify;
   letter-spacing: 1px;
   color: #995023;
   text-transform: uppercase;
 }
 #timer {
-  font: 800 max(15px, 3.45cqw) Baloo;
+  font: 800 max(15px, 3.45cqw) Pixelify;
   font-variant-numeric: tabular-nums;
   padding: max(3px, 0.8cqw) max(8px, 2cqw);
   gap: max(4px, 1cqw);
-  border-radius: 30px;
 }
 #timer svg {
   width: max(18px, 4cqw);
@@ -349,10 +351,6 @@ small {
   align-items: center;
   position: relative;
   background: #fff7df;
-  box-shadow:
-    inset 0 -5px #eed6aa,
-    0 3px #805030,
-    0 6px 6px #57301640;
 }
 .hasNext .goal {
   width: 39cqw;
@@ -371,9 +369,8 @@ small {
   padding: 0.8cqw 1cqw 0.5cqw;
   background: #ffdf91;
   border: var(--border);
-  border-radius: 14px;
   box-shadow: var(--shadow);
-  font: 800 max(11px, 2.9cqw)/1 Baloo;
+  font: 800 max(11px, 2.9cqw)/1 Pixelify;
 }
 .nextGoal .preview {
   width: 8cqw;
@@ -384,29 +381,22 @@ small {
   height: auto;
   display: block;
   aspect-ratio: 1;
-  filter: drop-shadow(0 2px 1px #67332438);
-}
-.goal .preview {
-  width: 100%;
-  aspect-ratio: 1;
-  height: auto;
-  filter: drop-shadow(1px 2px #65352330);
+  filter: drop-shadow(0 2px #67332438);
 }
 .goal b {
   display: block;
-  font: 800 max(14px, 4.45cqw)/1.25 Baloo;
+  font: 800 max(14px, 4.45cqw)/1.25 Pixelify;
 }
 .goal b.long {
   font-size: max(12px, 3.55cqw);
 }
 .progress {
   border: 2px solid #63432c;
-  border-radius: 20px;
   position: relative;
   overflow: hidden;
   text-align: center;
   background: #e6f4d5;
-  font: 800 max(14px, 3.4cqw)/1.25 Nunito;
+  font: 700 max(14px, 3.4cqw)/1.25 Pixelify;
   color: #30462d;
 }
 .goal:nth-child(2) .progress {
@@ -435,7 +425,6 @@ footer {
   padding: 1.5cqw 5px 2.25cqw;
   gap: 0.7cqw;
   background: #ffe3a7;
-  border-radius: max(14px, 3.5cqw);
 }
 #slots div {
   width: calc((61.8cqw - 16px) / 7);
@@ -443,14 +432,12 @@ footer {
   background: #fff8df;
   border: max(1.5px, 0.35cqw) solid #ae7244;
   box-shadow: inset 0 4px #c0855036;
-  border-radius: 1.75cqw;
 }
 #aside {
   pointer-events: auto;
   width: auto;
-  border-radius: 24px;
   height: max(44px, 9.5cqw);
-  font: 800 max(14px, 3.55cqw)/1 Baloo;
+  font: 800 max(14px, 3.55cqw)/1 Pixelify;
   padding: 0 3cqw;
   margin-left: auto;
 }
@@ -497,12 +484,11 @@ button em {
   position: absolute;
   right: -5px;
   bottom: -5px;
-  font: 800 max(12px, 3cqw)/1 Nunito;
+  font: 700 max(12px, 3cqw)/1 Pixelify;
   display: grid;
   place-items: center;
   background: #ff8869;
   border: 2px solid #643826;
-  border-radius: 50%;
   width: max(21px, 5.2cqw);
   height: max(21px, 5.2cqw);
   color: #51291f;
@@ -526,8 +512,7 @@ button em {
   gap: max(4px, 1cqw);
   align-items: center;
   background: var(--mint);
-  border-radius: 24px;
-  font: 800 max(16px, 3.75cqw)/1 Baloo;
+  font: 800 max(16px, 3.75cqw)/1 Pixelify;
   pointer-events: auto;
 }
 #installGame:not([hidden]) {
@@ -542,7 +527,6 @@ button em {
   margin: 0 auto;
   text-align: center;
   padding: max(7px, 1.65cqw) max(10px, 2.5cqw);
-  border-radius: 24px;
   transition: opacity 0.2s;
 }
 #message:empty {
@@ -551,10 +535,7 @@ button em {
 dialog {
   background: var(--cream);
   border: 3px solid #613a24;
-  border-radius: 28px;
-  box-shadow:
-    0 6px #995733,
-    0 10px 24px #3819035e;
+  box-shadow: var(--shadow);
   width: min(430px, 93cqw);
   max-height: 88dvh;
   color: inherit;
@@ -564,17 +545,16 @@ dialog {
 }
 dialog::backdrop {
   background: #36201885;
-  backdrop-filter: blur(3px);
 }
 h1 {
-  font: 800 34px/1 Baloo;
+  font: 800 34px/1 Pixelify;
   margin: 12px 0 16px;
 }
 p {
   line-height: 1.42;
 }
 .action {
-  font: 800 20px Baloo;
+  font: 800 20px Pixelify;
   background: var(--mint);
   padding: 9px 16px 11px;
   width: 100%;
@@ -607,7 +587,7 @@ dialog > .line {
   position: absolute;
   top: 10px;
   right: 12px;
-  font: 800 28px/1 Baloo;
+  font: 800 28px/1 Pixelify;
   width: 38px;
   height: 38px;
 }
@@ -617,9 +597,8 @@ dialog > .line {
   gap: 10px;
 }
 .grid button {
-  font-size: 16px;
+  font: 700 16px Pixelify;
   border: 2px solid #895532;
-  border-radius: 14px;
   padding: 7px 0;
   background: #ffe3a3;
 }
@@ -724,7 +703,6 @@ dialog > .line {
 }
 .mix {
   background: #ffebbe;
-  border-radius: 16px;
   padding: 8px;
   margin: 12px 0;
 }
@@ -733,7 +711,6 @@ dialog > .line {
 }
 .mix button {
   border: 2px solid #774323;
-  border-radius: 12px;
   padding: 6px 12px;
   background: var(--cream);
   font-size: 15px;
@@ -841,7 +818,7 @@ dialog:has(.guide) h1 {
   border-radius: 50%;
   width: 23px;
   text-align: center;
-  font: 800 16px/23px Baloo;
+  font: 800 16px/23px Pixelify;
 }
 .guide img {
   display: block;
@@ -928,7 +905,7 @@ dialog:has(.guide) h1 {
 }
 .lifted {
   transform: translateY(-32px) scale(1.09);
-  filter: drop-shadow(0 16px 6px #40201766);
+  filter: drop-shadow(2px 12px #40201755);
   animation: pickup 0.16s ease-out;
 }
 .settling {
@@ -1015,7 +992,6 @@ dialog:has(.guide) h1 {
   color: #fff9ea;
   background: #452343cf;
   padding: 11px 20px;
-  border-radius: 30px;
 }
 .admiring header,
 .admiring footer {
@@ -1081,5 +1057,29 @@ dialog:has(.guide) h1 {
 @media (prefers-reduced-motion: reduce) {
   #slots .last-space {
     animation: none;
+  }
+}
+#pause,
+#music,
+#sound,
+footer button,
+.round,
+.action,
+#timer,
+#level,
+.goal,
+.nextGoal,
+#slots,
+#message,
+#explore:not(.explored) button,
+dialog,
+.grid button,
+.mix button {
+  border-image: var(--frame);
+  background-clip: padding-box;
+}
+@container (width < 430px) {
+  #level {
+    border-image: none;
   }
 }

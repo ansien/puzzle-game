@@ -30,6 +30,13 @@ async function exercise() {
   }
   game.data.sound = game.data.music = false
   start(1)
+  const checkPixels = (canvas, label) => {
+    check(getComputedStyle(canvas).imageRendering === 'pixelated', label + ' scaling')
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    for (let i = 3; i < data.length; i += 4)
+      check(data[i] === 0 || data[i] === 255, label + ' crisp silhouette')
+  }
+  checkPixels($('target0').querySelector('canvas'), 'goal')
   const world = $('world')
   const middle = world.getBoundingClientRect()
   check(
@@ -125,6 +132,7 @@ async function exercise() {
   event('down')
   await wait()
   check(gestures.held?.p === camera, 'lift')
+  checkPixels(gestures.held.image, 'drag')
   const lifted = gestures.held.image.getBoundingClientRect()
   check(Math.abs(lifted.left + lifted.width / 2 - x) < 1, 'pickup aligned with pointer')
   check(!gestures.pendingLift && gestures.held.image.className === 'lifted', 'steady after pickup')

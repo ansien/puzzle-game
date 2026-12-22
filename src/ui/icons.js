@@ -1,174 +1,44 @@
 const ink = '#452d32',
   white = '#fff9e6',
   gold = '#ffb82c'
-// Warm window light and cooler reflected light on the shaded edges.
-const tint = (color, amount) => {
-  const target = amount > 0 ? [255, 251, 222] : [53, 26, 63]
-  return (
-    '#' +
-    target
-      .map((t, i) => {
-        const n = parseInt(color.slice(1 + i * 2, 3 + i * 2), 16)
-        return Math.round(n + (t - n) * Math.abs(amount))
-          .toString(16)
-          .padStart(2, '0')
-      })
-      .join('')
-  )
-}
-const materials = {
-  round: [
-    'cx=".32" cy=".23" r=".79"',
-    [
-      [0, 0.46],
-      [0.42, 0.07],
-      [0.68, -0.06],
-      [0.91, -0.36],
-      [1, -0.24],
-    ],
-  ],
-  cloth: [
-    'x2=".26" y2="1"',
-    [
-      [0, 0.32],
-      [0.27, 0.05],
-      [0.7, -0.04],
-      [0.94, -0.24],
-      [1, -0.12],
-    ],
-  ],
-  panel: [
-    'x2=".34" y2="1"',
-    [
-      [0, 0.3],
-      [0.08, 0.1],
-      [0.63, 0],
-      [1, -0.2],
-    ],
-  ],
-  tube: [
-    'x2="1" y2="0"',
-    [
-      [0, -0.17],
-      [0.17, 0.23],
-      [0.33, 0.08],
-      [0.57, 0],
-      [0.89, -0.34],
-      [1, -0.18],
-    ],
-  ],
-}
-// Only interface symbols use SVG paint servers.
-let drawingId = 0
-const paint = (color, material, attrs = '') =>
-  /^#[0-9a-f]{6}$/i.test(color) && color !== ink && !attrs.includes('opacity')
-    ? 'url(#' + material + '-' + color.slice(1) + ')'
-    : color
-function lightDrawing(body) {
-  const prefix = 'pt' + ++drawingId + '-',
-    defs = new Map()
-  const shapes = body.replace(/url\(#([a-z]+)-([a-f0-9]{6})\)/gi, (ref, kind, hex) => {
-    const id = prefix + kind + hex
-    if (!defs.has(id)) {
-      const [coords, stops] = materials[kind],
-        tag = coords.startsWith('cx') ? 'radialGradient' : 'linearGradient'
-      const colors = stops
-        .map(
-          ([offset, t, alpha = 1]) =>
-            '<stop offset="' +
-            offset +
-            '" stop-color="' +
-            tint('#' + hex, t) +
-            '" stop-opacity="' +
-            alpha +
-            '"/>',
-        )
-        .join('')
-      defs.set(id, '<' + tag + ' id="' + id + '" ' + coords + '>' + colors + '</' + tag + '>')
-    }
-    return 'url(#' + id + ')'
-  })
-  return (defs.size ? '<defs>' + [...defs.values()].join('') + '</defs>' : '') + shapes
-}
-const path = (d, c = 'none', attr = '') =>
-  '<path d="' + d + '" fill="' + paint(c, 'cloth', attr) + '" ' + attr + '/>'
-const rect = (x, y, w, h, r, c, a = '') =>
-  '<rect x="' +
-  x +
-  '" y="' +
-  y +
-  '" width="' +
-  w +
-  '" height="' +
-  h +
-  '" rx="' +
-  r +
-  '" fill="' +
-  paint(c, h > 2 * w ? 'tube' : 'panel', a) +
-  '" ' +
-  a +
-  '/>'
-const oval = (x, y, w, h, c, a = '') =>
-  '<ellipse cx="' +
-  x +
-  '" cy="' +
-  y +
-  '" rx="' +
-  w +
-  '" ry="' +
-  h +
-  '" fill="' +
-  paint(c, 'round', a) +
-  '" ' +
-  a +
-  '/>'
-
 const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('')
-const bare = 'stroke="none"'
-
 const palette = ['#fa6043', '#20bca5', '#ffae22', '#529af4', '#92c743', '#a575e4', '#fa759a', '#4061ab']
-function svg(body, box = '0 0 100 100', w = 1.65) {
-  return (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
-    box +
-    '" fill="none" stroke="' +
-    ink +
-    '" stroke-width="' +
-    w +
-    '" stroke-linecap="round" stroke-linejoin="round">' +
-    lightDrawing(body) +
-    '</svg>'
-  )
-}
+
+// Draw on a 16-pixel grid so each step scales with the control.
+const path = (d, color = ink) => '<path fill="' + color + '" d="' + d + '"/>'
+const svg = (body) =>
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+  body +
+  '</svg>'
+const speaker = path('M1 6H4V5H5V4H6V3H8V13H6V12H5V11H4V10H1Z')
 const icons = {
-  note:
-    path('M30 66V21L87 8V69H78V31L39 40V78H30Z', ink) +
-    oval(23, 78, 16, 12, ink) +
-    oval(71, 69, 16, 12, ink),
+  note: path('M4 3H9V2H14V12H13V13H10V12H9V10H10V9H12V5H9V6H6V13H5V14H2V13H1V11H2V10H4Z'),
   slash:
-    path('M10 10L90 90', 'none', 'stroke="#fff7de" stroke-width="18"') +
-    path('M10 10L90 90', 'none', 'stroke-width="9"'),
-  pause: rect(23, 14, 19, 72, 6, ink) + rect(58, 14, 19, 72, 6, ink),
-  install: path('M50 8V62M25 38L50 63L75 38M10 65V87H90V65', 'none', 'stroke-width="11"'),
-  sound:
-    path('M9 35H29L57 11V89L29 65H9Z', ink) +
-    path('M69 32Q84 50 69 68M80 18Q104 50 80 82', 'none', 'stroke-width="8"'),
+    '<path d="M2 2L14 14" stroke="' +
+    white +
+    '" stroke-width="3"/><path d="M2 2L14 14" stroke="' +
+    ink +
+    '" stroke-width="1.5"/>',
+  pause: path('M3 2H7V14H3ZM9 2H13V14H9Z'),
+  install: path('M7 1H9V7H12V8H11V9H10V10H9V11H7V10H6V9H5V8H4V7H7ZM1 10H3V13H13V10H15V15H1Z'),
+  sound: speaker + path('M10 6H11V7H12V9H11V10H10ZM12 3H13V4H14V6H15V10H14V12H13V13H12V11H13V5H12Z'),
   mute:
-    path('M9 35H29L57 11V89L29 65H9Z', ink) +
-    path('M68 39L92 63M68 63L92 39', 'none', 'stroke-width="7"'),
+    speaker +
+    path('M10 6H11V7H12V6H13V5H15V7H14V8H13V9H14V10H15V11H13V10H12V9H11V10H10V11H9V9H10V8H9V6Z'),
   timer:
-    rect(41, 2, 18, 17, 3, ink) +
-    oval(50, 56, 39, 39, gold, 'stroke-width="7"') +
-    path('M50 32V56L65 67', 'none', 'stroke-width="7"'),
-  undo: path('M43 7 6 39 43 70V50Q77 46 86 83Q103 27 43 27Z', white, 'stroke-width="6"'),
+    path('M6 0H10V2H9V3H12V4H13V6H15V12H13V14H11V15H5V14H3V12H1V6H3V4H5V3H7V2H6Z') +
+    path('M5 5H11V6H13V12H11V13H5V12H3V6H5Z', gold) +
+    path('M7 6H9V9H11V11H7Z'),
+  undo:
+    path('M6 1H8V4H12V5H14V7H15V14H12V12H11V10H8V13H6V12H5V11H4V10H3V9H2V8H1V6H2V5H3V4H4V3H5V2H6Z') +
+    path('M6 4H7V6H12V7H13V10H12V9H11V8H7V10H6V9H5V8H4V7H3V6H5V5H6Z', white),
   hint:
-    path('M37 68C34 57 19 53 19 34A31 31 0 0 1 81 34C81 53 66 57 63 68Z', white, 'stroke-width="5"') +
-    path('M40 77H60M44 87H56M49 66V47L39 37M49 47L60 37', 'none', 'stroke-width="6"') +
-    oval(35, 25, 5, 7, gold, bare),
+    path('M5 1H11V2H13V4H14V8H13V9H12V10H11V13H5V10H4V9H3V8H2V4H3V2H5ZM6 14H10V15H6Z') +
+    path('M5 3H11V4H12V8H11V9H10V11H9V8H10V7H11V6H9V7H7V6H5V7H6V8H7V11H6V9H5V8H4V4H5Z', white),
   lock:
-    path('M27 48V32A23 23 0 0 1 73 32V48', 'none', 'stroke-width="10"') +
-    rect(14, 42, 72, 51, 9, '#ffecbc', 'stroke-width="5"') +
-    path('M50 62v12', 'none', 'stroke-width="11"'),
+    path('M5 1H11V2H12V3H13V7H15V15H1V7H3V3H4V2H5ZM5 7H11V4H10V3H6V4H5Z') +
+    path('M3 9H13V13H3Z', white) +
+    path('M7 10H9V12H7Z'),
 }
 const ico = (k) => svg(icons[k])
 

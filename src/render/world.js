@@ -1,3 +1,4 @@
+import { roomPixelDensity } from './camera.js'
 import { names } from '../game/collectibles.js'
 import { contactRadius } from '../game/placement.js'
 import { pieceMesh } from './models.js'
@@ -11,7 +12,7 @@ let gpu
 function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
   // Four world units per pixel keeps the grid fixed across zoom and device
   // pixel ratios. CSS scales the finished room, including its undo snapshots.
-  density = Math.min(density, 0.25)
+  density = Math.min(density, roomPixelDensity)
   if (!gpu) {
     const gl = canvas.getContext('webgl2', { alpha: false })
     if (!gl) return roomRenderer(canvas, view, spec, pieces, density, 1)

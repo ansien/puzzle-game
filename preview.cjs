@@ -12,7 +12,7 @@ function preview(index, camera, filled = false, item = false, size = 144) {
     },
   }
   const { W, H } = item
-    ? modelPreview({ getContext: () => ctx }, index, camera, size)
+    ? modelPreview({ getContext: () => ctx }, index, camera, size, 2)
     : roomRenderer(
         { getContext: () => ctx },
         camera,

@@ -83,7 +83,7 @@ function buildDesktop(assets) {
     )
   fs.writeFileSync(
     'Pocket Tidy.html',
-    page + '\n<!--\n' + read('baloo-2-license.txt') + '\n' + read('nunito-license.txt') + '\n-->',
+    page + '\n<!--\n' + read('pixelify-sans-license.txt') + '\n' + read('nunito-license.txt') + '\n-->',
   )
 }
 if (require.main === module) build()

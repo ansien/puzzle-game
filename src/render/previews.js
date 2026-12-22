@@ -10,7 +10,7 @@ const showTop = new Set([
     ' ',
   ),
 ])
-function modelPreview(canvas, k, v, size = 160) {
+function modelPreview(canvas, k, v, size = 26, samples = 1) {
   const model = meshBuilder()
   const top = showTop.has(names[k])
   model.add(itemMesh(names[k], v), 0, 0, 0, top ? -0.65 : -0.48, 60, top ? -0.82 : 0.17)
@@ -28,7 +28,7 @@ function modelPreview(canvas, k, v, size = 160) {
     }
   const w = Math.max(r - l, b - t) * 1.085
   const view = { width: w, height: w, left: (l + r - w) / 2, upper: (t + b - w) / 2 }
-  return roomRenderer(canvas, view, { preview: model.faces }, [], size / w)
+  return roomRenderer(canvas, view, { preview: model.faces }, [], size / w, samples)
 }
 const previewCache = new Map()
 function renderPreviews(root) {
