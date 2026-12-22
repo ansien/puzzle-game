@@ -1,3 +1,4 @@
+import { basin } from './water.js'
 // All decorative edging finishes level with (or below) the playable top.
 export function furnishing(m, b, { layout }, { accent, detail, wood, oak, cream, trim, ink }) {
   const { box: B, disc: D, egg: E } = m
@@ -29,17 +30,20 @@ export function furnishing(m, b, { layout }, { accent, detail, wood, oak, cream,
       const brew = style === 'brew'
       oval(0, z - 13, brew ? ink : accent, 0, Math.min(43, z * 0.38))
       oval(z - 13, z - 0.3, brew ? trim : cream)
-      oval(z - 5, z, brew ? '#7ecc85' : '#5ecfdc', 20)
-      for (let i = 0; i < 8; i++) {
-        const angle = (i * Math.PI) / 4
-        D(
-          u + (a - 49) * Math.cos(angle),
-          v + (c - 49) * Math.sin(angle),
-          z,
-          6 + (i % 3) * 3,
-          0.3,
-          brew ? '#c3ef79' : '#9de9ed',
-        )
+      if (!brew) basin(m, u, v, z, a - 20, c - 20)
+      else {
+        oval(z - 5, z, '#7ecc85', 20)
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * Math.PI) / 4
+          D(
+            u + (a - 49) * Math.cos(angle),
+            v + (c - 49) * Math.sin(angle),
+            z,
+            6 + (i % 3) * 3,
+            0.3,
+            '#c3ef79',
+          )
+        }
       }
     } else if (style === 'cloud') {
       oval(0, z - 9, '#b4d7f0', 11)

@@ -261,7 +261,15 @@ for (let level = 1; level <= levels; level++) {
         catalog[s.room].title + ' opening match',
       )
     }
-    assert(total >= 50)
+    assert.equal(total, 85 + level)
+    assert(
+      s.pieces.filter((p) => p.cover != null).length >= 8,
+      'buried items in ' + catalog[s.room].title,
+    )
+    assert(
+      s.pieces.some((p) => p.cover != null && p.position.kind !== 'floor'),
+      'furniture piles in ' + catalog[s.room].title,
+    )
     const { peak, depth, fraction } = difficulty(level)
     assert(peak < max)
     assert(Math.abs(s.pieces.filter((p) => p.pile != null).length - total * fraction) < 3)

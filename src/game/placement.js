@@ -280,7 +280,7 @@ function arrange(group, random) {
         : !p.layer
           ? 0
           : sign * (p.layer % 2 ? 1 : -0.55) * (random() * 0.36 + 0.28) * r
-    const x = required ? spread : spread * 1.95
+    const x = required ? spread : spread * 1.38
     p.offset = [forward + x / 2, forward - x / 2, rise, p.size]
     if (fork && !i) continue
     const h = base * r
@@ -440,21 +440,19 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
         continue
       }
       let best = -1
-      for (let trial = 0; trial < 80; trial++) {
-        const pool = trial % 3 && tops.length ? tops : floor
+      for (let trial = 0; trial < 120; trial++) {
+        const pool = trial % 5 && tops.length ? tops : floor
         const spot = pool[Math.floor(random() * pool.length)]
         const entry = candidate(spot)
         if (!entry) continue
         const priority =
           spot.kind === 'floor'
             ? 1
-            : group.length > 1 && spot.kind !== 'cabinet'
-              ? soft && ['seat', 'bed'].includes(spot.kind)
+            : soft && ['seat', 'bed'].includes(spot.kind)
+              ? 10
+              : group.length > 1
                 ? 8
-                : 5
-              : spot.kind === 'cabinet'
-                ? 1.8
-                : 1.15
+                : 4
         const offset = spot.u - spot.v
         const zone = Math.abs(offset) < area.width * 0.255 ? 0 : Math.sign(offset)
         const weight =
@@ -465,7 +463,10 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
                 ? 5
                 : 3
               : 1
-        const score = (entry.clearance + 0.35) * priority * weight * (0.8 + random() * 0.4)
+        // Prefer neighbors close enough to form clusters. The candidate
+        // checks still protect the hit area and each physical footprint.
+        const cluster = 1 / (1 + Math.abs(entry.clearance - 0.57))
+        const score = cluster * priority * weight * (0.8 + random() * 0.4)
         if (score > best) {
           best = score
           selected = entry

@@ -37,9 +37,10 @@ function candidateRun(level, random, trial) {
     pieces = []
   let id = 0
   const { peak } = difficulty(level)
+  // Spread the extra clutter across the room's existing categories.
+  const budget = 85 + level
   order.forEach((k, i) => {
-    totals[k] =
-      Math.max(5, Math.round(57 / order.length), i < 4 ? peak + 2 : 0) + Math.floor(random() * 2)
+    totals[k] = Math.floor(budget / order.length) + Number(i < budget % order.length)
     for (let v = 0; v < totals[k]; v++) pieces.push({ id: id++, k, v: (v + chapter) % 8 })
   })
   const run = {

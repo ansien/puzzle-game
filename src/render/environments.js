@@ -1,3 +1,4 @@
+import { waterfront } from './water.js'
 // The play plane stays at z=0. Inlaid markings sit just below it so they
 // never cover thin items or need separate collision shapes.
 export function environment(m, spec, { wall, accent, detail, wood, oak, cream, trim, ink }) {
@@ -105,6 +106,19 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
   }
   if (open) {
     B(0, 0, -103, 9000, 9000, 200, water ? '#48accc' : sky)
+    if (view === 'space' || view === 'cloud') {
+      for (let i = 0; i < 74; i++) {
+        const x = ((i * 347) % 3160) - 830,
+          y = ((i * 193) % 3060) - 860
+        if (x > 0 && y > 0) continue
+        const r = i % 6 === 0 ? 13 : 5
+        D(x, y, -2, r, 1, cream, r, 4)
+      }
+      if (view === 'space') {
+        E(-211, 628, 13, 121, 121, 121, '#be87bc', 24)
+        m.hoop(-211, 628, 16, 185, 173, 10, '#ffc980')
+      }
+    }
     if (grass || view === 'street' || view === 'festival') {
       for (let i = 0; i < 14; i++) {
         const j = i * 174 + 65
@@ -124,32 +138,43 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
           B(6, j, 56, 12, 159, 112, cream, 5)
         }
       }
-      if (view !== 'court') {
-        for (let i = 0; i < 9; i++) {
-          const x = 117 + i * 183
-          circle(
-            x,
-            x + 260 * Math.sin(i),
-            142 + (i % 3) * 35,
-            view === 'street' ? '#f4d5a5' : grass ? '#adc77e' : '#8c79a0',
-            -0.34,
-          )
+      if (view === 'street' || view === 'festival') {
+        // Cobbles in alternating courses, with lanterns under the festival eaves.
+        for (let i = 0; i < 20; i++)
+          for (let j = 0; j < 12; j++) {
+            const x = j * 204 + (i % 2 ? 102 : 0)
+            stripe(x, 52 + i * 105, 199, 99, night ? '#80779a' : '#f3d09d', -0.34)
+          }
+        for (let i = 0; i < 14; i++) {
+          const x = 89 + i * 167,
+            h = 244 + 45 * Math.cos(i * 1.57)
+          for (const [u, v] of [
+            [x, -36],
+            [-36, x],
+          ]) {
+            E(u, v, h, 40, 40, 55, i % 2 ? accent : '#ffc769')
+            D(u, v, h + 51, 23, 11, trim)
+            D(u, v, h - 51, 23, 11, trim)
+            D(u, v, h - 71, 6, 33, oak)
+          }
+        }
+      } else if (view !== 'court') {
+        // Small tufts and low blooms instead of a line of identical discs.
+        for (let i = 0; i < 84; i++) {
+          const x = 84 + ((i * 443) % 1900),
+            y = 67 + ((i * 673) % 1770)
+          if (Math.abs(x - y) > 1500) continue
+          for (const s of [-1, 1])
+            B(x + s * 7, y, -0.73, 9, 24, 1, view === 'dusk' ? '#dca459' : '#70ac59', 0, s * 0.58)
+          if (i % 4 === 0) {
+            for (let j = 0; j < 5; j++)
+              D(x + 10 * Math.cos(j * 1.257), y + 10 * Math.sin(j * 1.257), -0.64, 7, 1, cream, 7, 7)
+            D(x, y, -0.56, 7, 1, '#eeb942', 7, 8)
+          }
         }
       }
     } else if (water || view === 'pool') {
-      for (let i = 0; i < 24; i++) {
-        const x = i * 117
-        for (const [u, v] of [
-          [x, -80 - (i % 4) * 85],
-          [-100 - (i % 4) * 89, x],
-        ])
-          B(u, v, -2, 118, 12, 2, '#9de9ee', 0, -0.7)
-        if (view === 'reef' || view === 'pier') {
-          const y = 70 + ((i * 379) % 1320)
-          stripe(x, y, 95, 6, '#a0e3de')
-          stripe(x + 29, y + 17, 42, 4, '#a0e3de')
-        }
-      }
+      waterfront(m, view)
     } else if (view === 'cloud' || view === 'space') {
       for (let i = 0; i < 22; i++) {
         const t = i * 129
@@ -175,11 +200,19 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
         B(j ? depth : x, j ? x : depth, z, j ? 6 : w, j ? w : 6, h, c)
       }
       panel(1500, 26, 3000, 52, city ? ink : wood, 17)
+      if (view === 'tiles' || view === 'lab') {
+        for (let i = 0; i < 20; i++) {
+          panel(i * 126 + 65, 95, 121, 82, i % 2 ? detail : accent, 10)
+          panel(i * 126 + 65, 94, 38, 38, cream, 14)
+        }
+      }
       if (city) {
         for (let i = 0; i < 19; i++) {
           const x = i * 147 + 75,
             h = 123 + (((i + 2 * j) * 97) % 176)
           panel(x, h / 2, 135, h, i % 2 ? '#7c9cb3' : '#96aec5')
+          panel(x, h + 12, 65, 28, '#7799b6')
+          if (i % 3) panel(x + 21, h + 46, 6, 51, ink)
           for (let k = 70; k < h - 14; k += 53) panel(x, k, 88, 19, '#bde6ed', 11)
           if (i % 3 === 0) panel(x, 570, 21, 1140, cream, 16)
         }
@@ -196,6 +229,13 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
           panel(i * 130 + 5, 497, 9, 890, detail, 11)
         }
         panel(1500, 170, 3000, 15, cream, 13)
+        for (let i = 0; i < 6; i++) {
+          const x = 332 + i * 390
+          panel(x, 290, 58, 136, trim, 15)
+          panel(x, 293, 76, 88, '#ffde87', 20)
+          for (const h of [248, 339]) panel(x, h, 86, 11, '#cc8639', 21)
+          panel(x, 293, 42, 73, '#fff6ca', 24)
+        }
       } else if (view === 'brick' || view === 'lodge') {
         for (let i = 0; i < 10; i++)
           panel(1500, i * 80 + 69, 3000, 76, view === 'brick' ? '#d48162' : wood)
@@ -207,7 +247,29 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
           const x = 482 + 620 * i
           panel(x, 320, 463, 347, wood)
           panel(x, 320, 431, 315, night ? '#595893' : '#98dded', 12)
-          panel(x, 320, 16, 317, cream, 16)
+          const shape = (offset, h, r, height, color) =>
+            E(j ? 16 : x + offset, j ? x + offset : 16, h, j ? 2 : r, j ? r : 2, height, color, 10)
+          shape(95, 393, 40, 40, night ? '#fff5cd' : '#ffdd72')
+          for (let k = -2; k <= 2; k++)
+            shape(
+              k * 61,
+              173,
+              82,
+              48 + 26 * Math.sin(i + 3 * k),
+              night ? '#514977' : k % 2 ? '#68b596' : '#8eca83',
+            )
+          if (!night) {
+            shape(-97, 353, 75, 19, '#e4faff')
+            shape(-84, 371, 39, 25, '#e4faff')
+          }
+          if (['day', 'stars', 'shop', 'parlor', 'loft'].includes(view)) {
+            for (const sign of [-1, 1]) {
+              panel(x + sign * 210, 325, 51, 349, accent, 22)
+              panel(x + sign * 191, 325, 14, 349, detail, 23)
+              panel(x + sign * 207, 286, 56, 17, cream, 25)
+            }
+          }
+          panel(x, 320, 16, 317, cream, 17)
           panel(x, 305, 431, 14, cream, 16)
           panel(x, 149, 492, 22, oak, 21)
         }

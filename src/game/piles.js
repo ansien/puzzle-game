@@ -5,13 +5,13 @@ import { flatItems, smallItems, height } from './placement.js'
 // Minimum peak occupancy on a normal solve, before any Move Aside bonus.
 export function difficulty(level) {
   const [end, fraction, depth, min, max] = [
-    [2, 0.4, 2, 1, 2],
-    [5, 0.5, 3, 2, 3],
-    [12, 0.6, 3, 3, 4],
-    [24, 0.65, 4, 3, 5],
-    [36, 0.7, 4, 4, 5],
-    [48, 0.75, 5, 4, 6],
-    [60, 0.8, 5, 5, 6],
+    [2, 0.56, 2, 1, 2],
+    [5, 0.64, 3, 2, 3],
+    [12, 0.7, 3, 3, 4],
+    [24, 0.74, 4, 3, 5],
+    [36, 0.78, 4, 4, 5],
+    [48, 0.81, 5, 4, 6],
+    [60, 0.84, 5, 5, 6],
   ].find(([last]) => level <= last)
   return { fraction, depth, peak: max - ((end - level) % (max - min + 1)) }
 }
