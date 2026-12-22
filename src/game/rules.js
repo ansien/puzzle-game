@@ -1,7 +1,7 @@
 import { names } from './collectibles.js'
 import { catalog, roomsPerChapter } from './catalog.js'
 import { settlePiles, height, fitToArea, furnish, placeDisplayItem } from './placement.js'
-import { buildPiles, difficulty, uncover } from './piles.js'
+import { buildPiles, difficulty, topOf, uncover } from './piles.js'
 const edition = 9
 function createRun(level, random = Math.random) {
   for (let trial = 0; trial < 20; trial++) {
@@ -99,24 +99,15 @@ function upgradeDeal(run, history = []) {
   }
   return run
 }
-function freeMatch(s) {
-  let best,
-    remaining = Infinity
-  // Scan backwards to preserve the existing board order on equal progress.
-  for (let i = s.pieces.length - 1; i >= 0; i--) {
-    const p = s.pieces[i],
-      k = p.k
-    if (p.cover != null || !s.goals.includes(k)) continue
-    const left = s.totals[k] - s.counts[k]
-    if (
-      left > 0 &&
-      (!best || left < remaining || (left === remaining && s.counts[k] > s.counts[best.k]))
-    ) {
-      best = p
-      remaining = left
-    }
+function copyRun(s) {
+  return {
+    ...s,
+    pieces: s.pieces.map((p) => ({ ...p })),
+    goals: s.goals.slice(),
+    queue: s.queue.slice(),
+    counts: s.counts.slice(),
+    tray: s.tray.slice(),
   }
-  return best
 }
 function move(s, id) {
   const i = s.pieces.findIndex((o) => o.id === id)
@@ -164,14 +155,7 @@ function solve(s, limit) {
     .sort((a, b) => a.cost - b.cost || a.later - b.later)
   for (const { chain, cost } of choices) {
     if (!chain.length || s.tray.length + cost > limit) continue
-    const next = {
-      ...s,
-      pieces: s.pieces.map((p) => ({ ...p })),
-      goals: s.goals.slice(),
-      queue: s.queue.slice(),
-      counts: s.counts.slice(),
-      tray: s.tray.slice(),
-    }
+    const next = copyRun(s)
     const path = []
     for (const p of chain) {
       move(next, p.id)
@@ -183,11 +167,32 @@ function solve(s, limit) {
   }
   return null
 }
-function hintPiece(s, capacity = 7) {
-  const match = freeMatch(s)
-  if (match || !s.queue) return match
-  const path = solve(s, capacity - 1)
-  return path && s.pieces.find((p) => p.id === path[0])
+function hintTarget(s, capacity = 7) {
+  // Rank goals before checking visibility. Prefer an exposed match on ties.
+  const remaining = (k) => s.totals[k] - s.counts[k]
+  const targets = s.pieces
+    .filter((p) => s.goals.includes(p.k) && remaining(p.k) > 0)
+    .reverse()
+    .sort(
+      (a, b) =>
+        remaining(a.k) - remaining(b.k) ||
+        s.counts[b.k] - s.counts[a.k] ||
+        Number(a.cover != null) - Number(b.cover != null),
+    )
+  const tried = new Set()
+  for (const target of targets) {
+    const piece = topOf(target, s.pieces)
+    if (s.goals.includes(piece.k)) return { piece, target }
+    if (!s.queue || s.tray.length >= capacity - 1 || tried.has(piece.id)) continue
+    tried.add(piece.id)
+    // Only spend tray space if the room can still be finished.
+    const next = copyRun(s)
+    move(next, piece.id)
+    if (solve(next, capacity - 1)) return { piece, target }
+  }
+}
+function hintPiece(s, capacity) {
+  return hintTarget(s, capacity)?.piece
 }
 function rating(seconds) {
   return seconds <= 300 ? 3 : seconds <= 420 ? 2 : 1
@@ -198,4 +203,4 @@ function timeText(seconds) {
     .join(':')
 }
 
-export { edition, createRun, deal, upgradeDeal, move, solve, hintPiece, rating, timeText }
+export { edition, createRun, deal, upgradeDeal, move, solve, hintTarget, hintPiece, rating, timeText }

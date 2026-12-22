@@ -58,6 +58,26 @@ assert.equal(hintPiece({ ...hintState, totals: [9, 7], counts: [7, 6] }), glasse
 assert.equal(hintPiece({ ...hintState, totals: [9, 7], counts: [7, 5] }), key)
 assert.equal(hintPiece({ ...hintState, goals: [null, 1] }), glasses)
 assert.equal(hintPiece({ ...hintState, goals: [null, null] }), undefined)
+// Pool Party: all three remaining goggles are buried, but towels are exposed.
+const pool = {
+  goals: [0, 1],
+  totals: [8, 8, 3],
+  counts: [5, 0, 0],
+  queue: [2],
+  tray: [],
+  pieces: [
+    ...Array.from({ length: 3 }, (_, id) => ({ id, k: 0, cover: id + 3 })),
+    ...Array.from({ length: 3 }, (_, i) => ({ id: i + 3, k: 2 })),
+    ...Array.from({ length: 8 }, (_, i) => ({ id: i + 6, k: 1 })),
+  ],
+}
+const beforeHint = structuredClone(pool)
+const blocker = hintPiece(pool)
+assert.equal(blocker.k, 2)
+assert.deepStrictEqual(pool, beforeHint)
+assert.equal(hintPiece(pool, 1).k, 1)
+move(pool, blocker.id)
+assert.equal(hintPiece(pool).k, 0)
 for (let k = 0; k < names.length; k++) {
   let data
   const canvas = {

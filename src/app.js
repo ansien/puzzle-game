@@ -10,7 +10,7 @@ import { topOf, uncover } from './game/piles.js'
 import { dropTargets, piecePose } from './game/placement.js'
 import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
-import { createRun, move, hintPiece, timeText } from './game/rules.js'
+import { createRun, move, hintTarget, timeText } from './game/rules.js'
 import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from './game/progress.js'
 
 export function createGame(renderRoom) {
@@ -201,7 +201,7 @@ export function createGame(renderRoom) {
   function highlightMatch() {
     cancelGesture()
     setAside(false)
-    const p = hintPiece(game.run, capacity())
+    const { piece: p, target } = hintTarget(game.run, capacity()) ?? {}
     if (!p) {
       say('Undo a move to free up space.')
       return false
@@ -211,9 +211,9 @@ export function createGame(renderRoom) {
     if (board.scale > 1) board.centerOn(game.glint.getBoundingClientRect())
     game.glint.classList.add('glow')
     say(
-      game.run.goals.includes(p.k)
+      p === target
         ? 'Tap the glowing item'
-        : 'Store ' + names[p.k].toLowerCase() + ' to uncover a goal',
+        : 'Remove ' + names[p.k].toLowerCase() + ' to reach ' + names[target.k].toLowerCase(),
     )
     return true
   }
