@@ -141,31 +141,7 @@ const plans = catalog.map((spec) =>
     .join('|'),
 )
 assert.equal(new Set(plans).size, levels, 'Every level needs its own playable floor plan')
-const views = [
-  [402, 690, 138, 559],
-  [390, 844, 142, 763],
-  [735, 775, 148, 678],
-  [1082, 774, 109, 665],
-  [844, 390, 64, 319],
-  [1920, 1080, 110, 952],
-  [473, 1028, 153, 944],
-  [540, 780, 150, 690],
-]
-const { Worker } = require('node:worker_threads')
-const { availableParallelism } = require('node:os')
-const stride = Math.min(availableParallelism(), levels, 8)
-const runsPerRoom = 20
-let completed = 0
-console.log('Testing', levels * runsPerRoom, 'deals across', stride, 'workers')
-for (let first = 1; first <= stride; first++) {
-  const worker = new Worker(require.resolve('./simulations.cjs'), {
-    workerData: { first, stride, runsPerRoom, views },
-  })
-  worker.once('exit', (code) => {
-    assert.equal(code, 0, 'Simulation worker failed')
-    console.log('Simulation workers passed:', ++completed, '/', stride)
-  })
-}
+const { views } = require('./run-simulations.cjs')
 
 const portraitLounge = roomCamera(2, 473, 1028, 153, 944)
 assert(portraitLounge.width >= 1040)

@@ -10,6 +10,7 @@ for (const item of JSON.parse(read('manifest.webmanifest')).icons)
   assert.equal(fs.readFileSync('dist/' + item.src).readUInt32BE(16), parseInt(item.sizes))
 
 require('./tests/progress.cjs')
+if (process.argv[2] !== '--core') require('./tests/run-simulations.cjs').simulate()
 require('./tests/game.cjs')
 require('./tests/cues.cjs')
 require('./tests/music.cjs')
