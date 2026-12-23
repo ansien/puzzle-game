@@ -6,6 +6,7 @@ export async function checkFeedback(app, check) {
   const { game, start, draw, back } = app
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  game.data.best = {}
   start(1)
   const stored = game.run.pieces
     .filter((p) => p.cover == null && !game.run.goals.includes(p.k) && p.k !== game.run.ending)
@@ -103,6 +104,17 @@ export async function checkFeedback(app, check) {
     'win dialog',
   )
   check(document.querySelector('.story').textContent.includes('surprise birthday party'), 'story page')
+  const reward = $('panel').querySelector('[data-cmd="furnish"]')
+  check(
+    reward?.dataset.reward === 'pouf' && reward.querySelector('canvas'),
+    'first win shows furniture reward',
+  )
+  reward.click()
+  check(
+    $('homeDock').querySelector('[data-furniture="pouf"][aria-pressed="true"]'),
+    'new reward ready to place',
+  )
+  $('homeTop').querySelector('[data-home="done"]').click()
   document.querySelector('[data-cmd="levels"]').click()
   document.querySelector('[data-cmd="story"]').click()
   check(document.querySelector('.story').textContent.includes('Pip'), 'read completed story')

@@ -144,8 +144,10 @@ export function bindGestures(game, board, { collect, cues, sync }) {
     board.finishFall()
     game.panelPress = false
     if (points.size === 0) {
-      selected = board.visibleItem(e.clientX, e.clientY)
-      if (game.home && !selected && !game.home.placing())
+      selected = game.home?.editor
+        ? game.home.editor.pick(e.clientX, e.clientY)
+        : board.visibleItem(e.clientX, e.clientY)
+      if (game.home && !game.home.editor && !selected && !game.home.placing())
         selected = board.assistedTap(e.clientX, e.clientY)
       if (!selected && game.glint?.isConnected && game.glint.classList.contains('glow')) {
         const b = game.glint.getBoundingClientRect()
@@ -196,6 +198,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
 
       board.zoom((board.scale * span()) / a, (u.x + v.x) / 2, (u.y + v.y) / 2, tx / 2, ty / 2)
     } else if (drag) {
+      if (game.home?.editor && selected) return game.home.editor.drag(selected, p.x, p.y, p)
       if (game.home && selected) return game.home.drag(+selected.dataset.id, p.x, p.y)
       board.pan(tx, ty)
     }
@@ -203,6 +206,11 @@ export function bindGestures(game, board, { collect, cues, sync }) {
   space.onpointerup = (e) => {
     const p = points.get(e.pointerId)
     if (!points.delete(e.pointerId)) return
+    if (game.home?.editor) {
+      if (!drag) game.home.editor.tap(selected, e.clientX, e.clientY)
+      else if (selected) game.home.editor.drop(selected, e.clientX, e.clientY, p)
+      return
+    }
     if (game.home) {
       if (!drag) game.home.tap(selected, e.clientX, e.clientY)
       else if (selected) game.home.drop(+selected.dataset.id, e.clientX, e.clientY)
@@ -232,6 +240,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
     if (points.has(e.pointerId)) cancelGesture()
   }
   space.onclick = (e) => {
+    if (game.home?.editor) return
     if (game.home && e.detail === 0) return game.home.tap(e.target.closest('.item'))
     if (e.detail === 0) collect(e.target.closest('.item'))
   }

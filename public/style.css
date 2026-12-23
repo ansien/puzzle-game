@@ -1382,6 +1382,52 @@ dialog,
 #homeHud [data-home='paper'] {
   flex: 1;
 }
+#homeHud [data-home='furniture'],
+#homeHud [data-home='treasures'],
+#homeHud [data-home='place'] {
+  background: var(--mint);
+  flex: 1;
+}
+#homeHud .homeTools:has(button:nth-child(4)) button {
+  padding-inline: 4px;
+  font-size: clamp(12px, 3.55cqw, 17px);
+}
+#homeHud .homeTools span {
+  flex: 1;
+}
+#homeHud button:disabled {
+  opacity: 0.55;
+}
+#homeHud [data-furniture] {
+  position: relative;
+}
+#homeHud [data-furniture] span {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border-radius: 50%;
+  background: #24645f;
+  color: white;
+  font: 700 12px/16px sans-serif;
+  width: 16px;
+}
+#furnitureMark {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border: 3px dashed #fff7de;
+  box-shadow: 0 0 0 3px #137e74;
+  background: #68dcc250;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.ghost.furnitureGhost {
+  width: 70px;
+  height: 24px;
+}
+.ghost.furnitureGhost canvas {
+  opacity: 0.85;
+}
 .cabinet {
   margin: 5px 0 8px;
 }

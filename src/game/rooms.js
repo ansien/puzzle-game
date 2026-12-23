@@ -24,16 +24,6 @@ const tree = (u, v) => prop('tree', u, v, 288, 288, 369)
 const drum = (u, v, size, z) => round(u, v, size, size, z, 'drum')
 const rock = (u, v, size, z) => round(u, v, size, size, z, 'rock')
 const plans = {
-  house: [
-    ...sofa(495, 264),
-    prop('lamp', 110, 198, 180),
-    shelf(112, 559, 'books', true),
-    { ...round(634, 661, 433, 374, 111), id: 'coffee' },
-    seat(960, 584, 241, 282),
-    prop('plant', 898, 245, 196),
-    crate(974, 1330, 248, 255, 140),
-    table(1373, 1138, 356, 229, 125),
-  ],
   study: [
     { ...table(489, 629, 398, 515, 164), id: 'main' },
     ...chair(830, 629),
@@ -441,7 +431,6 @@ const lounge = () => [prop('plant', 144, 927, 221), round(498, 1259, 375, 375, 1
 const treasure = () => [island(234, 982, 315, 465, 202, 'chest'), rock(553, 1302, 285, 71)]
 const lab = () => [prop('flask', 149, 915, 201, 201, 323), round(463, 1220, 409, 409, 163, 'metal')]
 const wings = {
-  house: [windowSeat(), [shelf(125, 1170, 'piano', true), seat(440, 1170, 210, 317)]],
   study: [library(), reading()],
   bedroom: [vanity(), wardrobe()],
   lounge: [windowSeat(), [shelf(142, 941, 'piano', true), seat(471, 1248, 346, 321)]],
@@ -541,6 +530,47 @@ for (const [key, boxes] of Object.entries(plans)) {
   })
 }
 
+// Stable keys keep saved layouts independent of the order of the catalog.
+// The starting coordinates match houses saved before furniture could move.
+function furnishing(key, label, model, wins = 0) {
+  const parts = Array.isArray(model) ? model : [model]
+  return {
+    key,
+    label,
+    wins,
+    parts: parts.map((part, i) => ({ ...part, key, id: i ? key + '-' + i : key })),
+  }
+}
+export const homeFurniture = [
+  furnishing('sofa', 'Sofa', sofa(495, 264)),
+  furnishing('lamp', 'Reading lamp', prop('lamp', 110, 198, 164)),
+  furnishing('books', 'Bookcase', shelf(112, 559, 'books', true)),
+  furnishing('coffee', 'Coffee table', round(634, 661, 433, 374, 111)),
+  furnishing('stool', 'Footstool', seat(960, 584, 241, 282)),
+  furnishing('plant', 'Houseplant', prop('plant', 898, 245, 196)),
+  furnishing('crate', 'Wooden crate', crate(974, 1330, 248, 255, 140)),
+  furnishing('desk', 'Writing desk', table(1373, 1138, 356, 229, 125)),
+  furnishing('bench', 'Window seat', seat(169, 985, 191, 425)),
+  furnishing('side', 'Side table', round(508, 1353, 249, 249, 122)),
+  furnishing('piano', 'Piano', { ...shelf(1253, 125, 'piano'), w: 339 }),
+  furnishing('pianoSeat', 'Piano bench', seat(1253, 440, 276, 183)),
+  furnishing('pouf', 'Striped pouf', round(0, 0, 204, 204, 96, 'stripe'), 1),
+  furnishing('chair', 'Reading chair', chair(0, 0), 3),
+  furnishing('easel', 'Paint easel', prop('easel', 0, 0, 302, 214, 348), 5),
+  furnishing('kennel', 'Pip’s kennel', prop('kennel', 0, 0, 352, 310, 288), 9),
+  furnishing('vinyl', 'Record table', round(0, 0, 272, 272, 132, 'vinyl'), 12),
+  furnishing('mirror', 'Dressing mirror', prop('mirror', 0, 0, 172, 298, 358), 15),
+  furnishing('clock', 'Grandfather clock', prop('clock', 0, 0, 242, 196, 396), 20),
+  furnishing('chess', 'Chess table', round(0, 0, 322, 322, 130, 'chess'), 25),
+  furnishing('drum', 'Festival drum', drum(0, 0, 245, 146), 30),
+  furnishing('arcade', 'Arcade cabinet', prop('arcade', 0, 0, 293, 275, 359), 35),
+  furnishing('palm', 'Island palm', prop('palm', 0, 0, 298, 298, 374), 40),
+  furnishing('hearth', 'Fireplace', prop('hearth', 0, 0, 392, 226, 314), 45),
+  furnishing('scope', 'Telescope', prop('scope', 0, 0, 361, 253, 340), 50),
+  furnishing('cloud', 'Cloud seat', round(0, 0, 295, 295, 109, 'cloud'), 55),
+  furnishing('throne', 'Birthday throne', prop('throne', 0, 0, 308, 291, 344), 60),
+]
+plans.house = homeFurniture.filter((item) => !item.wins).flatMap((item) => item.parts)
 export function roomGeometry(spec) {
-  return plans[spec.layout]
+  return spec.furniture ?? plans[spec.layout]
 }

@@ -5,6 +5,7 @@ import { itemImage } from './gestures.js'
 import { levels } from '../game/catalog.js'
 import { $ } from './dom.js'
 import { sparkle } from './motion.js'
+import { furnitureEditor } from './furniture.js'
 
 export function homeControls(
   game,
@@ -15,7 +16,7 @@ export function homeControls(
     { house } = data
   const hud = $('homeHud'),
     dock = $('homeDock')
-  let scene, selected, page, press, ghost, lifted
+  let scene, selected, page, press, ghost, lifted, editor
   const button = (cmd, text) => '<button data-home="' + cmd + '">' + text + '</button>'
   const placed = (id) => scene.pieces.find((p) => p.id === id)
   function controls(message) {
@@ -27,6 +28,7 @@ export function homeControls(
       dock.innerHTML = lit ? button('wish', 'Blow out the candle') : button('home', 'Keep decorating')
       return
     }
+    if (editor) return editor.render(scene)
     const items = collection(data)
       .reverse()
       .filter((id) => !house.slots.includes(id))
@@ -75,7 +77,8 @@ export function homeControls(
         ? button('cancel', 'Cancel') +
           (placed(selected) ? button('pack', 'Pack up') : '') +
           button('center', 'Place in center')
-        : button('paper', 'Walls · ' + papers[house.wall]) +
+        : button('furniture', 'Furniture') +
+          button('paper', wins >= 15 ? 'Walls' : 'Walls · ' + papers[house.wall]) +
           (wins >= 15 ? button('shirt', 'Party shirt') : '') +
           (data.best[levels] ? button('party', 'Party') : '')) +
       '</div>'
@@ -86,7 +89,17 @@ export function homeControls(
       closePanel()
       resetFeedback()
       game.modal = 'home'
-      game.home = { exit, tap, drag, drop, cancel, placing: () => !!selected }
+      game.home = {
+        exit,
+        tap,
+        drag,
+        drop,
+        cancel,
+        placing: () => !!selected,
+        get editor() {
+          return editor
+        },
+      }
       page = 0
       hud.hidden = false
     }
@@ -99,14 +112,22 @@ export function homeControls(
     }
     controls()
     board.visit(scene, center)
+    if (party) {
+      const coffee = scene.spec.furniture.find((b) => b.id === 'coffee')
+      const [x] = board.screenPoint(coffee)
+      const b = dock.getBoundingClientRect()
+      board.pan(b.left + b.width / 2 - x, 0)
+    }
   }
   function exit(destination = back) {
     board.leave()
+    editor = null
     game.home = null
     hud.hidden = true
     destination()
   }
   function cancel() {
+    editor?.cancel()
     if (lifted) board.renderer.restore(lifted)
     lifted = null
     ghost?.remove()
@@ -171,6 +192,22 @@ export function homeControls(
     } else if (selected && x != null) drop(selected, x, y)
   }
   const actions = {
+    furniture: () => {
+      editor = furnitureEditor(board, house, {
+        button,
+        refresh: () => {
+          show()
+          audio.chime(540)
+        },
+        close: () => {
+          editor = null
+          controls()
+          board.layout()
+        },
+      })
+      controls()
+      board.layout()
+    },
     done: () => exit(),
     album: () => exit(album),
     cancel: () => {
@@ -208,11 +245,13 @@ export function homeControls(
   }
   hud.onclick = (e) => {
     const b = e.target.closest('button')
-    if (b?.dataset.home) actions[b.dataset.home]()
+    const cmd = b?.dataset.home
+    if (cmd) (editor?.actions[cmd] ?? actions[cmd])()
+    if (b?.dataset.furniture && !e.detail) editor.select(b.dataset.furniture, true)
     if (b?.dataset.gift && !e.detail) tap(b)
   }
   dock.onpointerdown = (e) => {
-    const b = e.target.closest('[data-gift]')
+    const b = e.target.closest('[data-gift],[data-furniture]')
     if (!b || e.button || press) return
     press = { pointer: e.pointerId, b, x: e.clientX, y: e.clientY }
     dock.setPointerCapture(e.pointerId)
@@ -220,19 +259,34 @@ export function homeControls(
   dock.onpointermove = (e) => {
     if (
       press?.pointer === e.pointerId &&
-      (ghost || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8)
-    )
-      drag(+press.b.dataset.gift, e.clientX, e.clientY)
+      (ghost || editor?.dragging || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8)
+    ) {
+      if (editor) editor.drag(press.b.dataset.furniture, e.clientX, e.clientY)
+      else drag(+press.b.dataset.gift, e.clientX, e.clientY)
+    }
   }
   dock.onpointerup = (e) => {
     if (press?.pointer !== e.pointerId) return
     const { b } = press
     press = null
+    if (editor) {
+      if (editor.dragging) editor.drop(b.dataset.furniture, e.clientX, e.clientY)
+      else editor.select(b.dataset.furniture, true)
+      return
+    }
     if (ghost) drop(+b.dataset.gift, e.clientX, e.clientY)
     else tap(b)
   }
   dock.onlostpointercapture = (e) => {
     if (press?.pointer === e.pointerId) cancel()
   }
-  return { home: () => show(), party: actions.party }
+  return {
+    home: () => show(),
+    party: actions.party,
+    furnish: (b) => {
+      show()
+      actions.furniture()
+      editor.select(b.dataset.reward)
+    },
+  }
 }

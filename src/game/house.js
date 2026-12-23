@@ -1,8 +1,10 @@
 import { decor, placeGift } from './keepsakes.js'
+import { furnitureBoxes } from './furniture.js'
 import { fitsSupport, projectPoint, roomGeometry, surfaceAt } from './placement.js'
 
 export const papers = ['Honey', 'Lagoon', 'Rose', 'Midnight']
 const tones = ['honey', 'sea', 'rose', 'plum']
+export const homeTone = (house) => tones[house.wall]
 const legacy = [
   [440, 360],
   [973, 264],
@@ -51,7 +53,8 @@ export function homeScene({ house, best }, party = false, lit = false) {
     spec: {
       index: 60,
       layout: 'house',
-      tone: tones[house.wall],
+      furniture: furnitureBoxes(house.furniture, wins),
+      tone: homeTone(house),
       view: 'day',
       wins,
       outfit: house.outfit,

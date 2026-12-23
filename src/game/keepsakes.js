@@ -1,4 +1,5 @@
 import { catalog, levels } from './catalog.js'
+import { restoreLayout } from './furniture.js'
 import { names } from './collectibles.js'
 
 const finds = [
@@ -128,6 +129,7 @@ export function restoreHouse(data) {
   const slots = data.house?.slots
   const positions = {}
   data.house = {
+    furniture: restoreLayout(data.house?.furniture, Object.keys(data.best).length),
     positions,
     slots: Array.from(
       { length: Array.isArray(slots) ? Math.min(levels * 4, Math.max(5, slots.length)) : 5 },

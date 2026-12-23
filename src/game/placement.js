@@ -42,7 +42,7 @@ const smallItems = new Set(
 const itemRadii = { Apples: 29, Limes: 25, Cherries: 29, Cans: 70, Bottles: 32, Flowers: 44 }
 // Intersect a viewing ray with the furniture. Moving one unit up the
 // ray adds one to U, V and Z. A side hit conceals the floor behind it.
-function surfaceAt(boxes, x, y) {
+function furnitureHit(boxes, x, y) {
   const [u, v] = floorPoint(x, y)
   let nearest = 0,
     hit = null
@@ -68,6 +68,10 @@ function surfaceAt(boxes, x, y) {
       hit = box
     }
   }
+  return { hit, nearest, u, v }
+}
+function surfaceAt(boxes, x, y) {
+  const { hit, nearest, u, v } = furnitureHit(boxes, x, y)
   if (hit && (nearest < hit.z || hit.kind === 'blocked')) return null
   return {
     u: u + nearest,
@@ -468,6 +472,8 @@ function furnish(spec, pieces, random, area = defaultArea, resizing = false, fir
   }
 }
 export {
+  furnitureHit,
+  floorPoint,
   projectPoint,
   roomGeometry,
   surfaceAt,

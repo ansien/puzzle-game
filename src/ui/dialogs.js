@@ -11,6 +11,8 @@ import { reduced } from './motion.js'
 import { createAudio } from './audio.js'
 import { discoveries } from './discoveries.js'
 import { homeControls } from './home.js'
+import { homeFurniture } from '../game/rooms.js'
+import { furnitureImage } from './furniture.js'
 import { special, unlockedSecret, gift } from '../game/keepsakes.js'
 function ratingIcons(count, total = count) {
   return (
@@ -139,7 +141,8 @@ export function createDialogs(
     data.best[game.run.level] = Math.min(old ?? Infinity, Math.max(0.01, game.run.time))
     save()
     const unlocked = before < capacity()
-    finale.play(() => showWin(unlocked))
+    const reward = !old && homeFurniture.find((item) => item.wins === Object.keys(data.best).length)
+    finale.play(() => showWin(unlocked, reward))
   }
   function storyCard(room) {
     const level = room + 1
@@ -159,7 +162,7 @@ export function createDialogs(
       '</div></div>'
     )
   }
-  function showWin(unlocked = false) {
+  function showWin(unlocked = false, reward) {
     const stars = rating(game.run.time)
     panel(
       'won',
@@ -179,6 +182,9 @@ export function createDialogs(
           game.run.level < levels ? 'Next level' : 'Throw Pip’s party',
           game.run.level < levels ? 'next' : 'party',
         ) +
+        (reward
+          ? action('<span class="rewards">New · ' + reward.label + ' ›</span>', 'furnish', true)
+          : '') +
         action(
           '<span class="rewards">Decorate home' +
             repeat(3, (i) => art(gift(game.run.level, i))) +
@@ -193,6 +199,11 @@ export function createDialogs(
         '</div>',
       '',
     )
+    if (reward) {
+      const place = $('panel').querySelector('[data-cmd="furnish"]')
+      place.dataset.reward = reward.key
+      place.querySelector('.rewards').prepend(furnitureImage(reward, data.house))
+    }
     renderPreviews($('panel'))
     celebrate()
     $('panel')

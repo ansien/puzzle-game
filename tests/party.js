@@ -83,6 +83,27 @@ export async function checkParty(app, check) {
       check(document.querySelector('.ghost canvas'), 'lift from table')
       pointer('up', tx, ty)
       check(Math.abs(read().house.positions[id][0] - 1096) < 5, 'move treasure to stool')
+      homeButton('furniture')
+      const saved = read().house
+      const [fx, fy] = board.screenPoint({ u: 955, v: 1005, z: 98 })
+      pointer('down', tx, ty)
+      pointer('move', fx, fy)
+      check(document.querySelector('.furnitureGhost canvas'), 'preview furniture with treasure')
+      pointer('up', fx, fy)
+      const changed = read().house
+      check(
+        changed.furniture.stool[1] > 900 && changed.positions[id][1] > 800,
+        'drag furniture with treasure',
+      )
+      homeButton('undoFit')
+      check(JSON.stringify(read().house) === JSON.stringify(saved), 'undo furniture and cargo')
+      const pouf = $('homeDock').querySelector('[data-furniture="pouf"]')
+      check(pouf && !$('homeDock').querySelector('[data-furniture="throne"]'), 'early furniture unlock')
+      pouf.click()
+      homeButton('place')
+      check(read().house.furniture.pouf, 'find space for furniture reward')
+      homeButton('undoFit')
+      homeButton('treasures')
     }
     homeButton('paper')
     check($('p' + id), 'wall change preserves treasure')

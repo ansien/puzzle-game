@@ -22,7 +22,7 @@ function buildInterior(spec) {
   // candle flames as a single broad source at the center of their ring.
   let lamp = null
   const colors = { wall, accent, detail, wood, oak, cream, trim, ink, glow }
-  environment(m, spec, colors)
+  if (!spec.isolated) environment(m, spec, colors)
   const sofa = index === 2 ? '#40b99c' : accent
   const pair = (fn) => {
     fn(-1)
@@ -235,7 +235,7 @@ function buildInterior(spec) {
       }
     }
   }
-  if (spec.layout === 'house') decorateHouse(m, spec)
+  if (spec.layout === 'house' && !spec.isolated) decorateHouse(m, spec)
   // Grade only the scenery. Collectibles keep their matching colors in both renderers.
   if (spec.darkMode) {
     const palette = new Map([[glow, glow]])

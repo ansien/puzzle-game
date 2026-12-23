@@ -1,7 +1,7 @@
 import { itemMesh, modelPalette } from './models.js'
 import { puppy } from './restoration.js'
 
-export function decorateHouse(m, { wins, outfit, party, lit, ornaments }) {
+export function decorateHouse(m, { wins, outfit, party, lit, ornaments, furniture }) {
   const { egg: E, rod: R, disc: D } = m
   const white = '#ffefc9'
   for (const {
@@ -31,12 +31,13 @@ export function decorateHouse(m, { wins, outfit, party, lit, ornaments }) {
     }
   }
   if (party) {
-    D(634, 661, 124, 145, 26, white, 145, 48)
-    m.add(itemMesh('Cakes', 0), 634, 661, 137, -0.75, 127)
-    R(634, 661, 221, 634, 661, 342, 13, '#43bda7')
+    const { u, v } = furniture.find((b) => b.id === 'coffee')
+    D(u, v, 124, 145, 26, white, 145, 48)
+    m.add(itemMesh('Cakes', 0), u, v, 137, -0.75, 127)
+    R(u, v, 221, u, v, 342, 13, '#43bda7')
     if (lit) {
-      E(634, 661, 369, 19, 19, 32, '#ffad18')
-      E(644, 671, 366, 10, 10, 17, '#ffff94')
+      E(u, v, 369, 19, 19, 32, '#ffad18')
+      E(u + 10, v + 10, 366, 10, 10, 17, '#ffff94')
     }
   }
 }
