@@ -22,7 +22,7 @@ Swipe or drag sideways to search the whole room. The arrows below the goals also
 
 Clear the tops of piles first. Tap a buried item to highlight its cover. Tap a free item to collect it, or hold to peek underneath and drag it to the matching goal or the tray. Releasing elsewhere puts it back. A broad cover can reveal two items at once.
 
-Finish either goal to bring in the category shown under **Next**. Its items leave the tray automatically. From level 3, tap **Move Aside** and then a cover to park it on a spare surface once per room. Undo restores the item and the charge.
+Finish either goal to bring in the category shown under **Next**. Its items leave the tray automatically.
 
 Open Pause → Settings to balance music and sound effects or skip a track. The sliders save on this device. Reset audio restores 30% music and 100% effects. On supported devices you can also turn on **Haptics** here. Vibration starts off.
 
@@ -56,7 +56,7 @@ Use Node.js 24 and run `npm ci` in this directory. The checked-in files in `publ
 - `src/game/rooms.js` defines each plan in floor coordinates. Use a unique layout key in the catalog. Furniture tops can hold piles, and blocked footprints reserve space for scenery. `src/render/environments.js`, `furnishings.js` and `landmarks.js` draw the settings, playable furniture and scenery.
 - `src/game/collectibles.js` defines persistent numeric item IDs by array position. Append new names, add their meshes in `src/render/models.js` and review their size and handling in `src/game/placement.js`.
 - `src/game/piles.js` builds the cover relationships and sets tray pressure. `src/game/placement.js` places each pile as a group and preserves its geometry on resize.
-- `src/game/rules.js` owns deals, moves, hints, scoring and board migrations. The solver tries the prerequisites of each active goal and verifies the minimum peak tray use without Move Aside. `src/game/progress.js` validates saved runs and undo entries. Keep the existing storage key when migrating saves.
+- `src/game/rules.js` owns deals, moves, hints, scoring and board migrations. The solver tries the prerequisites of each active goal and verifies the minimum peak tray use. `src/game/progress.js` validates saved runs and undo entries. Keep the existing storage key when migrating saves.
 - `src/game/physics.js` uses Cannon-es to drop and settle each pile independently at 90 simulation steps per second. Objects can roll, slide and tip. After each drop, the game samples the visible mesh surfaces for contact and checks tray pressure against the resulting covers. It retries an opening that loses its intended puzzle when items fall off. Saves retain settled poses. Both renderers play the same trajectories unless reduced motion is enabled.
 - `src/render/` contains the camera, mesh primitives, furnishings, WebGL renderer, software fallback and preview renderer. The tests and gallery import these same modules.
 - `src/ui/` owns board layout, gestures, touch assistance, HUD, dialogs, installation and audio. Resolve media through `asset()` so standalone and hosted builds work alike.

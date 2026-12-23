@@ -9,7 +9,6 @@ export function renderHud(s, capacity, undo, hintCount) {
   $('level').innerHTML = '<small>Level ' + s.level + '</small>' + titles[s.room]
   $('timer').innerHTML = ico('timer') + timeText(s.time)
 
-  $('aside').hidden = s.level < 3 || !!s.asideUsed
   const key = [s.room, s.totals[s.ending], ...s.goals, s.queue[0]].join(':')
   if ($('goals').dataset.key !== key) {
     $('goals').dataset.key = key

@@ -102,7 +102,7 @@ function upgradeDeal(run, history = []) {
   const snapshots = [...history, run]
   const spec = catalog[run.room]
   // Move settled piles intact onto the new surfaces. Undo snapshots share
-  // a placement until Move Aside splits a pile.
+  // a placement unless an old save records a relocated cover.
   if (run.edition >= 6) {
     let previous
     for (const state of snapshots) {

@@ -8,7 +8,6 @@ const { story } = require('../src/game/story.js')
 const {
   piecePose,
   fitToArea,
-  dropTargets,
   roomGeometry,
   surfaceAt,
   contactRadius,
@@ -262,11 +261,6 @@ for (const spec of catalog) {
     positions,
     spec.title + ' after rotation',
   )
-  if (spec.index === 1) {
-    const p = pieces[0]
-    const targets = dropTargets(spec, [p], p, camera.area)
-    assert(targets.some(({ x }) => x < 0) && targets.some(({ x }) => x > 1440))
-  }
   const view = roomRenderer(
     { getContext: () => ctx },
     camera,

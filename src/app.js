@@ -6,8 +6,7 @@ import { renderHud } from './ui/hud.js'
 import { createDialogs } from './ui/dialogs.js'
 import { createBoard } from './ui/board.js'
 import { bindGestures, settle } from './ui/gestures.js'
-import { topOf, uncover } from './game/piles.js'
-import { dropTargets, piecePose } from './game/placement.js'
+import { topOf } from './game/piles.js'
 import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
 import { itemLabel, storyPrompt } from './game/story.js'
@@ -72,7 +71,6 @@ export function createGame(renderRoom) {
   function start(level, resume = false) {
     feedback.reset()
     closePanel()
-    setAside(false)
     game.started = false
     game.tick = performance.now()
     if (!resume) board.reset()
@@ -96,7 +94,7 @@ export function createGame(renderRoom) {
         : game.run.level === 2
           ? 'Clear a goal to bring up Next.'
           : game.run.level === 3
-            ? 'Six slots and one Move Aside per room'
+            ? 'Keep one tray slot free.'
             : '',
       game.run.level === 1 ? 0 : 3000,
     )
@@ -105,55 +103,6 @@ export function createGame(renderRoom) {
   function rememberMove() {
     undo.push(JSON.stringify(game.run))
     if (undo.length > 16) undo.shift()
-  }
-  function setAside(active) {
-    game.aside = active
-    $('aside').setAttribute('aria-pressed', String(active))
-    say(active ? 'Tap a cover to move it to a free spot.' : '', 0)
-  }
-  $('aside').onclick = () => {
-    cancelGesture()
-    feedback.sync()
-    setAside(!game.aside)
-  }
-  function moveAside(p, below) {
-    if (game.run.asideUsed || game.run.level < 3 || !below.length) {
-      say('Choose an item covering another item.')
-      return
-    }
-    const spec = catalog[game.run.room]
-    const [x, y] = piecePose(spec, p)
-    let spot, size
-    for (const scale of [1, 0.88, 0.76, 0.64, 0.52]) {
-      size = p.size * scale
-      const targets = dropTargets(spec, game.run.pieces, { ...p, size }, game.run.area)
-      spot = targets.find((t) => Math.hypot(t.x - x, t.y - y) > 180)
-      if (spot) break
-    }
-    if (!spot) {
-      say('No space yet. Clear a few items first.')
-      return
-    }
-    rememberMove()
-    p.size = size
-    uncover(game.run.pieces, p.id)
-    p.position = spot.spot
-    delete p.rotation
-    delete p.origin
-    delete p.span
-    delete p.pile
-    delete p.layer
-    // Establish a fresh, common resize anchor after the layout changes.
-    for (const q of game.run.pieces) delete q.anchor
-    game.run.asideUsed = true
-    setAside(false)
-    draw()
-    for (const q of below) settle(q)
-    board.reveal($('p' + p.id))
-    save()
-    board.release([p], 48)
-    cues.land(p, false)
-    say(names[p.k] + ' moved aside')
   }
   function collect(el, removed = false) {
     if (game.modal || !el || !el.isConnected) return
@@ -176,7 +125,6 @@ export function createGame(renderRoom) {
     }
     const below = game.run.pieces.filter((q) => q.cover === id)
     game.started = true
-    if (game.aside) return moveAside(p, below)
     say('')
     game.glint?.classList.remove('glow')
     const from = el.getBoundingClientRect()
@@ -210,7 +158,6 @@ export function createGame(renderRoom) {
   }
   function back() {
     cancelGesture()
-    setAside(false)
     if (!undo.length) {
       say('Nothing to undo yet')
       return
@@ -231,7 +178,6 @@ export function createGame(renderRoom) {
   }
   function highlightMatch() {
     cancelGesture()
-    setAside(false)
     const { piece: p, target } = hintTarget(game.run, capacity()) ?? {}
     if (!p) {
       say('Undo a move to free up space.')

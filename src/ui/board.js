@@ -67,7 +67,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       dy *= next.height / bounds.height
     }
     bounds = next
-    const lowerEdge = !$('aside').hidden ? $('aside') : installed ? $('slots') : $('installGame')
+    const lowerEdge = installed ? $('slots') : $('installGame')
     const gap = Math.max(6, bounds.width * 0.022)
     const guideTop = $('goals').getBoundingClientRect().bottom - bounds.top + gap
     explore.style.top = guideTop + 'px'

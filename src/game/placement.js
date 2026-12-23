@@ -205,37 +205,6 @@ function inPlayArea(area, x, y, size) {
     Math.abs(x - 720) + size / 2 <= area.width / 2 - 2
   )
 }
-// Find a spare surface for Move Aside. A clear footprint alone can still hide a key
-// behind an upright object, so leave space between projected centers too.
-function dropTargets(spec, pieces, p, area = defaultArea) {
-  const { floor, tops } = roomSpots(spec, area),
-    boxes = roomGeometry(spec)
-  const shape = footprint(p),
-    fragile = fragileItems.has(names[p.k])
-  const others = pieces
-    .filter((q) => q.id !== p.id)
-    .map((q) => {
-      const [x, y, size] = piecePose(spec, q)
-      return { x, y, size, shape: footprint(q), spot: q.position }
-    })
-  const targets = []
-  for (const spot of floor.concat(tops)) {
-    if (fragile && (spot.kind === 'seat' || spot.kind === 'bed')) continue
-    const [x, y, size] = piecePose(spec, { ...p, position: spot })
-    if (!inPlayArea(area, x, y, size) || !fitsSupport(boxes, spot, shape.r)) continue
-    if (
-      others.some(
-        (q) =>
-          (x - q.x) ** 2 + (y - q.y) ** 2 < ((size + q.size) * 0.29) ** 2 ||
-          (spot.support === q.spot.support &&
-            !separate(shape, q.shape, spot.u - q.spot.u, spot.v - q.spot.v)),
-      )
-    )
-      continue
-    targets.push({ x, y, spot })
-  }
-  return targets
-}
 // Preserve the original deal across rotation and browser bar changes. Only
 // floor positions scale with the play area. Furniture stays in room units.
 function fitToArea(spec, run, area = defaultArea, random = Math.random) {
@@ -506,7 +475,6 @@ export {
   footprint,
   separate,
   fitsSupport,
-  dropTargets,
   fitToArea,
   furnish,
   piecePose,

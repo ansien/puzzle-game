@@ -55,7 +55,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
   function prepareLift() {
     if (game.modal || drag || !selected?.isConnected || points.size !== 1) return
     const p = game.run.pieces.find((o) => o.id === +selected.dataset.id)
-    if (!p || p.cover != null || game.aside || waitingForFinale(game.run, p)) return
+    if (!p || p.cover != null || waitingForFinale(game.run, p)) return
     const rect = selected.getBoundingClientRect()
     const image = itemImage(p, rect.width)
     image.className = 'prelift'

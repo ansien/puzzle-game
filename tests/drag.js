@@ -198,16 +198,12 @@ async function exercise() {
   const cover = game.run.pieces.find(
     (p) => p.cover == null && game.run.pieces.some((q) => q.cover === p.id),
   )
-  $('aside').click()
   $('p' + cover.id).click()
-  check(
-    game.run.asideUsed && $('aside').hidden && !game.run.tray.length && cover.pile == null,
-    'move aside',
-  )
+  check(!game.run.pieces.some((q) => q.id === cover.id || q.cover === cover.id), 'collect cover')
   back()
   check(
-    !game.run.asideUsed && !$('aside').hidden && game.run.pieces.some((q) => q.cover === cover.id),
-    'undo move aside',
+    game.run.pieces.some((q) => q.cover === cover.id),
+    'undo cover collection',
   )
   start(6)
   check(document.querySelectorAll('.story-mark').length === 2, 'two starred pickups in Lilac Loft')

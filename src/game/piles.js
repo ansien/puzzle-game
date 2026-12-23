@@ -2,7 +2,7 @@ import { roundItems } from './physics.js'
 import { names } from './collectibles.js'
 import { flatItems, smallItems, height } from './placement.js'
 
-// Minimum peak occupancy on a normal solve, before any Move Aside bonus.
+// Minimum peak occupancy on a normal solve.
 export function difficulty(level) {
   const [end, fraction, depth, min, max] = [
     [2, 0.56, 2, 1, 2],
