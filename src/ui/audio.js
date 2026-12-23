@@ -4,6 +4,7 @@ import { createPlaylist } from './music.js'
 import { $, say, action } from './dom.js'
 import { icons, svg } from './icons.js'
 import { timeText } from '../game/rules.js'
+import { completed } from '../game/sweep.js'
 export function createAudio(data, save, panel) {
   let audio
   const cues = createCues(data, () => (audio ??= new AudioContext()))
@@ -24,6 +25,38 @@ export function createAudio(data, save, panel) {
       a.start()
       a.stop(audio.currentTime + 0.22)
     } catch {}
+  }
+  // Follow the playing track's beat in Record Shop. Add percussion and
+  // upper harmonics as shelves fill. The meter and keys come from score.py.
+  let beat = -1
+  function accompany(run) {
+    const player = music.current()
+    if (!audio || !data.music || !data.musicVolume || player.paused) return
+    const [tempo, meter, key] = [
+      [78, 4, 0],
+      [86, 3, 5],
+      [68, 4, -2],
+    ][data.track]
+    const next = Math.floor((player.currentTime * tempo) / 60) + 1
+    if (next === beat) return
+    beat = next
+    const progress = completed(run)
+    if (!progress) return
+    const start = audio.currentTime + (next * 60) / tempo - player.currentTime
+    function play(hz, volume, duration) {
+      const tone = audio.createOscillator(),
+        gain = audio.createGain()
+      tone.frequency.value = hz
+      gain.gain.setValueAtTime((volume * data.musicVolume) / 100, start)
+      gain.gain.exponentialRampToValueAtTime(0.00001, start + duration)
+      tone.connect(gain)
+      gain.connect(audio.destination)
+      tone.start(start)
+      tone.stop(start + duration)
+    }
+    if (next % meter === 0) play(81, 0.085, 0.14)
+    if (progress >= 4) play(1530, 0.018, 0.036)
+    if (progress >= 8 && next % meter === 1) play(784 * 2 ** (key / 12), 0.026, 0.31)
   }
   const songs = ['Window Seat', 'Pear Blossom Waltz', 'Amber Evenings']
   const sources = ['track1.mp3', 'track2.mp3', 'track3.mp3'].map(asset)
@@ -193,6 +226,7 @@ export function createAudio(data, save, panel) {
   return {
     cues,
     setupAudio,
+    accompany,
     settings,
     changeSong: music.next,
     toggleAudio,

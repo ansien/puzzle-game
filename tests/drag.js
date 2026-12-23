@@ -1,4 +1,5 @@
 import { checkFeedback } from './feedback.js'
+import { checkParty } from './party.js'
 import { createGame } from '../src/app.js'
 import { $ } from '../src/ui/dom.js'
 import { storeKey } from '../src/game/progress.js'
@@ -275,6 +276,7 @@ async function exercise() {
     'save skipped destination without scoring',
   )
   await checkFeedback(app, check)
+  await checkParty(app, check)
   // Keep the timer and status nodes mounted while the test result is displayed.
   $('game').hidden = true
   const result = document.createElement('output')
@@ -282,6 +284,6 @@ async function exercise() {
   result.textContent =
     'PASS ' +
     (gpu ? 'WebGL' : 'software') +
-    ' socks, drag, key, save, undo, tap, pan, pinch, invalid drop, cascades and room reveal'
+    ' controls, cascades, reveal, discoveries, sweep, home and party'
 }
 exercise().catch((e) => (document.body.textContent = e.stack))

@@ -9,6 +9,9 @@ import { setupInstall } from './install.js'
 import { createFinale } from './finale.js'
 import { reduced } from './motion.js'
 import { createAudio } from './audio.js'
+import { discoveries } from './discoveries.js'
+import { homeControls } from './home.js'
+import { special, unlockedSecret, gift } from '../game/keepsakes.js'
 function ratingIcons(count, total = count) {
   return (
     '<b class="stars" role="img" aria-label="' +
@@ -25,6 +28,13 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
   const finale = createFinale(game, board)
   const audio = createAudio(data, save, panel)
   const installation = setupInstall(game, board, { pause, panel, closePanel })
+  const controls = { panel, save, audio, celebrate }
+  const extras = { ...homeControls(game, controls), ...discoveries(game, board, controls) }
+  function bonus() {
+    const level = game.run.level
+    if (data.found.includes(level) || !unlockedSecret(game.run)) return ''
+    return action(special(level)?.[0] ?? 'Investigate the sparkle', 'investigate', true)
+  }
   function panel(id, title, content, escape = 'resume') {
     cancelGesture()
     game.modal = id
@@ -42,6 +52,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
       '</h1>' +
       content
     if (!$('panel').open) $('panel').showModal()
+    $('panel').scrollTop = 0
   }
   function closePanel() {
     game.modal = ''
@@ -65,6 +76,11 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
             ' for last.</p>'
           : '') +
         action('Resume', 'resume') +
+        bonus() +
+        '<div class="line">' +
+        action('Home', 'home', true) +
+        action('Album', 'album', true) +
+        '</div>' +
         action('Settings', 'settings', true) +
         '<div class="line">' +
         action('Levels', 'levels', true) +
@@ -145,9 +161,17 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         storyCard(game.run.room) +
         (unlocked ? '<p>You earned an extra tray slot!</p>' : '') +
         action(
-          game.run.level < levels ? 'Next level' : 'Play again',
-          game.run.level < levels ? 'next' : 'restart',
+          game.run.level < levels ? 'Next level' : 'Throw Pip’s party',
+          game.run.level < levels ? 'next' : 'party',
         ) +
+        action(
+          '<span class="rewards">Decorate home' +
+            repeat(3, (i) => art(gift(game.run.level, i))) +
+            '</span>',
+          'home',
+          true,
+        ) +
+        bonus() +
         '<div class="line">' +
         action('Replay', 'restart', true) +
         action('Levels', 'levels', true) +
@@ -254,6 +278,15 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         '<li>' +
         ico('star') +
         'Save starred items for last.</li>' +
+        '<li>' +
+        ico('vacuum') +
+        'Match seven in a row to sweep. The last 12 get free sweeps.</li>' +
+        '<li>' +
+        ico('twinkle') +
+        'Watch for a sparkle halfway through. Find a treasure for your house.</li>' +
+        '<li>' +
+        ico('check') +
+        'Store all of Next for a chain reaction.</li>' +
         '</ul>' +
         action('Got it', 'resume'),
       'pause',
@@ -269,6 +302,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     full,
     win,
     commands: {
+      ...extras,
       pause,
       help,
       story: readStory,
@@ -278,7 +312,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
       levels: () => levelList(Math.floor((game.run.level - 1) / roomsPerChapter)),
       more: () => levelList(page + 1),
       prev: () => levelList(page - 1),
-      won: showWin,
+      won: () => showWin(),
     },
   }
 }

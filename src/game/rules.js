@@ -5,6 +5,9 @@ import { story } from './story.js'
 import { settlePiles, height, fitToArea, furnish } from './placement.js'
 import { buildPiles, difficulty, topOf, uncover } from './piles.js'
 const edition = 10
+export function itemBudget(level) {
+  return Math.min(20 + level * 8, 85 + level)
+}
 function createRun(level, random = Math.random) {
   for (let trial = 0; trial < 20; trial++) {
     const run = candidateRun(level, random, trial)
@@ -28,8 +31,9 @@ function candidateRun(level, random, trial) {
   const { item, single } = story[room]
   const ending = item ? names.indexOf(item) : null
   const reserved = item ? (single ? 1 : 2) : 0
-  const budget = 85 + level
-  const types = Math.ceil(budget / 5.5) - Number(ending != null)
+  // Teach one tray slot at a time. Leave old, unfinished rooms intact.
+  const budget = itemBudget(level)
+  const types = [7, 9, 10, 12, 13, 14, 15, 16][room] ?? Math.ceil(budget / 5.5) - Number(ending != null)
   const core = spec.items.slice(0, 6).filter((k) => k !== ending)
   const extras = shuffle(spec.items.slice(6).filter((k) => k !== ending))
   const selected = core.slice(2).concat(extras.slice(0, types - core.length))
@@ -50,19 +54,21 @@ function candidateRun(level, random, trial) {
   const { peak } = difficulty(level)
   // Reserve a loose match on each opening goal plus enough bases and
   // covers for the required tray peak. Mix short hunts into the queue.
-  const short = shuffle(order.slice(4)).slice(0, 3)
+  // Two small goals at the back make it possible to line up a triple clear.
+  const short = types < 9 ? [] : [order.at(-3), order.at(-2), ...shuffle(order.slice(4, -5)).slice(0, 1)]
+  const maxCount = level <= 3 ? 5 : 7
   const available = []
   let remaining = budget - reserved
   for (const [i, k] of order.entries()) {
     const minimum = i < 2 ? peak + 1 : i < 4 ? peak : 0
     const quick = short.indexOf(k)
-    totals[k] = quick >= 0 ? 2 + quick : Math.max(4, minimum)
+    totals[k] = quick >= 0 ? 2 + quick : Math.max(level <= 3 ? 3 : 4, minimum)
     remaining -= totals[k]
-    if (quick < 0 && totals[k] < 7) available.push(k)
+    if (quick < 0 && totals[k] < maxCount) available.push(k)
   }
   while (remaining-- > 0) {
     const i = Math.floor(random() * available.length)
-    if (++totals[available[i]] === 7) available.splice(i, 1)
+    if (++totals[available[i]] === maxCount) available.splice(i, 1)
   }
   if (ending != null) totals[ending] = reserved
   for (const k of ending == null ? order : [...order, ending]) {

@@ -1,7 +1,12 @@
 const assert = require('node:assert/strict')
-const { restoreProgress, nextLevel, capacity } = require('../src/game/progress.js')
+const { restoreProgress, nextLevel, capacity, shouldResume } = require('../src/game/progress.js')
 const { deal, move, edition } = require('../src/game/rules.js')
 const run = deal(1, () => 0.5)
+assert(shouldResume({ run, undo: [] }))
+const crowded = { ...run, pieces: Array(86) }
+assert(!shouldResume({ run: crowded, undo: [] }))
+assert(shouldResume({ run: { ...crowded, time: 1 }, undo: [] }))
+assert(shouldResume({ run: crowded, undo: ['snapshot'] }))
 const load = (changes) => restoreProgress(JSON.stringify({ run, best: { 1: 23, 2: 41 }, ...changes }))
 assert.equal(restoreProgress('{').run, null)
 assert.equal(load({ run: { edition: 7 } }).run, null)

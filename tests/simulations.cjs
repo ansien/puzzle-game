@@ -44,9 +44,10 @@ for (let level = first; level <= levels; level += stride) {
         catalog[s.room].title + ' opening match',
       )
     }
-    assert.equal(total, 85 + level)
+    assert.equal(total, [28, 36, 44, 52, 60, 68, 76, 84, 92][level - 1] ?? 85 + level)
     const inventory = Object.keys(s.totals).map(Number)
-    assert(inventory.length >= 16)
+    assert(inventory.length >= Math.min(16, 6 + level))
+    if (level <= 3) assert(Math.max(...Object.values(s.totals)) <= 5)
     for (const k of catalog[s.room].items.slice(0, 6)) assert(inventory.includes(k))
     for (const k of inventory) {
       const matches = s.pieces.filter((p) => p.k === k)
@@ -64,7 +65,7 @@ for (let level = first; level <= levels; level += stride) {
       assert.equal(s.pieces.length, total)
     } else assert.equal(s.ending, null)
     assert(
-      s.pieces.filter((p) => p.cover != null).length >= 8,
+      s.pieces.filter((p) => p.cover != null).length >= (level < 4 ? 2 : 8),
       'buried items in ' + catalog[s.room].title,
     )
     assert(

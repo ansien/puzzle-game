@@ -5,8 +5,19 @@ import { names } from '../game/collectibles.js'
 import { itemLabel } from '../game/story.js'
 import { catalog } from '../game/catalog.js'
 import { schemes } from '../game/scenes.js'
-import { contactRadius, fitToArea, piecePose, flatItems, smallItems } from '../game/placement.js'
+import {
+  contactRadius,
+  fitToArea,
+  piecePose,
+  flatItems,
+  smallItems,
+  projectPoint,
+} from '../game/placement.js'
 import { roomCamera } from '../render/camera.js'
+import { restoredScene } from '../render/restoration.js'
+import { completed } from '../game/sweep.js'
+import { special, unlockedSecret } from '../game/keepsakes.js'
+import { roomGeometry } from '../game/rooms.js'
 import { touchRadius, nearbyTouch, touchPadding } from './touch.js'
 
 export function createBoard(data, save, renderRoom, cancelGesture) {
@@ -30,7 +41,36 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   let renderer,
     backdrop = ''
-  let s, returning, fall
+  let s, returning, fall, camera
+  function showSecret(force = false) {
+    const node = $('secret')
+    const wasHidden = node.hidden
+    node.hidden = !s.pieces.length || !unlockedSecret(s) || data.found.includes(s.level)
+    if (node.hidden || (!force && !wasHidden)) return false
+    const spots = roomGeometry(catalog[s.room])
+    const places = s.pieces.map((p) => piecePose(null, p))
+    // Use the nearest clear patch on or beside a piece of furniture.
+    const chosen = spots[(s.room * 7) % spots.length]
+    const [a, b] = projectPoint(chosen.u, chosen.v, chosen.z * 0.7)
+    let best = Infinity
+    for (let x = -330; x <= 1770; x += 65)
+      for (let y = 90; y < s.area.height - 135; y += 65) {
+        const gap = places.reduce(
+          (d, [u, v, r]) => Math.min(d, Math.hypot(u - x, v - y) - r * 0.55),
+          Infinity,
+        )
+        const cost = Math.hypot(a - x, b - y) + Math.max(0, 23 / camera.scale - gap) * 25
+        if (cost >= best) continue
+        best = cost
+        node.style.left = (x - camera.left) * camera.scale + 'px'
+        node.style.top = (y - camera.upper) * camera.scale + 'px'
+      }
+    node.innerHTML = ico(special(s.level) ? 'star' : 'twinkle')
+    return wasHidden
+  }
+  function restoreRoom() {
+    if (completed(s)) renderer.decorate(restoredScene(catalog[s.room], s))
+  }
   function finishFall() {
     if (!fall) return
     cancelAnimationFrame(fall.id)
@@ -72,7 +112,8 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     const guideTop = $('goals').getBoundingClientRect().bottom - bounds.top + gap
     explore.style.top = guideTop + 'px'
     $('theme').style.top = guideTop + 'px'
-    const camera = roomCamera(
+    $('sweep').style.top = guideTop + 'px'
+    camera = roomCamera(
       s.room,
       bounds.width,
       bounds.height,
@@ -100,7 +141,15 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       renderer?.dispose?.()
       const room = $('room')
       const pieces = returning ? s.pieces.filter((p) => p.id !== returning.id) : s.pieces
-      renderer = renderRoom(room, camera, { ...spec, darkMode }, pieces, density, redraw)
+      renderer = renderRoom(
+        room,
+        camera,
+        { ...spec, darkMode, restoring: true },
+        pieces,
+        density,
+        redraw,
+      )
+      restoreRoom()
       if (returning) {
         // Show the unoccupied destination during the return flight. Keep the
         // actual scene and hit map ready for another tap on the same frame.
@@ -125,6 +174,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       el.style.cssText =
         'left:' + px + 'px;top:' + py + 'px;--size:' + side * camera.scale + 'px;--angle:0deg'
     }
+    showSecret(true)
     transform()
   }
   function visibleItem(x, y) {
@@ -263,6 +313,8 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   $('pile').onfocusin = (e) => reveal(e.target)
   return {
+    restoreRoom,
+    showSecret,
     layout,
     page,
     reveal,

@@ -138,6 +138,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
     return Math.hypot(a.x - b.x, a.y - b.y)
   }
   space.onpointerdown = (e) => {
+    if (e.target.closest('#secret')) return
     if (e.button) return
     board.finishFall()
     game.panelPress = false

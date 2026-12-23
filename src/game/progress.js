@@ -1,6 +1,7 @@
 import { levels } from './catalog.js'
 import { names } from './collectibles.js'
-import { edition, upgradeDeal } from './rules.js'
+import { edition, upgradeDeal, itemBudget } from './rules.js'
+import { restoreHouse } from './keepsakes.js'
 
 export const storeKey = 'pocket-tidy-v2'
 export const capacity = (best) => (best[4] ? 7 : best[2] ? 6 : 5)
@@ -87,6 +88,7 @@ export function restoreProgress(raw) {
       ([level, time]) => validLevel(+level) && Number.isFinite(time) && time > 0,
     ),
   )
+  restoreHouse(data)
   const run = data.run
   const history = []
   if (validBoard(run)) {
@@ -114,6 +116,13 @@ export function restoreProgress(raw) {
   data.run = null
   data.undo = []
   return data
+}
+
+// Refresh only untouched old openings, on the same level the player selected.
+export function shouldResume({ run, undo }) {
+  if (!run) return false
+  const untouched = run.time === 0 && !undo.length && !run.tray.length && !run.counts.some(Boolean)
+  return !(untouched && run.level <= 9 && run.pieces.length > itemBudget(run.level))
 }
 
 export function loadProgress() {

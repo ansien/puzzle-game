@@ -158,6 +158,19 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
   }
   const interior = add(geometry('room', faces))
   interior.material = furnishings
+  let decorations
+  let scenery = { faces }
+  function decorate(newFaces) {
+    if (decorations) {
+      scene.remove(decorations)
+      decorations.geometry.dispose()
+      cache.delete('decorations')
+    }
+    scenery = { faces: faces.concat(newFaces) }
+    decorations = add(geometry('decorations', newFaces))
+    decorations.material = furnishings
+    render()
+  }
   function position(mesh, p) {
     const { u, v, z } = p.position
     if (p.rotation) {
@@ -196,7 +209,9 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
     const target = ray.intersectObjects([...objects.values()], false)[0]
     if (!target) return -1
     ray.far = target.distance - 0.01
-    const hidden = ray.intersectObject(interior, false).length > 0
+    const hidden =
+      ray.intersectObject(interior, false).length > 0 ||
+      (decorations && ray.intersectObject(decorations, false).length > 0)
     ray.far = Infinity
     return hidden ? -1 : target.object.userData.piece
   }
@@ -218,13 +233,21 @@ function gameRenderer(canvas, view, spec, pieces, density, onRestore) {
     const side = (radius * 2 + 1) / density
     const left = view.left + (x - rect.left - radius) / density
     const upper = view.upper + (y - rect.top - radius) / density
-    const ids = roomRenderer(null, { left, upper, width: side, height: side }, room, nearby, density, 1)
+    const ids = roomRenderer(
+      null,
+      { left, upper, width: side, height: side },
+      scenery,
+      nearby,
+      density,
+      1,
+    )
     const stride = Math.ceil(side * density)
     return (dx, dy) => ids[(dy + radius) * stride + dx + radius] - 1
   }
   return {
     pick,
     touchPatch,
+    decorate,
     render,
     dispose,
     animate(pieces) {

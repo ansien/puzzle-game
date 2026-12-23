@@ -1247,3 +1247,238 @@ dialog,
 .dark #timer svg [fill='#ffb82c'] {
   fill: #302f4b;
 }
+#sweep {
+  position: absolute;
+  right: 2cqw;
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  padding: 6px;
+  background: linear-gradient(to top, var(--mint) var(--charge), var(--cream) var(--charge));
+}
+#sweep.charged {
+  background: #ffc74d;
+}
+.dark #sweep.charged {
+  background: #935519;
+}
+#sweep b {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  translate: -50%;
+  background: #58372d;
+  color: #fff9dd;
+  font-size: 12px;
+  padding: 1px 5px;
+}
+.admiring #sweep {
+  visibility: hidden;
+}
+.fly.whirl {
+  left: 0;
+  top: 0;
+  width: 42px;
+}
+.nextGoal {
+  white-space: nowrap;
+  font-size: max(10px, 2.52cqw);
+}
+.nextGoal.primed {
+  background: var(--mint);
+}
+#message {
+  position: relative;
+}
+#secret {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  padding: 7px;
+  filter: drop-shadow(0 2px 2px #754514) drop-shadow(0 0 7px #ffef68);
+}
+#secret svg {
+  width: 100%;
+  pointer-events: none;
+}
+.admiring #secret {
+  visibility: hidden;
+}
+.dollhouse,
+.meadow,
+.prize {
+  position: relative;
+}
+.rewards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.rewards .preview {
+  width: min(7cqw, 30px);
+}
+.rewards .preview:first-child {
+  margin-left: 5px;
+}
+#house {
+  image-rendering: pixelated;
+  width: 100%;
+  display: block;
+  background: radial-gradient(ellipse at 50% 70%, #72427144, transparent 67%);
+}
+.spot {
+  position: absolute;
+  translate: -50% -25%;
+  width: 32px;
+  height: 32px;
+  color: #452d32;
+  background: #fff8dfda;
+  border: 2px solid;
+  box-shadow: 0 2px #452d32;
+}
+.spot[aria-pressed='true'],
+.cabinet button[aria-pressed='true'],
+.playrow .picked {
+  background: #66dec0;
+  outline: 3px solid #22867c;
+}
+.album,
+.cabinet,
+.playrow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px auto;
+}
+.album {
+  grid-template-columns: repeat(3, 1fr);
+}
+.album > div,
+.cabinet button,
+.playrow button {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  color: #55332b;
+  background: #ffe5a7;
+  border: var(--border);
+  border-image: var(--frame);
+  font-size: 14px;
+}
+.album .preview {
+  max-width: 48px;
+}
+.album .unknown {
+  background: #e2cbc5;
+}
+.unknown .preview {
+  filter: brightness(0.34) grayscale(1);
+}
+.cabinet .preview {
+  max-width: 52px;
+}
+.playrow {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 22px auto;
+}
+.playrow button {
+  aspect-ratio: 1;
+  box-shadow: var(--shadow);
+}
+.playrow svg {
+  width: 75%;
+}
+.playrow .open,
+.playrow .used {
+  background: #bd7756;
+}
+.playrow .used .preview {
+  opacity: 0.3;
+}
+.drawer {
+  width: 100%;
+  height: 70%;
+  background: linear-gradient(#ffbd6d 10%, #ee9753 10% 85%, #d16b40 85%);
+  border: var(--border);
+  box-shadow: 0 6px #914431;
+  display: grid;
+  place-items: center;
+}
+.drawer:before {
+  content: '';
+  width: 25%;
+  aspect-ratio: 1;
+  background: #ffe26b;
+  border: 2px solid;
+}
+.prize {
+  width: 110px;
+  margin: 12px auto;
+  background: radial-gradient(#ffe476, transparent 70%);
+}
+.meadow {
+  margin-block: 18px;
+  height: 155px;
+  background: linear-gradient(#9adcfa 65%, #cff289 65% 75%, #97d368 75%);
+  border: var(--border);
+  border-image: var(--frame);
+}
+.traveler {
+  width: 72px;
+  position: absolute;
+  left: 40%;
+  top: 20%;
+}
+.playrow .earth {
+  background: linear-gradient(#bbec74 75%, #d48142 75%);
+}
+.nightgrid {
+  max-width: 260px;
+}
+.nightgrid button {
+  background: #34335f;
+}
+.nightgrid button.lit {
+  background: #ffc75a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #secret svg {
+    animation: glimmer 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes glimmer {
+    from {
+      scale: 0.68;
+      rotate: -20deg;
+    }
+    to {
+      scale: 1.04;
+      rotate: 18deg;
+    }
+  }
+  .traveler {
+    animation: wander 4s ease-in-out infinite alternate;
+  }
+  @keyframes wander {
+    0% {
+      left: 4%;
+      top: 15%;
+    }
+    50% {
+      top: 42%;
+    }
+    100% {
+      left: 67%;
+      top: 6%;
+    }
+  }
+}
+@container (width < 340px) {
+  #explore > div {
+    width: 98px;
+  }
+  #explore {
+    font-size: 12px;
+  }
+}

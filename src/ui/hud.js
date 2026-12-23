@@ -35,7 +35,8 @@ export function renderHud(s, capacity, undo, hintCount) {
         'beforeend',
         '<div class="nextGoal" title="Next up · ' +
           names[k] +
-          '">Next' +
+          '">Next ×' +
+          s.totals[k] +
           art({ k, v: s.chapter % 8 }) +
           '</div>',
       )
@@ -51,6 +52,13 @@ export function renderHud(s, capacity, undo, hintCount) {
       s.counts[k] + ' / ' + s.totals[k] + (s.counts[k] === s.totals[k] ? ' ' + ico('check') : '')
   })
   const trayKey = [capacity, ...s.tray.map((p) => p && p.k + '-' + p.v)].join(':')
+  if (s.queue.length) {
+    const next = s.queue[0]
+    const stored = s.tray.filter((p) => p?.k === next).length
+    const card = $('goals').querySelector('.nextGoal')
+    card.classList.toggle('primed', stored === s.totals[next])
+    card.firstChild.textContent = stored ? stored + ' / ' + s.totals[next] : 'Next ×' + s.totals[next]
+  }
   if ($('slots').dataset.key !== trayKey) {
     $('slots').dataset.key = trayKey
     $('slots').innerHTML = repeat(7, (i) =>

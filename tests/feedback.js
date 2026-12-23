@@ -60,7 +60,11 @@ export async function checkFeedback(app, check) {
   const rapid = game.run.pieces.find((p) => p.k === next)
   $('p' + rapid.id).click()
   await pause(550)
-  check($('target0').textContent.includes('3 /'), 'rapid tap on replacement goal')
+  check(game.run.counts[next] === 3, 'rapid tap on replacement goal commits once')
+  check(
+    game.run.totals[next] === 3 ? game.run.goals[0] !== next : $('target0').textContent.includes('3 /'),
+    'rapid tap advances short goals and updates longer ones',
+  )
   const final = game.run.pieces.find((p) => p.k === other)
   const letter = game.run.pieces.find((p) => p.k === game.run.ending)
   Object.assign(game.run, { pieces: [final, letter], goals: [null, other], queue: [], tray: [] })

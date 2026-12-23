@@ -216,6 +216,11 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
     }
   }
   const models = pieces.map(makeModel)
+  let decorations
+  function decorate(faces) {
+    decorations = faces
+    render(null)
+  }
   function render(removed, added) {
     const index = removed == null ? -1 : models.findIndex((m) => m.id === removed + 1)
     const pad = Math.ceil(245 * density)
@@ -240,6 +245,10 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
         depth.set(ground.subarray(a, b), a)
         ids.fill(0, a, b)
       }
+    }
+    if (decorations) {
+      id = 0
+      mesh(decorations)
     }
     shade.fill(0)
     for (const m of models) {
@@ -330,6 +339,7 @@ function roomRenderer(canvas, camera, spec, pieces, density, samples = 2) {
   return {
     pick,
     touchPatch,
+    decorate,
     render,
     ids,
     W,

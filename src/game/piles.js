@@ -5,8 +5,10 @@ import { flatItems, smallItems, height } from './placement.js'
 // Minimum peak occupancy on a normal solve.
 export function difficulty(level) {
   const [end, fraction, depth, min, max] = [
-    [2, 0.56, 2, 1, 2],
-    [5, 0.64, 3, 2, 3],
+    [1, 0.36, 2, 1, 1],
+    [2, 0.43, 2, 1, 1],
+    [4, 0.51, 2, 2, 2],
+    [6, 0.61, 3, 2, 3],
     [12, 0.7, 3, 3, 4],
     [24, 0.74, 4, 3, 5],
     [36, 0.78, 4, 4, 5],
@@ -41,10 +43,23 @@ export function buildPiles(run, order, shuffle, random, simple) {
   const display = pools[0].findIndex((p) => p.v === run.room % 8)
   pools[0].splice(Math.max(display, 0), 1)
   pools[1].shift()
-  // Before either opening card can turn over, exactly peak future items
-  // must be parked. Finishing one card releases the next category, so
-  // the other route never needs more than peak slots either.
+  // Reserve later puzzles before the opening can consume their covers.
+  // With two slots available, one route through the late puzzle parks
+  // the entire upcoming pair. The other route saves part of the next set.
+  const late = order.length - 5
+  const middle = Math.floor(order.length * 0.4)
+  const waves = order.length < 9 ? [] : order.length < 14 ? [late] : [late, middle]
+  for (const i of waves) {
+    const chain = i === late && peak >= 2
+    for (const offset of [0, 1]) {
+      const base = pools[i + offset]
+      const covers = pools[i + 2 + (chain ? offset : 0)]
+      pile(base.pop(), [covers.pop()], undefined, !simple)
+      if (chain) pile(base.pop(), [covers.pop()], undefined, !simple)
+    }
+  }
   for (let i = 0; i + 3 < order.length; i += 2) {
+    if (i && (i + 3 >= late || waves.some((w) => i <= w + 2 && i + 3 >= w))) continue
     const cost =
       i === 0
         ? peak
@@ -56,7 +71,7 @@ export function buildPiles(run, order, shuffle, random, simple) {
             pools[i + 2].length,
             pools[i + 3].length,
           )
-    if (!cost || (i && stacked + cost * 4 > target)) break
+    if (!cost || (i && stacked + cost * 4 + 2 > target)) break
     const covers = shuffle([...pools[i + 2].splice(0, cost), ...pools[i + 3].splice(0, cost)])
     for (const base of [pools[i], pools[i + 1]]) {
       let left = cost

@@ -81,7 +81,8 @@ function buildInterior(spec) {
     box(0, 0, h - 9, w, d, 18, oak, 4)
     const inside = h - 108
     if (theme === 'books') {
-      for (let i = 0; i < 11; i++) {
+      // The study shelves fill as goals are sorted during play.
+      for (let i = 0; i < (spec.restoring && spec.layout === 'study' ? 0 : 11); i++) {
         const x = (i - 5) * 26,
           H = inside - 12 - ((i * 13) % 37),
           D = 83 + ((i * 7) % 18)

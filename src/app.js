@@ -10,8 +10,17 @@ import { topOf } from './game/piles.js'
 import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
 import { itemLabel, storyPrompt } from './game/story.js'
-import { createRun, move, hintTarget, timeText, waitingForFinale } from './game/rules.js'
-import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from './game/progress.js'
+import { createRun, hintTarget, timeText, waitingForFinale } from './game/rules.js'
+import { collectMove, ready, sweep } from './game/sweep.js'
+import { special } from './game/keepsakes.js'
+import { celebrateMove, spiral, sweepMeter } from './ui/sweep.js'
+import {
+  capacity as trayCapacity,
+  loadProgress,
+  saveProgress,
+  nextLevel,
+  shouldResume,
+} from './game/progress.js'
 
 export function createGame(renderRoom) {
   const data = loadProgress()
@@ -61,6 +70,7 @@ export function createGame(renderRoom) {
     saveProgress(data, game.run, undo, hintCount, board.view)
   }
   function hud() {
+    sweepMeter(game.run)
     renderHud(feedback.display(game.run), capacity(), undo, hintCount)
     audioLabels()
   }
@@ -95,13 +105,15 @@ export function createGame(renderRoom) {
           ? 'Clear a goal to bring up Next.'
           : game.run.level === 3
             ? 'Keep one tray slot free.'
-            : '',
+            : special(game.run.level)
+              ? 'Party task · ' + special(game.run.level)[0]
+              : '',
       game.run.level === 1 ? 0 : 3000,
     )
     if (game.run.tray.length >= capacity()) full()
   }
-  function rememberMove() {
-    undo.push(JSON.stringify(game.run))
+  function rememberMove(snapshot = JSON.stringify(game.run)) {
+    undo.push(snapshot)
     if (undo.length > 16) undo.shift()
   }
   function collect(el, removed = false) {
@@ -131,13 +143,17 @@ export function createGame(renderRoom) {
     cues.pickup(p)
     const destination = feedback.before(p)
     rememberMove()
-    move(game.run, id)
+    const awards = collectMove(game.run, p, below, capacity())
     el.remove()
     if (!removed) board.renderer.render(id)
+    if (game.run.counts[p.k] === game.run.totals[p.k]) board.restoreRoom()
     for (const q of below) settle(q)
     if (below.length) board.release(below)
     if (destination.idx < 0) say('Saved until ' + names[p.k].toLowerCase() + ' appear', 1600)
     const duration = feedback.collect(p, from, destination)
+    celebrateMove(awards, cues)
+    if (board.showSecret())
+      say(special(game.run.level) ? 'Party task! Find the gold star.' : 'Find the hidden sparkle!', 3400)
     if (game.run.ending != null && p.k !== game.run.ending && game.run.goals.includes(game.run.ending)) {
       say(storyPrompt(game.run), 4200)
       board.reveal($('p' + game.run.pieces[0].id))
@@ -155,6 +171,28 @@ export function createGame(renderRoom) {
         if (game.modal === 'filling') full()
       }, duration + 100)
     }
+  }
+  $('sweep').onclick = () => {
+    const run = game.run
+    if (game.modal) return
+    if (!ready(run)) return say('Match seven in a row to charge a sweep.')
+    cancelGesture()
+    feedback.sync()
+    board.finishFall()
+    const previous = JSON.stringify(run)
+    const items = sweep(run)
+    if (!items.length) return say('Uncover a goal item first.')
+    rememberMove(previous)
+    game.started = true
+    spiral(items)
+    draw()
+    celebrateMove(['Magic sweep ×' + items.length + '!'], cues)
+    if (run.ending != null && run.goals.includes(run.ending)) {
+      say(storyPrompt(run), 4200)
+      board.reveal($('p' + run.pieces[0].id))
+    }
+    save()
+    if (!run.pieces.length) win()
   }
   function back() {
     cancelGesture()
@@ -252,9 +290,10 @@ export function createGame(renderRoom) {
   $('panel').onclick = (e) => {
     if (e.detail && !game.panelPress) return
     game.panelPress = false
-    const c = e.target.closest('button')?.dataset.cmd
+    const button = e.target.closest('button')
+    const c = button?.dataset.cmd
     if (c?.startsWith('go')) start(+c.slice(2))
-    else commands[c]?.()
+    else if (c) commands[c]?.(button)
   }
   $('panel').oncancel = (e) => {
     e.preventDefault()
@@ -325,6 +364,7 @@ export function createGame(renderRoom) {
   setInterval(() => {
     let now = performance.now()
     if (game.started && !game.modal && !document.hidden) {
+      if (catalog[game.run.room].layout === 'records') dialogs.audio.accompany(game.run)
       let t = game.run.time
       game.run.time += (now - game.tick) / 1000
       if (Math.floor(t) !== Math.floor(game.run.time))
@@ -333,7 +373,7 @@ export function createGame(renderRoom) {
     game.tick = now
   }, 200)
 
-  start(data.run?.level ?? nextLevel(data.best), !!data.run)
+  start(data.run?.level ?? nextLevel(data.best), shouldResume(data))
   return {
     game,
     board,

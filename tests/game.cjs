@@ -1,7 +1,8 @@
 const { takeFall, release } = require('../src/game/physics.js')
 const assert = require('node:assert')
 const { nearbyTouch, touchPadding } = require('../src/ui/touch.js')
-const { deal, move, hintPiece, rating } = require('../src/game/rules.js')
+const { deal, move, hintPiece, rating, solve } = require('../src/game/rules.js')
+const { restoredScene } = require('../src/render/restoration.js')
 const { levels, catalog } = require('../src/game/catalog.js')
 const { names } = require('../src/game/collectibles.js')
 const { story } = require('../src/game/story.js')
@@ -278,6 +279,23 @@ for (const spec of catalog) {
     const first = pieces[0].id
     view.render(first)
     assert(!view.ids.includes(first + 1))
+  }
+  const path = solve(run, 6)
+  for (const id of path) {
+    move(run, id)
+    if (run.pieces.length !== 12 && run.pieces.length !== Math.floor(path.length / 2)) continue
+    const restored = roomRenderer(
+      { getContext: () => ctx },
+      camera,
+      { ...spec, restoring: true },
+      run.pieces,
+      0.25,
+      1,
+    )
+    restored.decorate(restoredScene(spec, run))
+    const visible = new Set(restored.ids)
+    for (const p of run.pieces)
+      if (p.cover == null) assert(visible.has(p.id + 1), spec.title + ' restoration hides ' + names[p.k])
   }
 }
 assert(tipped > 120, 'Unstable items must be free to tumble onto their sides')
