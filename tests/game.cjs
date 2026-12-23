@@ -19,6 +19,26 @@ const { itemMesh } = require('../src/render/models.js')
 const heightOf = (name) => Math.max(...itemMesh(name, 0).flatMap((f) => f.slice(1).map((p) => p[2])))
 assert(heightOf('Tea') < heightOf('Mugs') * 0.8, 'tea has a low, wide silhouette')
 const { roomRenderer } = require('../src/render/software.js')
+const { storyCorner } = require('../src/render/storyCorner.js')
+// Check the projected anchor against actual rasterized pixels, including tilted pieces.
+for (const { item } of story) {
+  if (!item) continue
+  for (const pose of [{ a: -28 }, { rotation: [0.6, 0, 0, 0.8], origin: [0.2, 0, 0.3] }]) {
+    const p = {
+      id: 0,
+      k: names.indexOf(item),
+      v: 0,
+      size: 1,
+      position: { u: 400, v: 300, z: 50 },
+      ...pose,
+    }
+    const [x, y] = storyCorner(p)
+    const patch = { left: x - 5, upper: y - 5, width: 10, height: 10 }
+    const ids = roomRenderer(null, patch, { faces: [] }, [p], 2, 1)
+    assert(ids.includes(1), item + ' has pixels beside the star')
+    assert(!ids.some((id, i) => id && i % 20 > Math.floor(i / 20) + 1), item + ' stays below the star')
+  }
+}
 let seed = 2026
 const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 const gap = (left, right, thin = true) =>

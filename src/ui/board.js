@@ -13,6 +13,7 @@ import {
   smallItems,
   projectPoint,
 } from '../game/placement.js'
+import { storyCorner } from '../render/storyCorner.js'
 import { roomCamera } from '../render/camera.js'
 import { restoredScene } from '../render/restoration.js'
 import { completed } from '../game/sweep.js'
@@ -70,7 +71,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     // Draw nearby sparkles toward the camera prop, leaving the 44px button clear.
     if (!special(s.level)) {
       for (const [i, [x, y, size]] of places.entries()) {
-        if (s.pieces[i].k !== 'Cameras') continue
+        if (names[s.pieces[i].k] !== 'Cameras') continue
         const distance = Math.hypot(x - left, y - top)
         if (!distance || distance > size * 1.2) continue
         const step = Math.min(14 / camera.scale, distance - size * 0.45 - 22 / camera.scale)
@@ -97,10 +98,26 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   function restoreRoom() {
     if (completed(s)) renderer.decorate(restoredScene(catalog[s.room], s))
   }
+  function positionMark(p, base = p) {
+    const mark = $('p' + p.id)?.querySelector('.story-mark')
+    if (!mark) return
+    const [x, y, side] = piecePose(null, base)
+    const [right, top] = storyCorner(p)
+    mark.style.left = (right - x + side / 2) * camera.scale + 'px'
+    mark.style.top = (top - y + side / 2) * camera.scale + 'px'
+  }
+  function animatePieces(pieces) {
+    renderer.animate(pieces)
+    for (const p of pieces) {
+      if (p.k !== s.ending) continue
+      const base = s.pieces.find((piece) => piece.id === p.id)
+      if (base) positionMark(p, base)
+    }
+  }
   function finishFall() {
     if (!fall) return
     cancelAnimationFrame(fall.id)
-    renderer.animate(fall.pieces)
+    animatePieces(fall.pieces)
     fall = null
   }
   function animateFall(pieces) {
@@ -116,7 +133,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       const index = Math.floor((time - start) * 0.03)
       if (index >= end) return finishFall()
       if (previous !== index) {
-        renderer.animate(paths.map((t) => t[Math.min(t.length - 1, index)]))
+        animatePieces(paths.map((t) => t[Math.min(t.length - 1, index)]))
         previous = index
       }
       fall.id = requestAnimationFrame(frame)
@@ -199,6 +216,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         py = (y - camera.upper) * camera.scale
       el.style.cssText =
         'left:' + px + 'px;top:' + py + 'px;--size:' + side * camera.scale + 'px;--angle:0deg'
+      if (p.k === s.ending) positionMark(p)
     }
     showSecret(true)
     transform()
@@ -271,6 +289,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     $('lookLeft').disabled = dx >= X - 0.5
     $('lookRight').disabled = dx <= -X + 0.5
     if (Math.abs(dx) > bounds.width * 0.07) explore.classList.add('explored')
+    world.style.setProperty('--star-gap', 3 / scale + 'px')
     world.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'
   }
   function zoom(next, x, y, tx = 0, ty = 0) {
@@ -309,9 +328,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
           (p.k === s.ending ? 'aria-label="Story item · ' : 'aria-label="Collect ') +
           itemLabel(s, p.k) +
           '">' +
-          (p.k === s.ending
-            ? '<span class="story-mark" data-item="' + p.k + '">' + ico('star') + '</span>'
-            : '') +
+          (p.k === s.ending ? '<span class="story-mark">' + ico('star') + '</span>' : '') +
           '</button>',
       )
       .join('')

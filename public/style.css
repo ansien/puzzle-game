@@ -187,13 +187,10 @@ svg {
 .story-mark {
   position: absolute;
   width: clamp(14px, 36%, 23px);
-  right: -6%;
-  top: -8%;
+  aspect-ratio: 1;
+  /* Pin the lower-left tip (3, 15 on the 16px icon grid) to the projected corner. */
+  translate: calc(-18.75% + var(--star-gap)) calc(-93.75% - var(--star-gap));
   filter: drop-shadow(0 1px 1px #441c23);
-}
-.story-mark[data-item='Photos'] {
-  right: 3%;
-  top: 3%;
 }
 .item.glow,
 .item:focus-visible {
