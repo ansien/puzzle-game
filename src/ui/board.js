@@ -52,7 +52,9 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     // Use the nearest clear patch on or beside a piece of furniture.
     const chosen = spots[(s.room * 7) % spots.length]
     const [a, b] = projectPoint(chosen.u, chosen.v, chosen.z * 0.7)
-    let best = Infinity
+    let best = Infinity,
+      left,
+      top
     for (let x = -330; x <= 1770; x += 65)
       for (let y = 90; y < s.area.height - 135; y += 65) {
         const gap = places.reduce(
@@ -62,9 +64,33 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         const cost = Math.hypot(a - x, b - y) + Math.max(0, 23 / camera.scale - gap) * 25
         if (cost >= best) continue
         best = cost
-        node.style.left = (x - camera.left) * camera.scale + 'px'
-        node.style.top = (y - camera.upper) * camera.scale + 'px'
+        left = x
+        top = y
       }
+    // Draw nearby sparkles toward the camera prop, leaving the 44px button clear.
+    if (!special(s.level)) {
+      for (const [i, [x, y, size]] of places.entries()) {
+        if (s.pieces[i].k !== 'Cameras') continue
+        const distance = Math.hypot(x - left, y - top)
+        if (!distance || distance > size * 1.2) continue
+        const step = Math.min(14 / camera.scale, distance - size * 0.45 - 22 / camera.scale)
+        if (step <= 0) continue
+        const u = left + ((x - left) * step) / distance
+        const v = top + ((y - top) * step) / distance
+        if (
+          places.some(
+            ([px, py, side], j) =>
+              j !== i && Math.hypot(px - u, py - v) < side * 0.55 + 22 / camera.scale,
+          )
+        )
+          continue
+        left = u
+        top = v
+        break
+      }
+    }
+    node.style.left = (left - camera.left) * camera.scale + 'px'
+    node.style.top = (top - camera.upper) * camera.scale + 'px'
     node.innerHTML = ico(special(s.level) ? 'star' : 'twinkle')
     return wasHidden
   }
