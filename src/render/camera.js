@@ -5,7 +5,11 @@ export const roomPixelDensity = 0.25
 export const roomWidth = 2400
 export function roomCamera(type, w, h, top = 0, bottom = h) {
   const space = Math.max(1, bottom - top)
-  const scale = Math.min(w / 1040, space / 1200, Math.sqrt((w * space) / (1040 * 1460)))
+  // Keep the entire depth of the decorated floor accessible on every phone.
+  const scale =
+    type === 'house'
+      ? space / 1440
+      : Math.min(w / 1040, space / 1200, Math.sqrt((w * space) / (1040 * 1460)))
   const frameWidth = w / scale
   const width = Math.max(roomWidth, frameWidth + Math.min(1360, frameWidth * 0.85))
   const height = h / scale

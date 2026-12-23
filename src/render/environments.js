@@ -362,7 +362,17 @@ export function environment(m, spec, { wall, accent, detail, wood, oak, cream, t
     }
   }
   if (
-    ['study', 'lounge', 'bedroom', 'dressing', 'yarn', 'cafe', 'potion', 'observatory'].includes(layout)
+    [
+      'study',
+      'house',
+      'lounge',
+      'bedroom',
+      'dressing',
+      'yarn',
+      'cafe',
+      'potion',
+      'observatory',
+    ].includes(layout)
   ) {
     const rug = layout === 'study' ? '#36a8a0' : detail
     const r = layout === 'bedroom' ? 388 : layout === 'lounge' ? 446 : 507

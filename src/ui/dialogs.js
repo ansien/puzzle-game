@@ -23,13 +23,26 @@ function ratingIcons(count, total = count) {
   )
 }
 const pageCount = Math.ceil(levels / roomsPerChapter)
-export function createDialogs(game, board, { save, capacity, cancelGesture, recoverable }) {
+export function createDialogs(
+  game,
+  board,
+  { save, capacity, cancelGesture, recoverable, resetFeedback },
+) {
   const { data } = game
   const finale = createFinale(game, board)
   const audio = createAudio(data, save, panel)
   const installation = setupInstall(game, board, { pause, panel, closePanel })
   const controls = { panel, save, audio, celebrate }
-  const extras = { ...homeControls(game, controls), ...discoveries(game, board, controls) }
+  const extras = {
+    ...discoveries(game, board, controls),
+    ...homeControls(game, board, {
+      ...controls,
+      closePanel,
+      resetFeedback,
+      back: () => (game.run.pieces.length ? pause() : showWin()),
+      album: () => extras.album(),
+    }),
+  }
   function bonus() {
     const level = game.run.level
     if (data.found.includes(level) || !unlockedSecret(game.run)) return ''
@@ -113,7 +126,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture, reco
         (bounds.left + Math.random() * bounds.width) +
         'px;top:-18px;width:10px;height:16px;background:' +
         palette[i % 8]
-      $('panel').append(piece)
+      $(game.home ? 'homeHud' : 'panel').append(piece)
       piece.animate(
         [{ transform: 'rotate(0)' }, { transform: 'translate(40px,110vh) rotate(680deg)' }],
         { duration: 1200 + Math.random() * 800, delay: Math.random() * 280 },

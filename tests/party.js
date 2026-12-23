@@ -4,7 +4,11 @@ import { special, recipes } from '../src/game/keepsakes.js'
 import { solve, move } from '../src/game/rules.js'
 
 export async function checkParty(app, check) {
-  const { game, start, draw, back } = app
+  const { game, start, draw, back, board } = app
+  const homeButton = (name) =>
+    $('homeHud')
+      .querySelector('[data-home="' + name + '"]')
+      .click()
   const cmd = (name) =>
     $('panel')
       .querySelector('[data-cmd="' + name + '"]')
@@ -44,11 +48,53 @@ export async function checkParty(app, check) {
     check(read().found.includes(level) && $('secret').hidden, 'saved discovery ' + level)
     cmd('album')
     check($('panel').querySelector('.kept'), 'album sticker')
+    const camera = JSON.stringify(board.view)
+    const before = JSON.stringify(s)
     cmd('home')
-    cmd('place')
-    cmd('paper')
-    check(read().house.slots.some(Boolean) && $('house').width > 100, 'house saves and renders')
-    cmd('pause')
+    check(!$('panel').open && !$('homeHud').hidden && $('room').width > 100, 'full room at home')
+    const gift = $('homeDock').querySelector('[data-gift]')
+    const id = +gift.dataset.gift
+    gift.click()
+    const [x, y] = board.screenPoint({ u: 634, v: 661, z: 111 })
+    for (const type of ['down', 'up'])
+      $('space').dispatchEvent(
+        new PointerEvent('pointer' + type, {
+          clientX: x,
+          clientY: y,
+          pointerId: 6,
+          pointerType: 'touch',
+        }),
+      )
+    check(read().house.positions[id] && $('p' + id), 'placed gift in room')
+    if (level === 5) {
+      const pointer = (type, x, y) =>
+        $('space').dispatchEvent(
+          new PointerEvent('pointer' + type, {
+            clientX: x,
+            clientY: y,
+            pointerId: 10,
+            pointerType: 'touch',
+          }),
+        )
+      const rect = $('p' + id).getBoundingClientRect()
+      const [tx, ty] = board.screenPoint({ u: 960, v: 584, z: 98 })
+      pointer('down', rect.x + rect.width / 2, rect.y + rect.height / 2)
+      pointer('move', tx, ty)
+      check(document.querySelector('.ghost canvas'), 'lift from table')
+      pointer('up', tx, ty)
+      check(Math.abs(read().house.positions[id][0] - 1096) < 5, 'move treasure to stool')
+    }
+    homeButton('paper')
+    check($('p' + id), 'wall change preserves treasure')
+    $('p' + id).click()
+    homeButton('pack')
+    check(!read().house.slots.includes(id) && !$('p' + id), 'pack up')
+    board.page(1)
+    homeButton('done')
+    check(
+      camera === JSON.stringify(board.view) && before === JSON.stringify(s),
+      'puzzle and camera restored',
+    )
     cmd('resume')
     $('sweep').click()
     check(s.pieces.length < 8, 'sweep')
@@ -65,8 +111,9 @@ export async function checkParty(app, check) {
   game.data.best[60] = 90
   $('pause').click()
   cmd('home')
-  cmd('party')
-  cmd('wish')
-  check($('heading').textContent === 'Happy birthday!', 'party wish')
+  homeButton('party')
+  homeButton('wish')
+  check($('homeTop').textContent.includes('Happy birthday!'), 'party wish')
+  homeButton('done')
   $('panel').close()
 }

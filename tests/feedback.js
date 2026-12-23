@@ -109,6 +109,10 @@ export async function checkFeedback(app, check) {
   document.querySelector('[data-cmd="chapter"]').click()
   $('panel').querySelector('.close').click()
   check(game.modal === 'won', 'return to victory from story')
+  $('panel').querySelector('[data-cmd="home"]').click()
+  check(game.home && !$('panel').open, 'visit home from victory')
+  $('homeTop').querySelector('[data-home="done"]').click()
+  check(game.modal === 'won' && !$('pile').childElementCount, 'return to completed room')
   check(
     document.querySelectorAll('.stars span svg[shape-rendering="crispEdges"]').length === 3,
     'earned pixel stars',

@@ -41,7 +41,7 @@ export function createGame(renderRoom) {
     if (changed && game.run) {
       feedback.endReturn()
       board.layout()
-      dialogs.finale.capture()
+      if (!game.home) dialogs.finale.capture()
     }
   }
   const game = {
@@ -61,7 +61,16 @@ export function createGame(renderRoom) {
   const cancelGesture = () => gestures.cancelGesture()
   const board = createBoard(data, save, renderRoom, cancelGesture)
   const recoverable = () => recoverySteps(undo, capacity())
-  const dialogs = createDialogs(game, board, { save, capacity, cancelGesture, recoverable })
+  const dialogs = createDialogs(game, board, {
+    save,
+    capacity,
+    cancelGesture,
+    recoverable,
+    resetFeedback: () => {
+      feedback.reset()
+      hud()
+    },
+  })
   const { panel, closePanel, pause, full, win } = dialogs
   const { chime, audioLabels, settings, resetAudio, toggleAudio, changeSong, setupAudio } = dialogs.audio
   const { cues } = dialogs.audio
@@ -337,8 +346,13 @@ export function createGame(renderRoom) {
     board.layout()
   }
   window.onkeydown = (e) => {
+    if (game.home && e.key === 'Escape') {
+      e.preventDefault()
+      game.home.exit()
+      return
+    }
     if (
-      !game.modal &&
+      (!game.modal || game.home) &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey &&

@@ -10,7 +10,7 @@ import { meshBuilder, addPieceMesh } from '../render/mesh.js'
 import { pieceMesh } from '../render/models.js'
 import { roomRenderer } from '../render/software.js'
 
-function itemImage(p, width) {
+export function itemImage(p, width) {
   const r = contactRadius(p)
   const [, y, size] = piecePose(null, p)
   const unit = width / size
@@ -126,6 +126,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
     }
   }
   function cancelGesture() {
+    game.home?.cancel()
     cancelHold()
     points.clear()
     selected = null
@@ -144,18 +145,22 @@ export function bindGestures(game, board, { collect, cues, sync }) {
     game.panelPress = false
     if (points.size === 0) {
       selected = board.visibleItem(e.clientX, e.clientY)
+      if (game.home && !selected && !game.home.placing())
+        selected = board.assistedTap(e.clientX, e.clientY)
       if (!selected && game.glint?.isConnected && game.glint.classList.contains('glow')) {
         const b = game.glint.getBoundingClientRect()
         if (Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2) < b.width / 2)
           selected = game.glint
       }
       drag = false
-      if (selected) {
+      if (selected && !game.home) {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
           wiggleTimer = setTimeout(prepareLift, 24)
         holdTimer = setTimeout(() => liftItem(points.get(e.pointerId)), holdDelay)
       }
     } else {
+      game.home?.cancel()
+      selected = null
       cancelHold()
       putDown(false)
       drag = true
@@ -191,12 +196,18 @@ export function bindGestures(game, board, { collect, cues, sync }) {
 
       board.zoom((board.scale * span()) / a, (u.x + v.x) / 2, (u.y + v.y) / 2, tx / 2, ty / 2)
     } else if (drag) {
+      if (game.home && selected) return game.home.drag(+selected.dataset.id, p.x, p.y)
       board.pan(tx, ty)
     }
   }
   space.onpointerup = (e) => {
     const p = points.get(e.pointerId)
     if (!points.delete(e.pointerId)) return
+    if (game.home) {
+      if (!drag) game.home.tap(selected, e.clientX, e.clientY)
+      else if (selected) game.home.drop(+selected.dataset.id, e.clientX, e.clientY)
+      return
+    }
     const removed = !!pendingLift && !drag && !game.modal
     if (removed) {
       pendingLift.image.remove()
@@ -221,6 +232,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
     if (points.has(e.pointerId)) cancelGesture()
   }
   space.onclick = (e) => {
+    if (game.home && e.detail === 0) return game.home.tap(e.target.closest('.item'))
     if (e.detail === 0) collect(e.target.closest('.item'))
   }
   space.onwheel = (e) => {

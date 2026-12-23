@@ -5,6 +5,7 @@ import { roomGeometry } from '../game/rooms.js'
 import { environment } from './environments.js'
 import { landmark } from './landmarks.js'
 import { furnishing } from './furnishings.js'
+import { decorateHouse } from './house.js'
 function buildInterior(spec) {
   const m = meshBuilder(),
     { box: B, egg: E, disc: D, rod: R } = m
@@ -234,6 +235,7 @@ function buildInterior(spec) {
       }
     }
   }
+  if (spec.layout === 'house') decorateHouse(m, spec)
   // Grade only the scenery. Collectibles keep their matching colors in both renderers.
   if (spec.darkMode) {
     const palette = new Map([[glow, glow]])

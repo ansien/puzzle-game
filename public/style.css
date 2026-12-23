@@ -1302,7 +1302,6 @@ dialog,
 .admiring #secret {
   visibility: hidden;
 }
-.dollhouse,
 .meadow,
 .prize {
   position: relative;
@@ -1319,30 +1318,135 @@ dialog,
 .rewards .preview:first-child {
   margin-left: 5px;
 }
-#house {
-  image-rendering: pixelated;
-  width: 100%;
-  display: block;
-  background: radial-gradient(ellipse at 50% 70%, #72427144, transparent 67%);
+.at-home :is(header, footer, #sweep) {
+  display: none;
 }
-.spot {
+#homeHud,
+.at-home .chosen {
+  --cream: #fff7de;
+  --mint: #68dcc2;
+}
+#homeTop,
+#homeDock {
   position: absolute;
-  translate: -50% -25%;
-  width: 32px;
-  height: 32px;
-  color: #452d32;
-  background: #fff8dfda;
-  border: 2px solid;
-  box-shadow: 0 2px #452d32;
+  z-index: 5;
+  left: 2cqw;
+  right: 2cqw;
+  color: var(--cream);
+  text-align: center;
+  font: 700 clamp(13px, 3.8cqw, 18px)/1.1 Pixelify;
+  background: #58372df5;
+  border: var(--border);
+  border-image: var(--frame);
+  box-shadow: var(--shadow);
+  padding: 6px;
 }
-.spot[aria-pressed='true'],
-.cabinet button[aria-pressed='true'],
+.dark :is(#homeTop, #homeDock) {
+  background: #302f4bf7;
+}
+#homeTop,
+.homeTools,
+.cabinet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.3cqw;
+}
+#homeTop {
+  top: max(2cqw, env(safe-area-inset-top));
+  justify-content: space-between;
+  font-size: clamp(16px, 4.6cqw, 23px);
+}
+#homeDock {
+  bottom: max(2cqw, env(safe-area-inset-bottom));
+}
+#homeDock [role='status'] {
+  min-height: 24px;
+  display: grid;
+  place-items: center;
+}
+#homeHud button {
+  color: #452d32;
+  background: var(--cream);
+  border: var(--border);
+  border-image: var(--frame);
+  box-shadow: var(--shadow);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 8px;
+  font-size: clamp(14px, 4cqw, 18px);
+}
+#homeHud :is([data-home='done'], [data-home='center'], [data-home='wish'], [data-home='home']) {
+  background: var(--mint);
+}
+#homeHud [data-home='paper'] {
+  flex: 1;
+}
+.cabinet {
+  margin: 5px 0 8px;
+}
+#homeHud .cabinet button {
+  width: 13.6cqw;
+  max-width: 66px;
+  min-width: 0;
+  aspect-ratio: 1;
+  background: #ffe5a7;
+  padding: 2px;
+  touch-action: none;
+}
+#homeHud .cabinet [data-home] {
+  width: max(36px, 9cqw);
+  font-size: 26px;
+}
+#homeHud .cabinet button[aria-pressed='true'] {
+  background: var(--mint);
+  outline: 2px solid var(--cream);
+}
+.chosen {
+  border: 3px dashed var(--cream);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #22867c;
+}
+.ghost {
+  position: fixed;
+  z-index: 8;
+  pointer-events: none;
+  translate: -50% -50%;
+  width: 40px;
+  height: 14px;
+  background: #34be9a88;
+  border: 3px solid var(--mint);
+  border-radius: 50%;
+  filter: drop-shadow(0 3px 1px #452d3266);
+}
+.ghost canvas {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% -90%;
+  image-rendering: pixelated;
+}
+.ghost.invalid {
+  opacity: 0.6;
+  border-color: #ef5d56;
+}
+#homeHud > i {
+  z-index: 9;
+}
+@media (max-height: 600px) {
+  #homeHud .cabinet button {
+    max-width: 44px;
+  }
+  #homeDock,
+  #homeTop {
+    padding: 3px;
+  }
+}
 .playrow .picked {
   background: #66dec0;
   outline: 3px solid #22867c;
 }
 .album,
-.cabinet,
 .playrow {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1353,7 +1457,6 @@ dialog,
   grid-template-columns: repeat(3, 1fr);
 }
 .album > div,
-.cabinet button,
 .playrow button {
   display: grid;
   place-items: center;
@@ -1372,9 +1475,6 @@ dialog,
 }
 .unknown .preview {
   filter: brightness(0.34) grayscale(1);
-}
-.cabinet .preview {
-  max-width: 52px;
 }
 .playrow {
   grid-template-columns: repeat(3, 1fr);

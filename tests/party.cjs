@@ -13,7 +13,9 @@ const {
   unlockedSecret,
 } = require('../src/game/keepsakes.js')
 const { restoredScene } = require('../src/render/restoration.js')
-const { renderHouse } = require('../src/render/house.js')
+const { homeScene, findSpot, setDecoration } = require('../src/game/house.js')
+const { roomRenderer } = require('../src/render/software.js')
+const { roomCamera } = require('../src/render/camera.js')
 const data = restoreProgress(
   JSON.stringify({
     found: [1, 1, 55, 61, 'bad'],
@@ -61,7 +63,45 @@ const ctx = {
   createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
   putImageData: (f) => assert(f.data.some((x) => x)),
 }
-assert.equal(renderHouse({ getContext: () => ctx }, data, true, true).length, 5)
+const old = homeScene(data)
+assert.deepEqual(
+  old.pieces.map((p) => p.id),
+  [7, 4],
+)
+for (const p of old.pieces) setDecoration(data.house, p.id, p.position)
+const coffee = findSpot(old, 5, 693, 537)
+assert.equal(coffee.kind, 'round')
+old.pieces.push(setDecoration(data.house, 5, coffee))
+assert.equal(findSpot(old, 6, 693, 537, 0), undefined)
+assert.equal(findSpot(old, 5, 720, 0, 0), undefined)
+for (const [id, x, y] of [
+  [6, 725, 1140],
+  [8, 279, 1289],
+  [9, 1171, 1080],
+]) {
+  const pos = findSpot(old, id, x, y)
+  assert(pos)
+  old.pieces.push(setDecoration(data.house, id, pos))
+}
+assert.equal(old.pieces[3].position.kind, 'floor')
+const byId = (a, b) => a.id - b.id
+assert.deepEqual(
+  homeScene(restoreProgress(JSON.stringify(data))).pieces.sort(byId),
+  old.pieces.sort(byId),
+)
+const birthday = homeScene(data, true, true)
+assert(!birthday.pieces.some((p) => p.id === 5))
+roomRenderer(
+  { getContext: () => ctx },
+  roomCamera('house', 390, 844, 120, 680),
+  birthday.spec,
+  birthday.pieces,
+  0.19,
+  1,
+)
+assert.equal(homeScene(data).pieces.length, 6)
+setDecoration(data.house, 5, null)
+assert(!data.house.slots.includes(5) && !data.house.positions[5])
 
 const pieces = Array.from({ length: 18 }, (_, id) => ({ k: id < 10 ? 0 : id < 17 ? 1 : 2, id }))
 const run = {

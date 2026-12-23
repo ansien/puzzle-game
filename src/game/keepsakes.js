@@ -126,11 +126,19 @@ export function restoreHouse(data) {
   ]
   const available = new Set(collection(data))
   const slots = data.house?.slots
+  const positions = {}
   data.house = {
-    slots: Array.from({ length: 5 }, (_, i) => {
-      const id = slots?.[i]
-      return available.delete(id) ? id : null
-    }),
+    positions,
+    slots: Array.from(
+      { length: Array.isArray(slots) ? Math.min(levels * 4, Math.max(5, slots.length)) : 5 },
+      (_, i) => {
+        const id = slots?.[i]
+        if (!available.delete(id)) return null
+        const xy = data.house.positions?.[id]
+        if (Array.isArray(xy) && xy.length === 2 && xy.every(Number.isFinite)) positions[id] = xy
+        return id
+      },
+    ),
     wall: [0, 1, 2, 3].includes(data.house?.wall) ? data.house.wall : 0,
     outfit: [0, 1, 2].includes(data.house?.outfit) ? data.house.outfit : 0,
   }

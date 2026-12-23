@@ -28,7 +28,7 @@ Finish either goal to bring in the category shown under **Next**. Its items leav
 
 Each goal adds to the scenery. Look for a sparkle after clearing 40% of a room. Tap it to search a hiding place, unwrap a parcel, combine supplies, catch a traveler or light up the sky, depending on the chapter. Every fifth room has an extra three-step party task. These optional activities pause the clock and are also available from Pause and the results screen. Visit **Pause → Album** to see your discoveries.
 
-**Pause → Home** opens Pip and Poppy’s house. Each room you finish adds three decorations. A discovery adds another. Select one of the five numbered places, then a treasure to put there. Picking an item already on display swaps its position. Change the wallpaper, unlock furniture and a puppy, and choose a party shirt after 15 wins. Finish Midnight Gala to throw the party at home.
+**Pause → Home** opens Pip and Poppy’s house. Swipe to explore and pinch to zoom. Each finished room adds three decorations and each discovery adds another. Drag a treasure onto the floor or furniture, or select it and tap a clear spot. Select a placed treasure to move it or pack it up. Change the wallpaper, unlock a puppy and choose a party shirt after 15 wins. Finish Midnight Gala to throw the party at home.
 
 Open Pause → Settings to balance music and sound effects or skip a track. The sliders save on this device. Reset audio restores 30% music and 100% effects. On supported devices you can also turn on **Haptics** here. Vibration starts off.
 

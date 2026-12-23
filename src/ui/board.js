@@ -42,7 +42,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   let renderer,
     backdrop = ''
-  let s, returning, fall, camera
+  let s, returning, fall, camera, puzzle
   function showSecret(force = false) {
     const node = $('secret')
     const wasHidden = node.hidden
@@ -141,7 +141,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     fall.id = requestAnimationFrame(frame)
   }
   function layout() {
-    const spec = catalog[s.room]
+    const spec = s.spec ?? catalog[s.room]
     const next = space.getBoundingClientRect()
     if (!next.width || !next.height) return
     const moved = bounds.left !== next.left || bounds.top !== next.top
@@ -150,14 +150,14 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       dy *= next.height / bounds.height
     }
     bounds = next
-    const lowerEdge = installed ? $('slots') : $('installGame')
+    const lowerEdge = puzzle ? $('homeDock') : installed ? $('slots') : $('installGame')
     const gap = Math.max(6, bounds.width * 0.022)
-    const guideTop = $('goals').getBoundingClientRect().bottom - bounds.top + gap
+    const guideTop = $(puzzle ? 'homeTop' : 'goals').getBoundingClientRect().bottom - bounds.top + gap
     explore.style.top = guideTop + 'px'
     $('theme').style.top = guideTop + 'px'
     $('sweep').style.top = guideTop + 'px'
     camera = roomCamera(
-      s.room,
+      puzzle ? 'house' : s.room,
       bounds.width,
       bounds.height,
       guideTop + 40 + gap,
@@ -175,7 +175,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       cancelGesture()
     }
     if (scene !== backdrop) {
-      fitToArea(spec, s, camera.area)
+      if (!puzzle) fitToArea(spec, s, camera.area)
       if (!backdrop) drawButtons()
       const density = Math.min(
         Math.max(0.76, camera.scale * Math.max(1.25, devicePixelRatio)),
@@ -192,7 +192,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         density,
         redraw,
       )
-      restoreRoom()
+      if (!puzzle) restoreRoom()
       if (returning) {
         // Show the unoccupied destination during the return flight. Keep the
         // actual scene and hit map ready for another tap on the same frame.
@@ -206,7 +206,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         returning = null
       }
       backdrop = scene
-      animateFall(s.pieces)
+      if (!puzzle) animateFall(s.pieces)
     }
     for (const p of s.pieces) {
       const el = $('p' + p.id)
@@ -218,7 +218,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         'left:' + px + 'px;top:' + py + 'px;--size:' + side * camera.scale + 'px;--angle:0deg'
       if (p.k === s.ending) positionMark(p)
     }
-    showSecret(true)
+    if (!puzzle) showSecret(true)
     transform()
   }
   function visibleItem(x, y) {
@@ -316,6 +316,21 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     redraw()
   }
   function drawButtons() {
+    if (puzzle) {
+      $('pile').innerHTML = s.pieces
+        .map(
+          (p) =>
+            '<button class="item" id="p' +
+            p.id +
+            '" data-id="' +
+            p.id +
+            '" aria-label="Move ' +
+            p.label +
+            '"></button>',
+        )
+        .join('')
+      return
+    }
     $('pile').innerHTML = s.pieces
       .map(
         (p) =>
@@ -375,6 +390,67 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       animateFall(pieces)
     },
     draw,
+    visit(scene, center = false) {
+      finishFall()
+      cancelGesture()
+      world.classList.remove('paging')
+      if (!puzzle) {
+        puzzle = { run: s, view: this.view, explored: explore.classList.contains('explored') }
+        $('game').classList.add('at-home')
+        $('secret').hidden = true
+        explore.classList.remove('explored')
+        center = true
+      }
+      if (center) {
+        scale = roomRatio = 1
+        dx = dy = 0
+      }
+      s = scene
+      redraw()
+    },
+    leave() {
+      cancelGesture()
+      const { run, view, explored } = puzzle
+      puzzle = null
+      $('game').classList.remove('at-home')
+      world.classList.remove('paging')
+      explore.classList.toggle('explored', explored)
+      roomRatio = 1
+      scale = view.zoom
+      dx = view.panX * bounds.width
+      dy = view.panY * bounds.height
+      draw(run)
+    },
+    roomPoint(x, y) {
+      const rect = $('room').getBoundingClientRect()
+      return [
+        camera.left + ((x - rect.left) * camera.width) / rect.width,
+        camera.upper + ((y - rect.top) * camera.height) / rect.height,
+      ]
+    },
+    screenPoint({ u, v, z }) {
+      const [x, y] = projectPoint(u, v, z)
+      const rect = $('room').getBoundingClientRect()
+      return [
+        rect.left + ((x - camera.left) * rect.width) / camera.width,
+        rect.top + ((y - camera.upper) * rect.height) / camera.height,
+      ]
+    },
+    updateDecoration(id, p) {
+      const index = s.pieces.findIndex((q) => q.id === id)
+      if (!p) {
+        renderer.render(id)
+        s.pieces.splice(index, 1)
+      } else if (index < 0) {
+        s.pieces.push(p)
+        renderer.restore(p)
+      } else {
+        s.pieces[index] = p
+        renderer.animate([p])
+      }
+      drawButtons()
+      layout()
+    },
     visibleItem,
     assistedTap,
     zoom,
@@ -397,6 +473,7 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
       return renderer
     },
     get view() {
+      if (puzzle) return puzzle.view
       return { zoom: scale, panX: dx / bounds.width, panY: dy / bounds.height }
     },
   }

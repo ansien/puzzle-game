@@ -24,6 +24,16 @@ const tree = (u, v) => prop('tree', u, v, 288, 288, 369)
 const drum = (u, v, size, z) => round(u, v, size, size, z, 'drum')
 const rock = (u, v, size, z) => round(u, v, size, size, z, 'rock')
 const plans = {
+  house: [
+    ...sofa(495, 264),
+    prop('lamp', 110, 198, 180),
+    shelf(112, 559, 'books', true),
+    { ...round(634, 661, 433, 374, 111), id: 'coffee' },
+    seat(960, 584, 241, 282),
+    prop('plant', 898, 245, 196),
+    crate(974, 1330, 248, 255, 140),
+    table(1373, 1138, 356, 229, 125),
+  ],
   study: [
     { ...table(489, 629, 398, 515, 164), id: 'main' },
     ...chair(830, 629),
@@ -431,6 +441,7 @@ const lounge = () => [prop('plant', 144, 927, 221), round(498, 1259, 375, 375, 1
 const treasure = () => [island(234, 982, 315, 465, 202, 'chest'), rock(553, 1302, 285, 71)]
 const lab = () => [prop('flask', 149, 915, 201, 201, 323), round(463, 1220, 409, 409, 163, 'metal')]
 const wings = {
+  house: [windowSeat(), [shelf(125, 1170, 'piano', true), seat(440, 1170, 210, 317)]],
   study: [library(), reading()],
   bedroom: [vanity(), wardrobe()],
   lounge: [windowSeat(), [shelf(142, 941, 'piano', true), seat(471, 1248, 346, 321)]],
