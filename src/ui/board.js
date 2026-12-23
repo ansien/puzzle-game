@@ -277,7 +277,9 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
           (p.k === s.ending ? 'aria-label="Story item · ' : 'aria-label="Collect ') +
           itemLabel(s, p.k) +
           '">' +
-          (p.k === s.ending ? '<span class="story-mark">' + ico('star') + '</span>' : '') +
+          (p.k === s.ending
+            ? '<span class="story-mark" data-item="' + p.k + '">' + ico('star') + '</span>'
+            : '') +
           '</button>',
       )
       .join('')

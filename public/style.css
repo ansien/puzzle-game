@@ -196,6 +196,10 @@ svg {
   top: -8%;
   filter: drop-shadow(0 1px 1px #441c23);
 }
+.story-mark[data-item='Photos'] {
+  right: 3%;
+  top: 3%;
+}
 .item.glow,
 .item:focus-visible {
   outline: 3px solid white;
