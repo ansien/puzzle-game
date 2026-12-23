@@ -530,6 +530,22 @@ h1 {
   font: 700 34px/1 Pixelify;
   margin: 12px 0 16px;
 }
+.tips {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0;
+  padding: 0;
+  text-align: left;
+}
+.tips li {
+  display: grid;
+  grid-template-columns: 1.3em 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.tips svg {
+  height: 1.3em;
+}
 p {
   line-height: 1.42;
 }

@@ -241,13 +241,20 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     panel(
       'help',
       'How to play',
-      '<p>Swipe sideways or use the arrows to search both ends of the room.</p><p>Take the top item first. Tap a buried item to see what covers it. Tap to collect or hold and drag to its goal or the tray.</p><p>Finish either goal to bring up Next. Stored items then count automatically. Leave one slot free. Earn more after levels 2 and 4.</p><p>Save starred items for last. Poppy needs one or two for the party.</p><p>The bulb suggests a move.</p><p>Pinch or scroll to zoom, then swipe to pan.</p><p>' +
-        ratingIcons(1) +
-        ' Finish · ' +
-        ratingIcons(2) +
-        ' Within 7 min<br>' +
-        ratingIcons(3) +
-        ' Within 5 min</p>' +
+      '<ul class="tips">' +
+        '<li>' +
+        ico('left') +
+        'Swipe to explore the room.</li>' +
+        '<li>' +
+        ico('check') +
+        'Tap to match either goal.</li>' +
+        '<li>' +
+        ico('undo') +
+        'Tray full? Undo a move.</li>' +
+        '<li>' +
+        ico('star') +
+        'Save starred items for last.</li>' +
+        '</ul>' +
         action('Got it', 'resume'),
       'pause',
     )
