@@ -52,10 +52,11 @@ function itemMesh(name, variant) {
       B(-23, 0, 6, 7, 63, 13, d, 2)
       if (name === 'Notebooks') for (let i = -24; i <= 24; i += 8) H(-24, i, 6, 6, 8, 1.6, k, 'xz')
       if (name === 'Books') {
-        B(1, 0, 13, 31, 44, 2, g, 1)
-        B(1, 0, 14, 25, 38, 2, d, 1)
-        B(1, 0, 15, 19, 4, 1, w)
-        B(14, 32, 5, 7, 12, 2, c)
+        B(1, 0, 13, 34, 48, 2, g, 1)
+        B(1, 0, 14, 28, 42, 2, '#443061', 1)
+        B(1, 0, 15, 16, 16, 2, g, 1, pi / 4)
+        pair((i) => B(-23, 20 * i, 7, 9, 6, 14, g, 1))
+        B(14, 33, 5, 9, 15, 2, '#ed314a')
       } else {
         B(2, -9, 13, 30, 17, 2, w, 1)
         B(2, -9, 14, 20, 3, 1, k)
@@ -69,31 +70,54 @@ function itemMesh(name, variant) {
       for (let i = -21; i <= 21; i += 7) pair((j) => D(j * 21, i, 5, 1.6, 1, br))
       break
     case 'Photos':
-    case 'Film':
-      B(0, 0, 2, 64, 52, 4, name === 'Film' ? k : w, 2)
+      B(0, 0, 2, 64, 52, 4, w, 2)
       B(0, -3, 4, 55, 36, 2, '#56bbeb')
       D(12, -10, 5, 7, 2, g)
       E(-9, 6, 5, 18, 8, 2, l)
       E(12, 9, 5, 15, 6, 2, '#a4d958')
-      if (name === 'Film') for (let i = -25; i <= 25; i += 10) B(i, 21, 5, 5, 4, 1, w)
+      break
+    case 'Film':
+      B(0, 0, 2, 72, 36, 4, k, 1)
+      pair((i) => {
+        B(17 * i, 0, 4, 29, 21, 2, '#ac593c')
+        D(17 * i, -2, 5, 7, 2, '#ffd288')
+        for (let x = -30; x <= 30; x += 10) B(x, i * 14, 4, 5, 4, 2, w)
+      })
       break
     case 'Letters':
+      B(0, 0, 2, 44, 60, 4, w, 1)
+      B(-15, 0, 4, 2, 57, 1, '#fb8172')
+      for (let y = -20; y <= 12; y += 8) B(3, y, 4, y === 12 ? 16 : 28, 3, 1, '#546899')
+      D(12, 19, 5, 7, 3, '#e13450')
+      break
     case 'Envelopes':
+      B(0, 0, 2, 63, 44, 4, w, 2)
+      pair((i) => R(30 * i, -20, 4, 0, 5, 4, 1.5, br))
+      D(0, 4, 6, 6, 3, c)
+      break
     case 'Cards':
+      B(-7, -3, 2, 40, 55, 4, k, 2, -0.31)
+      B(-7, -3, 4, 35, 50, 2, c, 1, -0.31)
+      B(6, 3, 6, 40, 55, 4, w, 2, 0.12)
+      pair((i) => D(6 + i * 6, -1, 8, 7, 2, '#e72d56'))
+      B(6, 5, 8, 17, 17, 2, '#e72d56', 1, pi / 4)
+      pair((i) => D(6 + i * 10, 3 + i * 20, 8, 3, 2, k))
+      break
     case 'Tickets':
+      B(0, 0, 2, 58, 33, 4, g)
+      pair((i) => {
+        pair((j) => B(i * 31, j * 11, 2, 9, 11, 4, g, 1))
+        B(i * 22, 0, 4, 3, 28, 2, br)
+      })
+      B(0, 0, 4, 35, 20, 2, '#9b3933', 1)
+      for (let x = -11; x <= 11; x += 11) D(x, 0, 6, 4, 2, w)
+      break
     case 'Seeds':
-      B(0, 0, 2, 63, 44, 4, name === 'Tickets' ? g : w, 2)
-      if (name === 'Envelopes') {
-        pair((i) => R(30 * i, -20, 4, 0, 5, 4, 1.5, br))
-        D(0, 4, 6, 6, 3, c)
-      } else if (name === 'Seeds') {
-        E(0, 0, 5, 13, 9, 4, l)
-        B(0, -16, 5, 53, 6, 2, c)
-      } else {
-        B(0, -14, 5, 54, 9, 2, c)
-        for (let i = -2; i < 19; i += 8) B(-6, i, 5, 31, 2, 1, k)
-        D(19, 9, 6, 7, 3, d)
-      }
+      B(0, 0, 5, 44, 55, 10, '#ffc56a', 4)
+      pair((i) => B(0, i * 25, 5, 49, 9, 10, '#298552', 2))
+      R(0, 14, 10, 0, -6, 10, 2, '#298552')
+      pair((i) => E(i * 8, -6 + i * 3, 11, 9, 6, 3, l))
+      E(0, 12, 11, 8, 5, 3, br)
       break
     case 'Cameras':
       B(0, 0, 20, 59, 29, 40, c, 6)
@@ -106,8 +130,15 @@ function itemMesh(name, variant) {
       E(0, 26, 19, 11, 5, 11, '#293058')
       E(-4, 30, 23, 3, 2, 3, w)
       break
-    case 'Glasses':
     case 'Goggles':
+      // One broad diving visor and a continuous strap.
+      H(0, -5, 9, 30, 18, 4, c)
+      B(0, 12, 13, 64, 16, 26, c, 7)
+      B(0, 19, 13, 55, 7, 20, '#78e6ff', 3)
+      B(0, 20, 5, 13, 10, 11, k, 3)
+      pair((i) => B(i * 16, 23, 16, 5, 2, 9, w, 1))
+      break
+    case 'Glasses':
     case 'Binoculars':
       pair((i) => {
         if (name === 'Binoculars') {
@@ -177,8 +208,14 @@ function itemMesh(name, variant) {
       E(-4, 21, 21, 7, 2, 7, w)
       E(-4, 23, 21, 4, 2, 4, g)
       break
-    case 'Pencils':
     case 'Paintbrushes':
+      R(0, 1, 7, 0, 33, 7, 6, br)
+      B(0, -19, 7, 31, 31, 13, '#edb75d', 3)
+      B(0, -5, 7, 33, 13, 15, a, 2)
+      B(0, -30, 7, 32, 12, 14, c, 3)
+      pair((i) => E(i * 9, -26, 13, 5, 7 + i * 3, 2, c))
+      break
+    case 'Pencils':
     case 'Breadsticks':
       for (let i = -1; i <= 1; i++) {
         const x = 14 * i
@@ -188,7 +225,6 @@ function itemMesh(name, variant) {
           R(x, -31 + 4 * i, 6, x, -36 + 4 * i, 6, 2, k)
           R(x, 22 + 4 * i, 6, x, 26 + 4 * i, 6, 6, a)
         }
-        if (name === 'Paintbrushes') E(x, -30 + 4 * i, 6, 7, 12, 6, br)
       }
       break
     case 'Headsets':
@@ -227,27 +263,43 @@ function itemMesh(name, variant) {
       B(0, 16, 18, 30, 6, 22, d, 3)
       E(0, 20, 22, 4, 2, 4, g)
       break
-    case 'Teddies':
     case 'Robots':
-      {
-        const bear = name === 'Teddies'
-        const body = (x, y, z, u, v, h, col) =>
-          bear ? E(x, y, z, u, v, h, col) : B(x, y, z, u * 2, v * 2, h * 2, col, 4)
-        body(0, 0, 20, 19, 15, 22, c)
-        body(0, 0, 49, 23, 18, 20, c)
-        pair((i) => {
-          body(i * 18, 0, 63, 9, 7, 9, d)
-          body(i * 21, 3, 25, 7, 8, 13, c)
-          body(i * 14, 10, 7, 10, 13, 9, d)
-        })
-        body(0, 16, 44, 10, 6, 7, w)
-        eyes(17, 52)
-        E(0, 22, 46, 3, 2, 2, k)
-        body(0, 14, 21, 10, 3, 11, w)
-      }
+      B(0, 0, 22, 32, 28, 30, c, 4)
+      B(0, 0, 48, 48, 35, 29, a, 5)
+      B(0, 17, 48, 38, 5, 17, k, 2)
+      R(0, 0, 61, 0, 0, 73, 2, k)
+      E(0, 0, 74, 6, 6, 6, c)
+      pair((i) => {
+        B(i * 24, 0, 22, 11, 18, 24, a, 3)
+        B(i * 10, 3, 6, 16, 30, 12, k, 3)
+        B(i * 9, 20, 48, 6, 2, 9, '#52ffed')
+      })
+      B(0, 14, 22, 19, 3, 7, g)
+      break
+    case 'Teddies':
+      E(0, 0, 20, 19, 15, 22, c)
+      E(0, 0, 49, 23, 18, 20, c)
+      pair((i) => {
+        E(i * 18, 0, 63, 9, 7, 9, d)
+        E(i * 21, 3, 25, 7, 8, 13, c)
+        E(i * 14, 10, 7, 10, 13, 9, d)
+      })
+      E(0, 16, 44, 10, 6, 7, w)
+      eyes(17, 52)
+      E(0, 22, 46, 3, 2, 2, k)
+      E(0, 14, 21, 10, 3, 11, w)
+      break
+    case 'Flowers':
+      // Wrapped bouquet with the blooms above the paper cone.
+      D(0, 0, 19, 7, 38, '#ffdea6', 23)
+      D(0, 0, 13, 12, 8, c, 15)
+      around(3, 13, (x, y) => {
+        R(0, 0, 29, x, y, 49, 3, l)
+        around(5, 8, (u, v) => E(x + u, y + v, 49, 6, 6, 6, c, 8))
+        D(x, y, 54, 6, 6, w)
+      })
       break
     case 'Plants':
-    case 'Flowers':
       D(0, 0, 14, 15, 28, c, 20)
       D(0, 0, 27, 22, 7, c)
       D(0, 0, 31, 18, 1, br)
@@ -255,11 +307,7 @@ function itemMesh(name, variant) {
         R(0, 0, 30, x, y, 45, 4, l)
         E(x, y, 45, 8, 8, 12, l, 8)
       })
-      if (name === 'Flowers') {
-        R(0, 0, 30, 0, 0, 65, 3, l)
-        around(6, 13, (x, y) => E(x, y, 64, 10, 10, 6, d))
-        D(0, 0, 67, 10, 9, g)
-      } else E(0, 0, 50, 10, 10, 21, '#89cd44')
+      E(0, 0, 50, 10, 10, 21, '#89cd44')
       break
     case 'Hats':
       D(0, 0, 3, 34, 6, c, 34, 32)
@@ -281,12 +329,31 @@ function itemMesh(name, variant) {
       D(0, 0, 10, 24, 8, w, 23, 28)
       E(0, 23, 12, 7, 3, 7, g)
       break
+    case 'Mittens':
+      pair((i) => {
+        E(i * 15, -5, 7, 12, 20, 7, c)
+        E(i * 27, 1, 7, 7, 11, 6, c)
+        B(i * 15, 16, 7, 23, 12, 13, w, 4)
+        flower(i * 15, -7, 14, 7)
+      })
+      break
+    case 'Scarves':
+      pair((i) => {
+        B(i * 12, 2, 6, 18, 53, 10, c, 4, -i * 0.26)
+        pair((j) => B(i * 18, 23 + j * 4, 11, 17, 3, 2, w, 0, -i * 0.26))
+        for (let x = -6; x <= 6; x += 6) R(i * 18 + x, 26, 6, i * 21 + x, 36, 6, 2, d)
+      })
+      B(0, -18, 12, 44, 21, 15, d, 6)
+      break
+    case 'Towels':
+      pair((i) => B(0, 0, 11 + i * 5, 60, 42, 10, c, 4))
+      B(0, 0, 11, 57, 38, 3, w, 1)
+      pair((i) => B(i * 20, 0, 21, 5, 36, 2, w))
+      flower(0, 0, 22, 7)
+      break
     case 'Shirts':
     case 'Shorts':
     case 'Socks':
-    case 'Mittens':
-    case 'Scarves':
-    case 'Towels':
       if (name === 'Shirts') {
         B(0, 2, 5, 43, 55, 10, c, 4)
         pair((i) => B(i * 24, -16, 5, 22, 21, 10, c, 4, i * 0.4))
@@ -294,33 +361,39 @@ function itemMesh(name, variant) {
         flower(0, 1, 10, 10)
       } else if (name === 'Shorts') {
         B(0, -13, 6, 55, 27, 12, c, 4)
-        B(0, -22, 11, 53, 6, 4, d)
-        pair((i) => B(i * 15, 12, 6, 26, 32, 12, c, 4, -i * 0.12))
-      } else if (name === 'Socks' || name === 'Mittens')
+        B(0, -22, 11, 53, 7, 4, w)
+        pair((i) => {
+          B(i * 16, 12, 6, 25, 32, 12, c, 4, -i * 0.12)
+          R(0, -22, 14, i * 7, -9, 14, 2, k)
+        })
+      } else
         pair((i) => {
           B(i * 15, -3, 6, 20, 47, 10, c, 5)
-          if (name === 'Socks') E(i * 20, 15, 6, 14, 11, 6, d)
-          else {
-            E(i * 15, 11, 7, 12, 15, 7, c)
-            E(i * 26, -2, 7, 7, 10, 6, c)
-          }
+          E(i * 20, 15, 6, 14, 11, 6, d)
           B(i * 15, -22, 6, 22, 9, 12, d, 3)
         })
-      else {
-        B(0, 0, 9, 60, name === 'Towels' ? 42 : 23, 18, c, 8)
-        pair((i) => B(i * 20, 0, 18, 5, name === 'Towels' ? 36 : 18, 2, w))
-        flower(0, 0, 19, 7)
-      }
+      break
+    case 'Flippers':
+      pair((i) => {
+        B(i * 15, 9, 3, 28, 42, 6, c, 3)
+        E(i * 15, -14, 6, 11, 17, 6, k)
+        E(i * 15, -19, 11, 6, 8, 2, a)
+        pair((j) => R(i * 15 + j * 6, -9, 6, i * 15 + j * 11, 27, 6, 2, w))
+      })
       break
     case 'Shoes':
     case 'Boots':
-    case 'Flippers':
       pair((i) => {
-        B(i * 14, 0, 4, 24, 53, 8, w, 4)
+        B(i * 14, 0, 4, 24, 53, 8, name === 'Boots' ? k : w, 4)
         E(i * 14, 5, 10, 12, 22, 10, c)
-        if (name !== 'Flippers') {
-          B(i * 14, -12, name === 'Boots' ? 24 : 16, 23, 26, name === 'Boots' ? 39 : 23, c, 6)
-          E(i * 14, -12, name === 'Boots' ? 44 : 28, 8, 9, 2, k)
+        if (name === 'Boots') {
+          B(i * 14, -12, 24, 23, 26, 39, c, 5)
+          B(i * 14, -12, 40, 26, 28, 11, '#ffcf47', 3)
+          E(i * 14, -12, 46, 9, 10, 2, k)
+        } else {
+          B(i * 14, -12, 16, 23, 26, 23, c, 6)
+          E(i * 14, -12, 28, 8, 9, 2, k)
+          pair((j) => B(i * 14, 8 + j * 4, 20, 17, 4, 3, w, 1))
         }
       })
       break
@@ -337,41 +410,122 @@ function itemMesh(name, variant) {
         })
       }
       break
-    case 'Bottles':
     case 'Milk':
+      B(0, 0, 22, 32, 32, 44, w, 2)
+      B(0, 0, 8, 33, 33, 13, '#469de5', 1)
+      pair((i) => {
+        m.faces.push(['#469de5', [-16, i * 16, 43], [16, i * 16, 43], [16, 0, 57], [-16, 0, 57]])
+        m.faces.push([w, [i * 16, -16, 43], [i * 16, 16, 43], [i * 16, 0, 57]])
+        E(0, i * 16, 28, 8, 1, 9, '#469de5')
+      })
+      B(0, 0, 59, 32, 4, 7, w, 1)
+      break
     case 'Soap':
+      E(0, 0, 10, 29, 21, 11, '#ffadd5')
+      E(0, 0, 17, 20, 14, 5, '#ffdeef')
+      for (const [x, y, r] of [
+        [17, -12, 9],
+        [7, -17, 6],
+        [24, 0, 5],
+      ]) {
+        E(x, y, 18, r, r, r, '#79daff')
+        E(x - 2, y + 2, 18 + r - 1, 2, 2, 2, w)
+      }
+      break
     case 'Perfume':
+      // Vintage atomizer with a squeeze bulb.
+      D(-7, 0, 3, 16, 6, g)
+      E(-7, 0, 20, 22, 17, 20, c)
+      D(-7, 0, 40, 9, 10, g)
+      B(-7, 0, 47, 19, 15, 9, '#ffde89', 3)
+      R(0, 0, 47, 18, 0, 47, 2, k)
+      E(22, 0, 44, 10, 9, 8, '#ec4f98')
+      E(-7, 16, 21, 10, 2, 10, w)
+      E(-7, 18, 21, 6, 2, 6, g)
+      break
     case 'Jars':
+      // Square glass storage jar with a cork stopper.
+      B(0, 0, 18, 40, 40, 36, '#98dcd8', 7)
+      D(0, 0, 35, 18, 8, '#62b9bc')
+      D(0, 0, 42, 15, 9, '#bb6c3e', 17)
+      pair((i) => {
+        B(0, 20 * i, 18, 23, 2, 15, w, 1)
+        B(0, 21 * i, 18, 14, 2, 4, '#48858d')
+      })
+      break
     case 'Jam':
+      D(0, 0, 17, 19, 34, '#b51c50', 21)
+      D(0, 0, 32, 26, 10, w, 21)
+      around(10, 21, (x, y, t) => B(x, y, 32, 8, 7, 10, '#ee3855', 1, t))
+      D(0, 0, 39, 21, 6, '#ee3855')
+      for (let i = -1; i <= 1; i++) {
+        B(0, i * 11, 42, i ? 32 : 40, 4, 1, w)
+        B(i * 11, 0, 42, i ? 4 : 5, i ? 32 : 40, 1, w)
+      }
+      flower(0, 0, 43, 9)
+      E(0, 19, 14, 11, 2, 10, w)
+      E(0, 21, 14, 6, 2, 6, '#ed334d')
+      break
     case 'Paint':
+      D(0, 0, 18, 19, 36, a, 23)
+      D(0, 0, 35, 24, 5, k)
+      D(0, 0, 38, 21, 2, c)
+      H(0, 0, 31, 25, 22, 2, k, 'xz', pi)
+      R(-10, 0, 52, 10, 0, 52, 3, br)
+      around(7, 22, (x, y, t) => {
+        const drip = 9 + 4 * Math.cos(t * 3)
+        E(x, y, 39 - drip, 5, 5, drip, c, 8)
+      })
+      break
     case 'Flasks':
+      D(0, 0, 3, 26, 6, '#52d4ed')
+      D(0, 0, 17, 26, 22, '#6152d9', 14)
+      D(0, 0, 34, 14, 12, '#98ecff', 7)
+      D(0, 0, 48, 7, 17, '#98ecff')
+      D(0, 0, 57, 11, 6, '#47b9da')
+      D(0, 0, 60, 6, 1, k)
+      pair((i) => E(i * 8, 18 - i * 3, 15 + i * 5, 4, 4, 4, w))
+      break
     case 'Candles':
+      D(0, 0, 3, 24, 6, g)
+      D(0, 0, 24, 17, 42, c)
+      D(0, 0, 45, 18, 6, w)
+      around(5, 15, (x, y, t) => E(x, y, 42, 4, 4, 9 + 4 * Math.sin(t), w, 8))
+      R(0, 0, 47, 0, 0, 55, 2, k)
+      E(0, 0, 60, 7, 7, 9, '#ff7218')
+      D(0, 0, 69, 6, 13, g, 0)
+      E(0, 5, 59, 4, 3, 6, '#ffed68')
+      break
+    case 'Tubes':
+      D(0, 0, 5, 10, 10, k)
+      D(0, 0, 15, 8, 11, a, 16)
+      P(0, 0, 20, w, [
+        [0, 16],
+        [22, 18, 11],
+        [39, 21, 3],
+        [39, 0],
+      ])
+      P(0, 0, 20, c, [
+        [2, 17],
+        [18, 19, 13],
+      ])
+      B(0, 0, 59, 44, 7, 6, a, 1)
+      break
+    case 'Bottles':
     case 'Cans':
     case 'Lanterns':
-    case 'Tubes':
       {
-        const short = ['Jars', 'Jam', 'Paint', 'Soap', 'Cans'].includes(name),
-          h = short ? 33 : 47
-        const body = name === 'Milk' ? w : name === 'Jam' ? '#d52456' : name === 'Lanterns' ? g : c
-        if (name === 'Soap') {
-          B(0, 0, 10, 52, 36, 20, c, 10)
-          flower(0, 0, 20, 10)
-          break
-        }
-        const r = name === 'Flasks' ? 24 : name === 'Tubes' ? 10 : 19
-        P(0, 0, 0, body, [
+        const h = name === 'Cans' ? 33 : 47
+        P(0, 0, 0, name === 'Lanterns' ? g : c, [
           [0, 0],
-          [0, r - 2],
-          [4, r],
-          [h - 13, r],
-          [h, short || name === 'Candles' ? r : 9],
+          [0, 17],
+          [4, 19],
+          [h - 13, 19],
+          [h, name === 'Cans' ? 19 : 9],
           [h, 0],
         ])
-        D(0, 0, 17, r + 0.4, 12, w)
-        if (name === 'Candles') {
-          R(0, 0, h, 0, 0, h + 8, 2, k)
-          E(0, 0, h + 11, 4, 4, 9, g)
-        } else if (name === 'Cans') {
+        D(0, 0, 17, 19.4, 12, w)
+        if (name === 'Cans') {
           H(20, 0, 17, 12, 12, 3, c, 'xz', pi, -pi / 2)
           R(-14, 0, 12, -36, 0, 40, 5, c)
           H(0, 0, h, 14, 18, 3, c, 'xz', pi)
@@ -379,10 +533,7 @@ function itemMesh(name, variant) {
           D(0, 0, 3, 22, 6, k)
           D(0, 0, h, 22, 13, k, 9)
           H(0, 0, h + 10, 9, 10, 2, k, 'xz')
-        } else {
-          D(0, 0, h + 4, short ? 21 : 10, 9, d)
-          if (name === 'Perfume') B(0, 0, h + 12, 27, 10, 7, g, 3)
-        }
+        } else D(0, 0, h + 4, 10, 9, d)
       }
       break
     case 'Bowls':
@@ -402,14 +553,26 @@ function itemMesh(name, variant) {
         E(0, 0, 36, 14, 14, 12, g)
       }
       break
+    case 'Badges':
+      pair((i) => B(10 * i, 17, 3, 14, 32, 6, '#365398', 1, -i * 0.36))
+      around(10, 18, (x, y) => D(x, y - 6, 7, 8, 7, c, 8, 8))
+      D(0, -6, 10, 19, 6, w)
+      D(0, -6, 14, 15, 4, '#365398')
+      pair((i) => R(-4, 1, 17, i < 0 ? -11 : 10, i < 0 ? -6 : -14, 17, 3, w))
+      break
+    case 'Cookies':
+      D(0, 0, 5, 26, 10, '#c8732e')
+      around(10, 22, (x, y) => E(x, y, 6, 8, 8, 6, '#da893c', 8))
+      D(0, 0, 9, 23, 6, '#da893c')
+      around(5, 16, (x, y, t) => B(x, y, 12, 9, 9, 4, '#663330', 1, t))
+      B(0, 0, 12, 9, 9, 4, '#663330', 1, 0.42)
+      break
     case 'Donuts':
     case 'Ropes':
     case 'Records':
     case 'Coins':
-    case 'Cookies':
     case 'Buttons':
     case 'Compasses':
-    case 'Badges':
       if (name === 'Donuts') {
         H(0, 0, 10, 20, 20, 10, br)
         H(0, 0, 15, 20, 20, 8, c)
@@ -421,18 +584,8 @@ function itemMesh(name, variant) {
         R(22, 0, 20, 23, 26, 4, 4, br)
         break
       }
-      D(
-        0,
-        0,
-        4,
-        29,
-        8,
-        name === 'Records' ? k : name === 'Coins' ? g : name === 'Cookies' ? '#eca446' : c,
-      )
-      if (name === 'Cookies') {
-        around(5, 17, (x, y) => D(x, y, 9, 4, 3, br))
-        D(0, 0, 9, 4, 3, br)
-      } else if (name === 'Buttons') around(4, 9, (x, y) => D(x, y, 9, 4, 2, k))
+      D(0, 0, 4, 29, 8, name === 'Records' ? k : name === 'Coins' ? g : c)
+      if (name === 'Buttons') around(4, 9, (x, y) => D(x, y, 9, 4, 2, k))
       else if (name === 'Compasses') {
         D(0, 0, 9, 24, 3, w)
         B(0, 0, 12, 6, 40, 3, c, 1, 0.48)
@@ -513,9 +666,12 @@ function itemMesh(name, variant) {
         for (let i = -1; i <= 1; i++) B(0, i * 14, 28, 24, 4, 2, w, 1, 0.27)
       }
       if (name === 'Cakes') {
-        D(0, 0, 15, 26, 30, c)
-        D(0, 0, 29, 27, 9, w)
-        E(0, 0, 39, 8, 8, 8, '#e73641')
+        D(0, 0, 10, 27, 20, c)
+        D(0, 0, 19, 28, 6, w)
+        D(0, 0, 28, 18, 14, c)
+        D(0, 0, 36, 19, 6, w)
+        around(8, 23, (x, y) => E(x, y, 22, 4, 4, 4, '#ff8595', 8))
+        E(0, 0, 44, 8, 8, 8, '#e73641')
       }
       if (name === 'Sushi') {
         B(0, 0, 9, 34, 52, 18, w, 7)
@@ -528,12 +684,30 @@ function itemMesh(name, variant) {
         around(6, 17, (x, y) => E(x, y, 39, 5, 5, 3, w))
       }
       if (name === 'Cones') {
-        D(0, 0, 19, 6, 38, g, 19)
-        E(0, 0, 43, 22, 22, 21, c)
+        D(0, 0, 18, 4, 36, '#d77f28', 18)
+        D(0, 0, 32, 19, 7, '#ffbc51')
+        E(0, 0, 42, 22, 22, 14, c)
+        E(0, 0, 53, 16, 16, 11, w)
+        E(0, 0, 64, 7, 7, 7, '#e8344b')
       }
       break
-    case 'Apples':
     case 'Limes':
+      // Cut face with pale pith and separated citrus segments.
+      P(0, 0, 0, '#2ba853', [
+        [0, 0],
+        [3, 12],
+        [10, 21],
+        [19, 25],
+        [30, 26],
+        [34, 25],
+        [34, 0],
+      ])
+      D(0, 0, 34, 23, 2, '#f3ffc2')
+      D(0, 0, 35, 20, 2, '#b9e134')
+      around(8, 20, (x, y) => R(0, 0, 36, x, y, 36, 1.5, '#f3ffc2'))
+      D(0, 0, 37, 4, 2, w)
+      break
+    case 'Apples':
     case 'Cherries':
     case 'Balls':
     case 'Yarn':
@@ -545,32 +719,36 @@ function itemMesh(name, variant) {
         })
         break
       }
-      E(
-        0,
-        0,
-        26,
-        26,
-        26,
-        name === 'Balloons' ? 33 : 26,
-        name === 'Limes' ? l : name === 'Apples' ? '#ee432c' : c,
-        16,
-      )
-      if (name === 'Apples' || name === 'Limes') {
+      E(0, 0, 26, 26, 26, name === 'Balloons' ? 33 : 26, name === 'Apples' ? '#ee432c' : c, 16)
+      if (name === 'Apples') {
         R(0, 0, 48, 3, 0, 63, 3, br)
         E(10, 0, 58, 10, 6, 3, l)
       } else if (name === 'Balloons') {
-        D(0, 0, -6, 5, 6, c, 2)
+        D(0, 0, -8, 8, 8, c, 2)
         E(-8, 22, 37, 5, 3, 9, w)
+      } else if (name === 'Yarn') {
+        for (let i = -1; i <= 1; i++) H(i * 8, 0, 26, 25 - i * i, 25 - i * i, 3, d, 'yz')
+        R(15, 18, 24, 20, 16, 4, 3, c)
+        R(20, 16, 4, 30, 10, 3, 3, c)
       } else {
         H(0, 0, 26, 26, 26, 2, w)
-        H(0, 0, 26, 26, 26, 2, name === 'Balls' ? k : d, 'xz')
+        H(0, 0, 26, 26, 26, 2, k, 'xz')
         H(0, 0, 26, 26, 26, 2, w, 'yz')
       }
+      break
+    case 'Shells':
+      E(0, 0, 7, 27, 22, 10, '#ffb090')
+      for (let i = -3; i <= 3; i++) {
+        const x = 27 * Math.sin(i * 0.44),
+          y = 7 - 27 * Math.cos(i * 0.44)
+        R(0, 17, 9, x, y, 10, 6, i % 2 ? w : '#ffb090')
+        E(x, y, 10, 6, 6, 6, '#ffd3b3', 8)
+      }
+      B(0, 19, 6, 29, 10, 10, '#f38a7b', 3)
       break
     case 'Leaves':
     case 'Feathers':
     case 'Carrots':
-    case 'Shells':
     case 'Fans':
       if (name === 'Carrots') {
         E(0, 4, 12, 13, 26, 12, '#ff7b13')
@@ -638,12 +816,13 @@ function itemMesh(name, variant) {
     case 'Gifts':
     case 'Dice':
     case 'Blocks':
-      B(0, 0, 22, 46, 46, 44, c, 5)
+      B(0, 0, 22, 46, 46, 44, name === 'Dice' ? w : c, 5)
       if (name === 'Gifts') {
+        const ribbon = variant === 2 ? '#9652bd' : g
         B(0, 0, 40, 49, 49, 10, c, 2)
         pair((i) => {
-          B(0, 0, 23, 10, 51, 46, g, 1, i > 0 ? 0 : pi / 2)
-          H(10 * i, 0, 53, 10, 7, 3, g, 'xz')
+          B(0, 0, 23, 10, 51, 46, ribbon, 1, i > 0 ? 0 : pi / 2)
+          H(10 * i, 0, 53, 10, 7, 3, ribbon, 'xz')
         })
       } else if (name === 'Blocks') {
         B(0, 0, 44, 36, 36, 2, w, 1)
@@ -651,10 +830,11 @@ function itemMesh(name, variant) {
         B(0, 23, 22, 31, 2, 31, w, 1)
         E(0, 24, 22, 11, 2, 11, d)
       } else {
-        D(0, 0, 44, 5, 3, w)
+        D(0, 0, 44, 5, 3, k)
         pair((i) => {
-          D(i * 12, i * 12, 44, 5, 3, w)
-          E(i * 10, 23, 21, 5, 2, 5, w)
+          D(i * 12, i * 12, 44, 5, 3, k)
+          E(i * 10, 23, 21, 5, 2, 5, k)
+          pair((j) => E(23 * i, 11 * j, 22, 2, 5, 5, k))
         })
       }
       break
@@ -835,8 +1015,9 @@ function itemMesh(name, variant) {
       for (let i = -1; i <= 1; i++) E(i * 12, 15 - Math.abs(i) * 6, 11, 2, 3, 1, k, 6)
       break
     case 'Peppers':
-      around(3, 10, (x, y) => E(x, y, 20, 14, 14, 20, variant % 2 ? g : '#f44029'))
-      R(0, 0, 33, 5, 0, 51, 5, l)
+      around(3, 9, (x, y) => E(x, y, 24, 12, 12, 24, variant % 2 ? g : '#f44029'))
+      D(0, 0, 46, 15, 7, '#26884a', 6)
+      R(0, 0, 48, 10, 0, 61, 4, l)
       break
     case 'Macarons':
       D(0, 0, 15, 23, 9, w)
@@ -1188,8 +1369,9 @@ function itemMesh(name, variant) {
       pair((i) => B(0, 10 + i * 5, 8, 41, 2, 1, w))
       break
     case 'Pumpkins':
-      around(8, 15, (x, y) => E(x, y, 19, 13, 13, 20, '#fc721b', 9))
-      R(0, 0, 30, 5, 0, 49, 6, '#547328')
+      around(8, 17, (x, y) => E(x, y, 16, 13, 12, 16, '#fc721b', 9))
+      R(0, 0, 22, 5, 0, 42, 6, '#547328')
+      E(-10, 0, 34, 13, 7, 4, l)
       break
     case 'Bells':
       H(0, 0, 42, 7, 8, 3, br, 'xz')

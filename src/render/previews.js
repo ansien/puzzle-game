@@ -22,17 +22,24 @@ function modelPreview(canvas, k, v, size = 48, samples = 1) {
       return [rim ? '#ff9c12' : color, ...points]
     })
     model.add(coin, 0, 0, 0, -0.65, 60, -0.29)
+  } else if (['Tea', 'Limes', 'Jam', 'Paint'].includes(name)) {
+    // Keep the saucer, citrus segments, checked lid and wet paint visible.
+    model.add(source, 0, 0, 0, -0.48, 60, -0.25)
   } else if (name === 'Keys' || name === 'Wrenches' || name === 'Dumbbells') {
     // Keep the handle diagonal so the outline leaves room for the teeth and ring.
     model.add(source, 0, 0, 0, -0.08, 60, -0.12)
   } else {
     model.add(source, 0, 0, 0, top ? -0.65 : -0.48, 60, top ? -0.82 : 0.17)
   }
+  return renderModel(canvas, model.faces, size, samples, name === 'Coins' || name === 'Gems')
+}
+
+function renderModel(canvas, faces, size, samples, shiny = false) {
   let l = Infinity,
     r = -Infinity,
     t = Infinity,
     b = -Infinity
-  for (const [, ...points] of model.faces)
+  for (const [, ...points] of faces)
     for (const p of points) {
       const [x, y] = projectPoint(...p)
       l = Math.min(l, x)
@@ -42,14 +49,7 @@ function modelPreview(canvas, k, v, size = 48, samples = 1) {
     }
   const w = Math.max(r - l, b - t) * 1.085
   const view = { width: w, height: w, left: (l + r - w) / 2, upper: (t + b - w) / 2 }
-  return roomRenderer(
-    canvas,
-    view,
-    { preview: model.faces, shiny: name === 'Coins' || name === 'Gems' },
-    [],
-    size / w,
-    samples,
-  )
+  return roomRenderer(canvas, view, { preview: faces, shiny }, [], size / w, samples)
 }
 const previewCache = new Map()
 function renderPreviews(root) {
@@ -80,4 +80,4 @@ function art({ k, v }, label = names[k]) {
   )
 }
 
-export { modelPreview, renderPreviews, art }
+export { modelPreview, renderModel, renderPreviews, art }
