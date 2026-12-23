@@ -2,7 +2,7 @@
 
 [Play Pocket Tidy](https://andries.io/puzzle-game/)
 
-For a standalone desktop copy, use Node.js 24 and run `npm ci` and `node build.cjs`, then open **Pocket Tidy.html**. A browser may limit progress storage for local files.
+For a standalone desktop copy, use Node.js 26 and run `npm ci` and `node build.cjs`, then open **Pocket Tidy.html**. A browser may limit progress storage for local files.
 
 ## Install on iPhone
 
@@ -36,7 +36,7 @@ Help Poppy plan Pip’s surprise birthday party. At least once every three rooms
 
 ## Development
 
-Use Node.js 24 and run `npm ci` in this directory. The checked-in files in `public/` are the HTML, CSS, fonts, audio, install images and manifest. Edit those and the modules in `src/`. Rebuild after changes. The generated folders `dist/`, `site/` and `review/` are ignored by Git.
+Use Node.js 26 and run `npm ci` in this directory. The checked-in files in `public/` are the HTML, CSS, fonts, audio, install images and manifest. Edit those and the modules in `src/`. Rebuild after changes. The generated folders `dist/`, `site/` and `review/` are ignored by Git.
 
 | Command | Result |
 | --- | --- |
