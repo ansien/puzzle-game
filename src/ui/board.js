@@ -68,8 +68,9 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
         left = x
         top = y
       }
-    // Draw nearby sparkles toward the camera prop, leaving the 44px button clear.
-    if (!special(s.level)) {
+    // Keep the chest's 44px button clear when placing it near a camera.
+    const party = special(s.level)
+    if (!party) {
       for (const [i, [x, y, size]] of places.entries()) {
         if (names[s.pieces[i].k] !== 'Cameras') continue
         const distance = Math.hypot(x - left, y - top)
@@ -92,7 +93,9 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
     }
     node.style.left = (left - camera.left) * camera.scale + 'px'
     node.style.top = (top - camera.upper) * camera.scale + 'px'
-    node.innerHTML = ico(special(s.level) ? 'star' : 'twinkle')
+    node.classList.toggle('chest', !party)
+    node.setAttribute('aria-label', party ? 'Start party task' : 'Open the treasure chest')
+    node.innerHTML = ico(party ? 'star' : 'chest')
     return wasHidden
   }
   function restoreRoom() {

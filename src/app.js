@@ -163,7 +163,7 @@ export function createGame(renderRoom) {
     const duration = feedback.collect(p, from, destination)
     celebrateMove(awards, cues)
     if (board.showSecret())
-      say(special(game.run.level) ? 'Party task! Find the gold star.' : 'Find the hidden sparkle!', 3400)
+      say(special(game.run.level) ? 'Party task! Find the gold star.' : 'Tap the glowing chest!', 3400)
     if (game.run.ending != null && p.k !== game.run.ending && game.run.goals.includes(game.run.ending)) {
       say(storyPrompt(game.run), 4200)
       board.reveal($('p' + game.run.pieces[0].id))

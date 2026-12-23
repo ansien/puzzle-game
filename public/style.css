@@ -1594,6 +1594,14 @@ dialog,
   #secret svg {
     animation: glimmer 1.6s ease-in-out infinite alternate;
   }
+  #secret.chest svg {
+    animation: chestGlow 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes chestGlow {
+    to {
+      filter: brightness(1.15) drop-shadow(0 0 2px #ffdb51);
+    }
+  }
   @keyframes glimmer {
     from {
       scale: 0.68;

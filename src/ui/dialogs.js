@@ -48,7 +48,7 @@ export function createDialogs(
   function bonus() {
     const level = game.run.level
     if (data.found.includes(level) || !unlockedSecret(game.run)) return ''
-    return action(special(level)?.[0] ?? 'Investigate the sparkle', 'investigate', true)
+    return action(special(level)?.[0] ?? 'Open the treasure chest', 'investigate', true)
   }
   function panel(id, title, content, escape = 'resume') {
     cancelGesture()
@@ -308,8 +308,8 @@ export function createDialogs(
         ico('vacuum') +
         'Match seven in a row to sweep. The last 12 get free sweeps.</li>' +
         '<li>' +
-        ico('twinkle') +
-        'Watch for a sparkle halfway through. Find a treasure for your house.</li>' +
+        ico('chest') +
+        'Tap the glowing chest to find a treasure for your house.</li>' +
         '<li>' +
         ico('check') +
         'Store all of Next for a chain reaction.</li>' +
