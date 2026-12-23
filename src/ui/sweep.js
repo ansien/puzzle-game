@@ -1,4 +1,4 @@
-import { charge, ready } from '../game/sweep.js'
+import { charge, ready, match } from '../game/sweep.js'
 import { art, renderPreviews } from '../render/previews.js'
 import { $, say } from './dom.js'
 import { ico } from './icons.js'
@@ -6,13 +6,18 @@ import { sparkle, reduced } from './motion.js'
 
 export function sweepMeter(run) {
   const button = $('sweep')
-  const active = ready(run)
-  button.hidden = run.ending != null && run.goals.includes(run.ending)
+  const charged = ready(run)
+  const active = charged && match(run)
+  button.hidden = !run.pieces.length || (run.ending != null && run.goals.includes(run.ending))
   button.classList.toggle('charged', !!active)
-  button.style.setProperty('--charge', (active ? 100 : (100 * (run.streak || 0)) / charge) + '%')
-  button.title = active ? 'Sweep exposed matches' : 'Match seven in a row to charge a sweep'
+  button.style.setProperty('--charge', (charged ? 100 : (100 * (run.streak || 0)) / charge) + '%')
+  button.title = active
+    ? 'Sweep exposed matches'
+    : charged
+      ? 'Sweep charged. Uncover a match first.'
+      : 'Match seven in a row to charge a sweep'
   button.setAttribute('aria-label', button.title)
-  button.innerHTML = ico('vacuum') + (active ? '<b>Sweep</b>' : '')
+  button.innerHTML = ico('vacuum') + (active ? '<b>Sweep</b>' : charged ? '<b>Blocked</b>' : '')
 }
 export function celebrateMove(labels, cues) {
   if (!labels.length) return

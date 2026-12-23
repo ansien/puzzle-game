@@ -98,13 +98,8 @@ main,
 #explore.explored .rail {
   margin-top: 0;
 }
-#explore.explored > div {
-  width: 80px;
-}
 #explore.explored {
   background: #58372dda;
-  height: 28px;
-  margin-top: 6px;
 }
 #explore.explored button {
   background: transparent;
@@ -1286,7 +1281,8 @@ dialog,
 }
 .nextGoal {
   white-space: nowrap;
-  font-size: max(10px, 2.52cqw);
+  font-size: max(10px, 2.56cqw);
+  padding-inline: 0;
 }
 .nextGoal.primed {
   background: var(--mint);

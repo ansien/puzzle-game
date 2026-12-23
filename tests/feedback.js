@@ -71,6 +71,12 @@ export async function checkFeedback(app, check) {
   game.run.counts[other] = game.run.totals[other] - 1
   draw()
   check(document.querySelectorAll('.story-mark').length === 1, 'one marked letter')
+  const badge = document.querySelector('.story-mark').getBoundingClientRect()
+  check(
+    app.board.visibleItem(badge.left + badge.width / 2, badge.top + badge.height / 2) ===
+      $('p' + letter.id),
+    'star selects its story item',
+  )
   $('p' + letter.id).click()
   check(game.run.pieces.length === 2 && !game.run.tray.length, 'letter waits outside tray')
   $('p' + final.id).click()

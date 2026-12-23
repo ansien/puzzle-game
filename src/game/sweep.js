@@ -7,7 +7,7 @@ export function completed(run) {
 export function ready(run) {
   return run.charged || run.pieces.length <= 12
 }
-function match(run) {
+export function match(run) {
   return run.pieces.find((p) => p.cover == null && p.k !== run.ending && run.goals.includes(p.k))
 }
 // A streak is measured in moves, never seconds. Bank a charge through tray moves.

@@ -229,6 +229,13 @@ function solve(s, limit) {
   }
   return null
 }
+// A dead end may be several matches past the tray move that caused it.
+export function recoverySteps(history, capacity) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (solve(JSON.parse(history[i]), capacity - 1)) return history.length - i
+  }
+  return 0
+}
 function hintTarget(s, capacity = 7) {
   // Rank goals before checking visibility. Prefer an exposed match on ties.
   const remaining = (k) => s.totals[k] - s.counts[k]

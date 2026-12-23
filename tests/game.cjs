@@ -16,6 +16,8 @@ const {
 const { roomCamera } = require('../src/render/camera.js')
 const { modelPreview } = require('../src/render/previews.js')
 const { itemMesh } = require('../src/render/models.js')
+const heightOf = (name) => Math.max(...itemMesh(name, 0).flatMap((f) => f.slice(1).map((p) => p[2])))
+assert(heightOf('Tea') < heightOf('Mugs') * 0.8, 'tea has a low, wide silhouette')
 const { roomRenderer } = require('../src/render/software.js')
 let seed = 2026
 const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296

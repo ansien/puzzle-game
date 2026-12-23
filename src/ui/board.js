@@ -205,6 +205,12 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
   }
   function visibleItem(x, y) {
     const id = renderer.pick(x, y)
+    // A star visibly belongs to its prop, even outside the mesh silhouette.
+    if (id < 0 || (s.ending != null && s.goals.includes(s.ending)))
+      for (const mark of $('pile').querySelectorAll('.story-mark')) {
+        const b = mark.getBoundingClientRect()
+        if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) return mark.parentElement
+      }
     if (id >= 0) return $('p' + id)
     // A pair is one item. Accept the gap only when both sides visibly belong
     // to that pair, using the projected direction between the two socks.

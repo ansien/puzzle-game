@@ -57,7 +57,9 @@ export function renderHud(s, capacity, undo, hintCount) {
     const stored = s.tray.filter((p) => p?.k === next).length
     const card = $('goals').querySelector('.nextGoal')
     card.classList.toggle('primed', stored === s.totals[next])
-    card.firstChild.textContent = stored ? stored + ' / ' + s.totals[next] : 'Next ×' + s.totals[next]
+    card.firstChild.textContent = stored
+      ? 'Next ' + stored + '/' + s.totals[next]
+      : 'Next ×' + s.totals[next]
   }
   if ($('slots').dataset.key !== trayKey) {
     $('slots').dataset.key = trayKey

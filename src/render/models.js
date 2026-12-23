@@ -123,8 +123,35 @@ function itemMesh(name, variant) {
       })
       R(-5, 12, 16, 5, 12, 16, 3, k)
       break
-    case 'Mugs':
     case 'Tea':
+      // The saucer and wide white bowl read differently from the tall mugs
+      // even when a tiny tea tag would be hidden on the far side.
+      D(0, 0, 2, 34, 4, c, 34, 28)
+      H(0, 0, 4, 32, 32, 2, w)
+      P(
+        0,
+        0,
+        4,
+        w,
+        [
+          [0, 0],
+          [0, 13],
+          [4, 14],
+          [10, 23],
+          [24, 26],
+          [24, 23],
+          [18, 21],
+          [18, 0],
+        ],
+        28,
+      )
+      D(0, 0, 25, 23, 1, '#c5721a', 23, 24)
+      H(0, 0, 28, 25, 25, 2, c)
+      H(22, 0, 17, 11, 8, 2.8, w, 'xz', pi, -pi / 2)
+      E(-4, 1, 27, 10, 5, 1, l)
+      E(4, -5, 27, 5, 8, 1, '#a4de42')
+      break
+    case 'Mugs':
       P(
         -4,
         0,
@@ -142,15 +169,11 @@ function itemMesh(name, variant) {
         24,
       )
       H(-4, 0, 40, 22, 22, 2, w)
-      D(-4, 0, 35, 19.5, 1, name === 'Tea' ? '#d87b23' : br, 19.5, 24)
+      D(-4, 0, 35, 19.5, 1, br, 19.5, 24)
       // End the C-shaped handle at the outside of the tapered wall.
       H(19, 0, 20, 13, 12, 3.3, c, 'xz', pi, -pi / 2)
       R(15, 0, 8, 19, 0, 8, 3.3, c)
       R(17, 0, 32, 19, 0, 32, 3.3, c)
-      if (name === 'Tea') {
-        R(-19, 16, 42, -20, 17, 24, 0.75, w)
-        B(-20, 17, 23, 9, 3, 10, l, 0.8, 0.76)
-      }
       E(-4, 21, 21, 7, 2, 7, w)
       E(-4, 23, 21, 4, 2, 4, g)
       break

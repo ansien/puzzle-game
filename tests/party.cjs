@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const { collectMove, sweep, ready } = require('../src/game/sweep.js')
+const { recoverySteps } = require('../src/game/rules.js')
 const { levels, catalog } = require('../src/game/catalog.js')
 const { names } = require('../src/game/collectibles.js')
 const { restoreProgress } = require('../src/game/progress.js')
@@ -90,6 +91,14 @@ const triple = {
   queue: [1, 2],
   tray: [{ k: 1 }, { k: 1 }, { k: 2 }, { k: 2 }],
 }
+const blocked = { ...triple, tray: [...triple.tray, { k: 4 }] }
+assert.equal(
+  recoverySteps(
+    [triple, blocked, blocked].map((s) => JSON.stringify(s)),
+    5,
+  ),
+  3,
+)
 assert.deepEqual(collectMove(triple, triple.pieces[0], [], 5), ['Perfect clear!', 'Triple tidy!'])
 assert.equal(triple.tray.length, 0)
 console.log('Sweep, chains, restored rooms, discoveries and home passed')

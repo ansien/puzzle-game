@@ -23,7 +23,7 @@ function ratingIcons(count, total = count) {
   )
 }
 const pageCount = Math.ceil(levels / roomsPerChapter)
-export function createDialogs(game, board, { save, capacity, cancelGesture }) {
+export function createDialogs(game, board, { save, capacity, cancelGesture, recoverable }) {
   const { data } = game
   const finale = createFinale(game, board)
   const audio = createAudio(data, save, panel)
@@ -92,11 +92,13 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     audio.audioLabels()
   }
   function full() {
+    const steps = recoverable()
     panel(
       'full',
       'Tray full',
       '<p>Undo a move and find a matching item to make space.</p>' +
-        action('Undo last move', 'undo') +
+        (steps > 1 ? action('Undo ' + steps + ' moves to safety', 'recover') : '') +
+        action('Undo last move', 'undo', steps > 1) +
         action('Try a new layout', 'restart', true),
       '',
     )

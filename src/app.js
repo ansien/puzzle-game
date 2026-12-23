@@ -10,7 +10,7 @@ import { topOf } from './game/piles.js'
 import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
 import { itemLabel, storyPrompt } from './game/story.js'
-import { createRun, hintTarget, timeText, waitingForFinale } from './game/rules.js'
+import { createRun, hintTarget, timeText, waitingForFinale, recoverySteps } from './game/rules.js'
 import { collectMove, ready, sweep } from './game/sweep.js'
 import { special } from './game/keepsakes.js'
 import { celebrateMove, spiral, sweepMeter } from './ui/sweep.js'
@@ -60,7 +60,8 @@ export function createGame(renderRoom) {
     Math.max(trayCapacity(data.best), game.run?.level > 4 ? 7 : game.run?.level > 2 ? 6 : 5)
   const cancelGesture = () => gestures.cancelGesture()
   const board = createBoard(data, save, renderRoom, cancelGesture)
-  const dialogs = createDialogs(game, board, { save, capacity, cancelGesture })
+  const recoverable = () => recoverySteps(undo, capacity())
+  const dialogs = createDialogs(game, board, { save, capacity, cancelGesture, recoverable })
   const { panel, closePanel, pause, full, win } = dialogs
   const { chime, audioLabels, settings, resetAudio, toggleAudio, changeSong, setupAudio } = dialogs.audio
   const { cues } = dialogs.audio
@@ -100,7 +101,7 @@ export function createGame(renderRoom) {
     save()
     say(
       game.run.level === 1 && !resume
-        ? 'Tap the top items. Store covers in the tray.'
+        ? 'Tap ' + game.run.goals.map((k) => names[k].toLowerCase()).join(' or ') + '.'
         : game.run.level === 2
           ? 'Clear a goal to bring up Next.'
           : game.run.level === 3
@@ -181,7 +182,7 @@ export function createGame(renderRoom) {
     board.finishFall()
     const previous = JSON.stringify(run)
     const items = sweep(run)
-    if (!items.length) return say('Uncover a goal item first.')
+    if (!items.length) return say('Uncover a match first. The bulb can help.')
     rememberMove(previous)
     game.started = true
     spiral(items)
@@ -214,13 +215,16 @@ export function createGame(renderRoom) {
     say('Move undone', 1100)
     chime(360)
   }
-  function highlightMatch() {
+  function recover() {
+    const steps = recoverable()
+    if (!steps) return
+    undo.splice(undo.length - steps + 1)
+    back()
+    say('Back to a solvable position.')
+  }
+  function highlightMatch(suggestion) {
     cancelGesture()
-    const { piece: p, target } = hintTarget(game.run, capacity()) ?? {}
-    if (!p) {
-      say('Undo a move to free up space.')
-      return false
-    }
+    const { piece: p, target } = suggestion
     game.glint?.classList.remove('glow')
     game.glint = $('p' + p.id)
     board.reveal(game.glint)
@@ -230,9 +234,22 @@ export function createGame(renderRoom) {
         ? 'Tap the glowing item'
         : 'Remove ' + names[p.k].toLowerCase() + ' to reach ' + names[target.k].toLowerCase(),
     )
-    return true
   }
   function hint() {
+    const suggestion = hintTarget(game.run, capacity())
+    if (!suggestion) {
+      const steps = recoverable()
+      panel(
+        'blocked',
+        'Need more space?',
+        '<p>No safe move left. Your hints are untouched.</p>' +
+          (steps
+            ? action('Undo ' + steps + (steps === 1 ? ' move' : ' moves'), 'recover')
+            : action('Try a new layout', 'restart')) +
+          action('Keep looking', 'resume', true),
+      )
+      return
+    }
     if (!hintCount) {
       panel(
         'rescue',
@@ -243,15 +260,15 @@ export function createGame(renderRoom) {
       )
       return
     }
-    if (highlightMatch()) {
-      hintCount--
-      game.started = true
-      hud()
-      save()
-      chime(830)
-    }
+    highlightMatch(suggestion)
+    hintCount--
+    game.started = true
+    hud()
+    save()
+    chime(830)
   }
   const commands = {
+    recover,
     settings() {
       settings()
       applyTheme()
@@ -269,7 +286,7 @@ export function createGame(renderRoom) {
       game.run.time += 15
       game.started = true
       closePanel()
-      highlightMatch()
+      highlightMatch(hintTarget(game.run, capacity()))
       save()
     },
     resume: closePanel,
