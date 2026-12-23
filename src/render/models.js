@@ -39,6 +39,9 @@ function itemMesh(name, variant) {
   const eyes = (y, z, s = 1) => pair((i) => E(7 * i * s, y, z, 2 * s, 2 * s, 3 * s, k, 8))
   const wheels = () => pair((i) => pair((j) => R(i * 16, j * 13, 8, i * 16, j * 21, 8, 8, k, 12)))
   switch (name) {
+    case 'Pip':
+      puppy(m, 0, 0, 0)
+      break
     case 'Maps':
       for (let i = -1; i <= 1; i++) B(i * 21, 0, 3, 21, 51, 6, i === 0 ? w : '#ffe1a2', 1)
       E(-14, 0, 7, 10, 14, 2, l)
@@ -1512,3 +1515,18 @@ function pieceMesh(name, p) {
   return out.faces
 }
 export { modelPalette, itemMesh, pieceMesh }
+
+export function puppy(m, x, y, z) {
+  const tan = '#e29a50',
+    brown = '#7d4234'
+  m.egg(x, y, z + 47, 53, 51, 54, tan)
+  m.egg(x, y, z + 102, 60, 55, 53, tan)
+  for (const s of [-1, 1]) {
+    m.egg(x + s * 50, y + 5, z + 93, 19, 30, 42, brown)
+    m.egg(x + s * 21, y + 49, z + 110, 7, 7, 9, '#301e31')
+    m.egg(x + s * 36, y + 23, z + 14, 21, 30, 15, '#ffebc1')
+  }
+  m.egg(x, y + 47, z + 85, 30, 19, 22, '#ffebc1')
+  m.egg(x, y + 64, z + 92, 11, 8, 7, brown)
+  m.egg(x, y + 59, z + 68, 9, 7, 12, '#ff6587')
+}

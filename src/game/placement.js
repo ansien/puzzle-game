@@ -1,7 +1,7 @@
 import { dropPile, roundItems } from './physics.js'
 import { roomWidth } from '../render/camera.js'
 import { roomGeometry } from './rooms.js'
-import { names } from './collectibles.js'
+import { modelNames as names } from './collectibles.js'
 import { itemMesh, pieceMesh } from '../render/models.js'
 // Oblique orthographic projection. U and V run along the floorboards,
 // Z measures height above the floor. All distances are in room units.

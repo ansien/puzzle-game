@@ -2,6 +2,7 @@ import { meshBuilder } from './mesh.js'
 import { modelPalette } from './models.js'
 import { schemes } from '../game/scenes.js'
 import { roomGeometry } from '../game/rooms.js'
+import { turnOffset } from '../game/furniture.js'
 import { environment } from './environments.js'
 import { landmark } from './landmarks.js'
 import { furnishing } from './furnishings.js'
@@ -141,17 +142,41 @@ function buildInterior(spec) {
     E(u, v + b.d / 2 + 6, 91, 12, 7, 8, goldWood)
   }
   const goldWood = '#f6aa31'
-  for (const b of roomGeometry(spec)) {
+  for (const box of roomGeometry(spec)) {
+    const { u, v, z, w, d, turns } = box
+    if (z > 10) shadows.push([u + 20, v, 0, w * 0.79, d * 0.79, 0.32])
+    if (!turns) {
+      drawPart(box)
+      continue
+    }
+    // Draw the original model first. Its facing details (arms, keys, shelves)
+    // rotate together with the footprint, including a full half turn.
+    const start = m.faces.length,
+      firstShadow = shadows.length
+    drawPart(turns % 2 ? { ...box, w: d, d: w } : box)
+    function rotate([a, b, h]) {
+      const [x, y] = turnOffset(a - u, b - v, turns)
+      return [u + x, v + y, h]
+    }
+    for (let i = start; i < m.faces.length; i++) {
+      const face = m.faces[i]
+      for (let j = 1; j < face.length; j++) face[j] = rotate(face[j])
+    }
+    for (let i = firstShadow; i < shadows.length; i++) {
+      const shadow = shadows[i]
+      ;[shadow[0], shadow[1]] = rotate(shadow)
+    }
+  }
+  function drawPart(b) {
     const { u, v, w, d, z, kind, style } = b
     const id = style ?? b.id
-    if (z > 10) shadows.push([u + 20, v, 0, w * 0.79, d * 0.79, 0.32])
     if (b.id === 'hero' || ['lamp', 'chandelier'].includes(style)) {
       centerpiece(b)
-      continue
+      return
     }
     if (kind === 'cabinet' || style === 'washer') {
       shelf(b, style, d > w)
-      continue
+      return
     }
     if (id === 'chair-back' || id === 'sofa-back') {
       const couch = id === 'sofa-back'
@@ -165,16 +190,16 @@ function buildInterior(spec) {
           B(u + j * 173, v + 32, 198, 171, 56, 152, sofa, 23)
           for (const dx of [-38, 38]) E(u + j * 173 + dx, v + 60, 205, 7, 4, 7, detail)
         }
-      continue
+      return
     }
     if (id === 'chair-arm') {
       for (const sign of [-1, 1]) B(u + sign * (w / 2 - 10), v, (z - 17) / 2, 17, d - 4, z - 17, trim, 3)
       B(u, v, z - 9, w, d, 18, oak, 4)
-      continue
+      return
     }
     if (id === 'sofa-arm') {
       B(u, v, z / 2 + 8, w, d, z - 16, sofa, 16)
-      continue
+      return
     }
     if (id === 'pillows') {
       B(u, v, 68, w, d, 136, trim, 7)
@@ -184,26 +209,26 @@ function buildInterior(spec) {
         B(u + (s * w) / 4, v + 5, 175, w / 2 - 18, d - 12, 54, cream, 23)
         B(u + (s * w) / 4, v + 5, 174, w / 2 - 19, d - 11, 4, detail, 2)
       })
-      continue
+      return
     }
     if (id === 'chair') {
       B(u, v, 61, w, d, 26, trim, 4)
       B(u, v, 88, w, d, 30, detail, 11)
-      continue
+      return
     }
     if (id === 'sofa') {
       B(u, v, 52, w, d, 74, sofa, 12)
       for (let i = -1; i <= 1; i++) B(u + (i * w) / 3, v, 106, w / 3, d, 36, detail, 13)
       pair((i) => pair((j) => B(u + i * 228, v + j * 70, 11, 31, 31, 22, trim)))
-      continue
+      return
     }
     if (kind === 'blocked') {
       landmark(m, b, spec, colors)
-      continue
+      return
     }
     if (kind !== 'bed' && kind !== 'table') {
       furnishing(m, b, spec, colors)
-      continue
+      return
     }
     const bed = kind === 'bed',
       thick = bed ? 73 : 24

@@ -1,14 +1,27 @@
 import { homeFurniture } from './rooms.js'
 import { floorPoint, projectPoint, fitsSupport, surfaceAt } from './placement.js'
 
-function boxesAt(item, [u, v]) {
-  const anchor = item.parts[0]
-  return item.parts.map((b) => ({ ...b, u: u + b.u - anchor.u, v: v + b.v - anchor.v }))
+// A positive quarter turn is clockwise in the room's floor projection.
+export function turnOffset(u, v, turns) {
+  if (turns === 1) return [-v, u]
+  if (turns === 2) return [-u, -v]
+  if (turns === 3) return [v, -u]
+  return [u, v]
 }
-export function furnitureBoxes(layout, wins) {
+export function boxesAt(item, [u, v], turns = 0) {
+  const anchor = item.parts[0]
+  return item.parts.map((b) => {
+    const [du, dv] = turnOffset(b.u - anchor.u, b.v - anchor.v, turns)
+    const box = { ...b, u: u + du, v: v + dv }
+    if (turns) box.turns = turns
+    if (turns % 2) [box.w, box.d] = [b.d, b.w]
+    return box
+  })
+}
+export function furnitureBoxes(layout, wins, turns = {}) {
   return homeFurniture.flatMap((item) => {
     const point = layout[item.key]
-    return point && item.wins <= wins ? boxesAt(item, point) : []
+    return point && item.wins <= wins ? boxesAt(item, point, turns[item.key]) : []
   })
 }
 
@@ -31,7 +44,7 @@ function fitsRoom(parts, others) {
 }
 
 // Check the final arrangement as a whole. Two tables can trade places.
-export function restoreLayout(saved, wins) {
+export function restoreLayout(saved, wins, turns = {}) {
   const layout = {}
   const boxes = []
   for (const item of homeFurniture) {
@@ -45,8 +58,11 @@ export function restoreLayout(saved, wins) {
     const valid = Array.isArray(point) && point.length === 2 && point.every(Number.isSafeInteger)
     if (!valid && item.wins) continue
     const pos = valid ? point : [anchor.u, anchor.v]
-    const parts = boxesAt(item, pos)
-    if (saved && !fitsRoom(parts, boxes)) return restoreLayout(null, wins)
+    const parts = boxesAt(item, pos, turns[key])
+    if (saved && !fitsRoom(parts, boxes)) {
+      for (const id of Object.keys(turns)) delete turns[id]
+      return restoreLayout(null, wins)
+    }
     layout[key] = pos
     boxes.push(...parts)
   }
@@ -61,13 +77,14 @@ export function cargo(scene, key) {
 
 // Keep all collectible silhouettes reachable and on the same support.
 // Coordinates move by whole projected pixels, including half-unit tabletops.
-export function findMove(scene, item, x, y, limit = 180) {
+export function findMove(scene, item, x, y, limit = 180, turns = scene.spec.turns?.[item.key] ?? 0) {
   if (item.wins > scene.spec.wins) return
   const boxes = scene.spec.furniture
   const old = boxes.find((b) => b.id === item.key)
   const others = boxes.filter((b) => b.key !== item.key)
   const [u0, v0] = floorPoint(x, y)
   const carried = cargo(scene, item.key)
+  const delta = (turns - (old?.turns ?? 0) + 4) % 4
   const fixed = scene.pieces.filter((p) => p.position.support !== item.key)
   for (let distance = 0; distance <= limit; distance += distance < 180 ? 18 : 36) {
     const steps = Math.max(1, Math.ceil(distance * (distance < 180 ? 0.28 : 0.16)))
@@ -77,7 +94,7 @@ export function findMove(scene, item, x, y, limit = 180) {
       let v = Math.round(v0 + distance * Math.sin(angle))
       if (old && (u + v - old.u - old.v) % 2) v++
       if (old && limit > 180 && Math.hypot(u - old.u, v - old.v) < 100) continue
-      const parts = boxesAt(item, [u, v])
+      const parts = boxesAt(item, [u, v], turns)
       if (!fitsRoom(parts, others)) continue
       const next = others.concat(parts)
       function clear({ position: p }, du = 0, dv = 0) {
@@ -88,22 +105,24 @@ export function findMove(scene, item, x, y, limit = 180) {
       }
       if (!fixed.every((p) => clear(p))) continue
       const positions = {}
+      const occupied = fixed.slice()
       if (
         !carried.every((p) => {
-          const du = u - old.u,
-            dv = v - old.v
-          if (!clear(p, du, dv)) return false
-          const a = p.position.u + du,
-            b = p.position.v + dv
+          const [du, dv] = turnOffset(p.position.u - old.u, p.position.v - old.v, delta)
+          const a = u + du,
+            b = v + dv
+          if (!clear(p, a - p.position.u, b - p.position.v)) return false
           const [px, py] = (positions[p.id] = projectPoint(a, b, p.position.z))
-          return fixed.every(({ position: q }) => {
+          const fits = occupied.every(({ position: q }) => {
             const [sx, sy] = projectPoint(q.u, q.v, q.z)
             return Math.hypot(a - q.u, b - q.v) >= 134 && Math.hypot(px - sx, py - sy) >= 142
           })
+          occupied.push({ position: { u: a, v: b, z: p.position.z } })
+          return fits
         })
       )
         continue
-      return { point: [u, v], positions }
+      return { point: [u, v], positions, turns }
     }
   }
 }

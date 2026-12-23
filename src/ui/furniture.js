@@ -1,5 +1,5 @@
 import { homeFurniture } from '../game/rooms.js'
-import { cargo, findMove } from '../game/furniture.js'
+import { boxesAt, cargo, findMove, turnOffset } from '../game/furniture.js'
 import { homeTone, setDecoration } from '../game/house.js'
 import { furnitureHit, projectPoint } from '../game/placement.js'
 import { buildInterior } from '../render/interior.js'
@@ -9,13 +9,13 @@ import { $ } from './dom.js'
 
 const byKey = new Map(homeFurniture.map((item) => [item.key, item]))
 const pageSize = 5
-export function furnitureImage(item, house) {
+export function furnitureImage(item, house, turns = house.turns[item.key] ?? 0) {
   const sample = buildInterior({
     layout: 'house',
     index: 60,
     tone: homeTone(house),
     isolated: true,
-    furniture: item.parts,
+    furniture: boxesAt(item, [0, 0], turns),
   })
   const canvas = document.createElement('canvas')
   renderModel(canvas, sample.faces, 128, 1)
@@ -24,6 +24,7 @@ export function furnitureImage(item, house) {
 }
 export function furnitureEditor(board, house, { button, refresh, close }) {
   let scene,
+    pending,
     selected,
     ghost,
     page = 0
@@ -31,9 +32,14 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
     images = new Map()
   const dock = $('homeDock')
   const placed = (key) => house.furniture[key]
+  const unlocked = () =>
+    homeFurniture.filter((item) => item.wins <= scene.spec.wins).sort((a, b) => b.wins - a.wins)
+  const facing = (key) => (key === selected && pending != null ? pending : (house.turns[key] ?? 0))
   function image(key) {
-    if (!images.has(key)) images.set(key, furnitureImage(byKey.get(key), house))
-    return images.get(key)
+    const turns = facing(key)
+    const cacheKey = key + turns
+    if (!images.has(cacheKey)) images.set(cacheKey, furnitureImage(byKey.get(key), house, turns))
+    return images.get(cacheKey)
   }
   function mark() {
     $('furnitureMark')?.remove()
@@ -51,11 +57,13 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
     scene = next
     const wins = scene.spec.wins
     const upcoming = homeFurniture.find((item) => item.wins > wins)
-    const items = homeFurniture.filter((item) => item.wins <= wins).sort((a, b) => b.wins - a.wins)
+    const items = unlocked()
     const progress = upcoming
       ? 'Next · ' + upcoming.label + ' · ' + wins + '/' + upcoming.wins + ' rooms'
       : 'All furniture unlocked!'
-    const help = selected ? byKey.get(selected).label + ' · Tap a clear spot' : progress
+    const help = selected
+      ? byKey.get(selected).label + ' · ' + facing(selected) * 90 + '° · Tap a spot'
+      : progress
     const row = items.slice(page * pageSize, (page + 1) * pageSize)
     const canPack = selected && placed(selected) && selected !== 'coffee'
     dock.innerHTML =
@@ -82,7 +90,8 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
       '</div>' +
       '<div class="homeTools">' +
       (selected
-        ? button('cancel', 'Cancel') +
+        ? button('cancel', 'Back') +
+          button('rotate', 'Rotate') +
           (canPack
             ? button('pack', cargo(scene, selected).length ? 'Pack with gifts' : 'Pack up')
             : '') +
@@ -97,7 +106,9 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
     mark()
   }
   function select(key, focus = false) {
+    pending = null
     selected = key === selected ? null : key
+    if (selected) page = Math.floor(unlocked().findIndex((item) => item.key === selected) / pageSize)
     render(scene)
     if (focus && $('furnitureMark')) board.reveal($('furnitureMark'))
   }
@@ -107,7 +118,7 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
   }
   // Render the lifted piece once, at the room's current zoom, with its cargo.
   function lift(key) {
-    const parts = placed(key) ? scene.spec.furniture.filter((b) => b.key === key) : byKey.get(key).parts
+    const parts = boxesAt(byKey.get(key), placed(key) ?? [0, 0], facing(key))
     const { u, v } = parts[0]
     const [x, y] = projectPoint(u, v)
     const [left] = board.screenPoint({ u, v, z: 0 })
@@ -116,7 +127,12 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
     const canvas = document.createElement('canvas')
     const { faces } = buildInterior({ ...scene.spec, isolated: true, furniture: parts })
     const view = { left: x - 480, upper: y - 620, width: 960, height: 880 }
-    roomRenderer(canvas, view, { preview: faces }, cargo(scene, key), 0.25, 1)
+    const delta = (facing(key) - (house.turns[key] ?? 0) + 4) % 4
+    const carried = cargo(scene, key).map((p) => {
+      const [du, dv] = turnOffset(p.position.u - u, p.position.v - v, delta)
+      return { ...p, a: p.a + delta * 90, position: { ...p.position, u: u + du, v: v + dv } }
+    })
+    roomRenderer(canvas, view, { preview: faces }, carried, 0.25, 1)
     canvas.style.width = view.width * scale + 'px'
     canvas.style.top = '50%'
     canvas.style.translate = '-50% ' + -620 * scale + 'px'
@@ -125,18 +141,26 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
   function remember() {
     history.push({
       furniture: { ...house.furniture },
+      turns: { ...house.turns },
       positions: { ...house.positions },
       slots: house.slots.slice(),
     })
     if (history.length > 30) history.shift()
   }
-  function apply(key, move) {
+  function apply(key, move, keepSelected = false) {
     remember()
     if (!move) for (const p of cargo(scene, key)) setDecoration(house, p.id, null)
     house.furniture[key] = move?.point ?? null
+    if (move?.turns) house.turns[key] = move.turns
+    else if (move) delete house.turns[key]
     if (move) Object.assign(house.positions, move.positions)
-    selected = null
+    pending = null
+    selected = keepSelected ? key : null
     refresh()
+    if (keepSelected) {
+      mark()
+      board.reveal($('furnitureMark'))
+    }
   }
   function target(key, x, y, origin) {
     const rect = dock.getBoundingClientRect()
@@ -151,7 +175,7 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
       dx = cx - ox
       dy = cy - oy
     }
-    const move = findMove(scene, byKey.get(key), a + dx, b + dy)
+    const move = findMove(scene, byKey.get(key), a + dx, b + dy, 180, facing(key))
     if (!move) return
     const [u, v] = move.point
     const [sx, sy] = board.screenPoint({ u, v, z: byKey.get(key).parts[0].z / 2 })
@@ -177,6 +201,7 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
     const move = target(key, x, y, origin)
     if (move) apply(key, move)
     else {
+      if (selected !== key) pending = null
       selected = key
       render(scene, 'Too tight here · Try Find space')
     }
@@ -191,12 +216,20 @@ export function furnitureEditor(board, house, { button, refresh, close }) {
       render(scene)
     },
     cancel: () => select(null),
+    rotate: () => {
+      const item = byKey.get(selected)
+      pending = (facing(selected) + 1) % 4
+      if (!placed(selected)) return render(scene)
+      const move = findMove(scene, item, ...projectPoint(...placed(selected)), 180, pending)
+      if (move) apply(selected, move, true)
+      else render(scene, pending * 90 + '° needs space · Tap floor or Find space')
+    },
     pack: () => apply(selected, null),
     place: () => {
       const b = dock.getBoundingClientRect()
       const x = b.left + b.width / 2,
         y = (b.top + $('homeTop').getBoundingClientRect().bottom) / 2
-      const move = findMove(scene, byKey.get(selected), ...board.roomPoint(x, y), 1700)
+      const move = findMove(scene, byKey.get(selected), ...board.roomPoint(x, y), 1700, facing(selected))
       if (!move) return render(scene, 'No room yet · Pack another piece first')
       const key = selected
       apply(key, move)

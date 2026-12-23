@@ -30,7 +30,9 @@ Each goal adds to the scenery. Look for a sparkle after clearing 40% of a room. 
 
 **Pause → Home** opens Pip and Poppy’s house. Swipe to explore and pinch to zoom. Each finished room adds three decorations and each discovery adds another. Drag a treasure onto the floor or furniture, or select it and tap a clear spot. Select a placed treasure to move it or pack it up. Change the wallpaper, unlock a puppy and choose a party shirt after 15 wins. Finish Midnight Gala to throw the party at home.
 
-Choose **Furniture** to rearrange the house. Drag a piece or tap it and then tap the floor. Treasures on top move with it. **Find space** looks for a clear spot nearby. A check mark means the piece is already in the room. You can pack furniture with its treasures and undo changes while arranging. The coffee table stays available for the birthday cake and can move anywhere it fits.
+Tap a piece in the room or choose **Furniture** to rearrange the house. Drag a piece or select it and tap the floor. **Rotate** turns it clockwise by 90° and keeps it selected for another turn. If the new direction needs more room, tap a clear spot or use **Find space**. Treasures on top move and turn with the furniture. A check mark means the piece is already in the room.
+
+Drag the big plant or lamp directly, or tap one and choose **Pack up**. Other freestanding decorations, including Pip, the duck and teddy, work like treasures. You can pack furniture with its treasures and undo changes while arranging. The coffee table stays available for the birthday cake and can move anywhere it fits.
 
 Each different room you finish counts toward 15 furniture rewards. The striped pouf, reading chair and paint easel unlock after 1, 3 and 5 rooms. Tap a new reward on the victory screen to place it immediately, or find it later in the furniture tray. The tray shows your next milestone.
 

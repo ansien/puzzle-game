@@ -1,5 +1,5 @@
 import { roomPixelDensity } from './camera.js'
-import { names } from '../game/collectibles.js'
+import { modelNames as names } from '../game/collectibles.js'
 import { contactRadius } from '../game/placement.js'
 import { pieceMesh } from './models.js'
 import { buildInterior } from './interior.js'

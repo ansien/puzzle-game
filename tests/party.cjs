@@ -17,7 +17,7 @@ const { homeScene, findSpot, setDecoration } = require('../src/game/house.js')
 const { roomRenderer } = require('../src/render/software.js')
 const { roomCamera } = require('../src/render/camera.js')
 const { homeFurniture, roomGeometry } = require('../src/game/rooms.js')
-const { findMove, restoreLayout, cargo } = require('../src/game/furniture.js')
+const { boxesAt, turnOffset, findMove, restoreLayout, cargo } = require('../src/game/furniture.js')
 const { buildInterior } = require('../src/render/interior.js')
 const { furnitureHit } = require('../src/game/placement.js')
 const data = restoreProgress(
@@ -84,6 +84,19 @@ for (const item of homeFurniture) {
   const layout = { ...starter.house.furniture, [key]: move.point }
   assert.deepEqual(restoreLayout(layout, wins), layout, key + ' persists')
   const preview = buildInterior({ ...empty.spec, furniture: parts, isolated: true })
+  for (const n of [1, 2, 3]) {
+    const { u, v } = parts[0]
+    const rotated = boxesAt(item, [u, v], n)
+    assert.equal(rotated[0].w, n % 2 ? parts[0].d : parts[0].w)
+    const { faces } = buildInterior({ ...empty.spec, furniture: rotated, isolated: true })
+    assert.equal(faces.length, preview.faces.length)
+    for (let i = 0; i < faces.length; i += 13) {
+      const [x, y, z] = preview.faces[i][1]
+      const [du, dv] = turnOffset(x - u, y - v, n)
+      const [a, b, h] = faces[i][1]
+      assert(Math.hypot(a - u - du, b - v - dv, h - z) < 0.001, key + ' turns with its footprint')
+    }
+  }
   assert(
     preview.faces.length &&
       preview.faces.every(([color, ...pts]) => color && pts.flat().every(Number.isFinite)),
@@ -100,6 +113,42 @@ const fixture = restoreProgress(JSON.stringify({ best: { 1: 20 } }))
 setDecoration(fixture.house, 4, findSpot(homeScene(fixture), 4, 693, 537))
 const decorated = homeScene(fixture)
 const table = homeFurniture.find((item) => item.key === 'coffee')
+const turning = restoreProgress(JSON.stringify({ best: { 1: 20 } }))
+setDecoration(turning.house, 4, findSpot(homeScene(turning), 4, 735, 537))
+const start = homeScene(turning).pieces
+for (const n of [1, 2, 3, 0]) {
+  const move = findMove(homeScene(turning), table, 693, 647.5, 0, n)
+  assert(move)
+  turning.house.turns.coffee = n
+  Object.assign(turning.house.positions, move.positions)
+  const reloaded = restoreProgress(JSON.stringify(turning))
+  const [book] = homeScene(reloaded).pieces
+  assert.equal(book.position.support, 'coffee')
+  assert.equal(book.a, n * 90 - 40)
+  if (n === 1) assert.deepEqual(reloaded.house.positions[4], [692, 557.5])
+}
+assert.deepEqual(homeScene(turning).pieces, start)
+const migrated = restoreProgress(
+  JSON.stringify({ best: data.best, house: { slots: [], turns: { plant: 99, sofa: -1 } } }),
+)
+assert.deepEqual(migrated.house.turns, {})
+const formerScenery = homeScene(migrated)
+assert.equal(formerScenery.pieces.length, 6)
+for (const p of formerScenery.pieces) setDecoration(migrated.house, p.id, p.position)
+roomRenderer(
+  { getContext: () => ctx },
+  roomCamera('house', 360, 740, 120, 580),
+  formerScenery.spec,
+  formerScenery.pieces,
+  0.19,
+  1,
+)
+for (const p of formerScenery.pieces) setDecoration(migrated.house, p.id, null)
+assert.equal(
+  homeScene(restoreProgress(JSON.stringify(migrated))).pieces.length,
+  0,
+  'packed ornaments stay packed',
+)
 assert(!findMove(decorated, table, 720, -500, 0))
 assert(!findMove(decorated, table, 955, 1255, 0))
 const moved = findMove(decorated, table, 670, 980)

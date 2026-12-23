@@ -1,5 +1,5 @@
 import { meshBuilder } from './mesh.js'
-import { itemMesh, modelPalette } from './models.js'
+import { itemMesh, modelPalette, puppy } from './models.js'
 import { roomGeometry } from '../game/rooms.js'
 import { piecePose, projectPoint } from '../game/placement.js'
 import { names } from '../game/collectibles.js'
@@ -127,19 +127,4 @@ export function restoredScene(spec, run) {
     }
   }
   return m.faces
-}
-
-export function puppy(m, x, y, z) {
-  const tan = '#e29a50',
-    brown = '#7d4234'
-  m.egg(x, y, z + 47, 53, 51, 54, tan)
-  m.egg(x, y, z + 102, 60, 55, 53, tan)
-  for (const s of [-1, 1]) {
-    m.egg(x + s * 50, y + 5, z + 93, 19, 30, 42, brown)
-    m.egg(x + s * 21, y + 49, z + 110, 7, 7, 9, '#301e31')
-    m.egg(x + s * 36, y + 23, z + 14, 21, 30, 15, '#ffebc1')
-  }
-  m.egg(x, y + 47, z + 85, 30, 19, 22, '#ffebc1')
-  m.egg(x, y + 64, z + 92, 11, 8, 7, brown)
-  m.egg(x, y + 59, z + 68, 9, 7, 12, '#ff6587')
 }

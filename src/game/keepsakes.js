@@ -1,6 +1,7 @@
 import { catalog, levels } from './catalog.js'
 import { restoreLayout } from './furniture.js'
-import { names } from './collectibles.js'
+import { homeFurniture } from './rooms.js'
+import { names, modelNames } from './collectibles.js'
 
 const finds = [
   'Ducks Golden duck',
@@ -114,7 +115,27 @@ export function collection(data) {
     return gifts.map((index) => 4 * level + index)
   })
 }
+// Reserve IDs outside the chapter rewards for the original home ornaments.
+const ornaments = [
+  [4, 'Plants', 'Potted plant', 272, 132, 1],
+  [9, 'Pip', 'Pip', 502, 815, 0],
+  [12, 'Ducks', 'Duck', 648, 897, 0],
+  [20, 'Balloons', 'Balloons', 1045, 232, 3],
+  [30, 'Gifts', 'Present', 1100, 675, 5],
+  [40, 'Teddies', 'Teddy', 921, 928, 0],
+].map(([wins, name, label, x, y, v]) => ({
+  wins,
+  id: 1000 + wins,
+  start: [x, y],
+  gift: { k: modelNames.indexOf(name), label, v },
+}))
+export function homeCollection(data) {
+  const wins = Object.keys(data.best).length
+  return collection(data).concat(ornaments.filter((o) => o.wins <= wins).map((o) => o.id))
+}
+export const originalSpot = (id) => ornaments.find((o) => o.id === id)?.start
 export function decor(id) {
+  if (id >= 1000) return ornaments.find((o) => o.id === id).gift
   return gift(Math.floor(id / 4), id % 4)
 }
 export function restoreHouse(data) {
@@ -125,22 +146,32 @@ export function restoreHouse(data) {
       ),
     ),
   ]
-  const available = new Set(collection(data))
-  const slots = data.house?.slots
+  const available = new Set(homeCollection(data))
+  const slots = Array.isArray(data.house?.slots)
+    ? data.house.slots.slice(0, levels * 4 + ornaments.length)
+    : []
   const positions = {}
+  const wins = Object.keys(data.best).length
+  if (data.house && !data.house.movableOrnaments) {
+    for (const o of ornaments) if (o.wins <= wins && !slots.includes(o.id)) slots.push(o.id)
+  }
+  const turns = {}
+  for (const item of homeFurniture) {
+    const n = data.house?.turns?.[item.key]
+    if (item.wins <= wins && [1, 2, 3].includes(n)) turns[item.key] = n
+  }
   data.house = {
-    furniture: restoreLayout(data.house?.furniture, Object.keys(data.best).length),
+    movableOrnaments: true,
+    furniture: restoreLayout(data.house?.furniture, wins, turns),
+    turns,
     positions,
-    slots: Array.from(
-      { length: Array.isArray(slots) ? Math.min(levels * 4, Math.max(5, slots.length)) : 5 },
-      (_, i) => {
-        const id = slots?.[i]
-        if (!available.delete(id)) return null
-        const xy = data.house.positions?.[id]
-        if (Array.isArray(xy) && xy.length === 2 && xy.every(Number.isFinite)) positions[id] = xy
-        return id
-      },
-    ),
+    slots: Array.from({ length: Math.max(5, slots.length) }, (_, i) => {
+      const id = slots?.[i]
+      if (!available.delete(id)) return null
+      const xy = data.house.positions?.[id]
+      if (Array.isArray(xy) && xy.length === 2 && xy.every(Number.isFinite)) positions[id] = xy
+      return id
+    }),
     wall: [0, 1, 2, 3].includes(data.house?.wall) ? data.house.wall : 0,
     outfit: [0, 1, 2].includes(data.house?.outfit) ? data.house.outfit : 0,
   }

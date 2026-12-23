@@ -1,5 +1,6 @@
 import { art, renderPreviews } from '../render/previews.js'
-import { collection, decor } from '../game/keepsakes.js'
+import { homeCollection, decor } from '../game/keepsakes.js'
+import { furnitureHit } from '../game/placement.js'
 import { decoration, findSpot, homeScene, papers, setDecoration } from '../game/house.js'
 import { itemImage } from './gestures.js'
 import { levels } from '../game/catalog.js'
@@ -29,7 +30,7 @@ export function homeControls(
       return
     }
     if (editor) return editor.render(scene)
-    const items = collection(data)
+    const items = homeCollection(data)
       .reverse()
       .filter((id) => !house.slots.includes(id))
       .sort(
@@ -57,10 +58,10 @@ export function homeControls(
     const help = selected
       ? decor(selected).label + ' · Tap a spot in the room'
       : items.length
-        ? 'Drag a treasure onto the floor or furniture'
+        ? 'Drag a treasure or tap the furniture'
         : scene.pieces.length
           ? 'Tap or drag a treasure to move it'
-          : 'Finish a room to earn decorations'
+          : 'Tap furniture · Win rooms for treasures'
     dock.innerHTML =
       '<div role="status">' +
       (message || help) +
@@ -96,6 +97,16 @@ export function homeControls(
         drop,
         cancel,
         placing: () => !!selected,
+        grabProp(x, y) {
+          if (selected || scene.spec.party) return
+          const { hit } = furnitureHit(scene.spec.furniture, ...board.roomPoint(x, y))
+          // A freestanding prop can be picked up directly. Leave broad surfaces
+          // like the sofa available for panning until the player taps them.
+          if (hit?.kind === 'blocked' && hit.key === hit.id) {
+            actions.furniture()
+            return hit.key
+          }
+        },
         get editor() {
           return editor
         },
@@ -108,6 +119,8 @@ export function homeControls(
     if (!party) {
       // Migrate old displays once, before a packed item frees its old location.
       for (const p of scene.pieces) if (!house.positions[p.id]) setDecoration(house, p.id, p.position)
+      // Return any ornament that couldn't fit in a crowded save to the tray.
+      for (const id of house.slots) if (id && !placed(id)) setDecoration(house, id, null)
       save()
     }
     controls()
@@ -190,6 +203,13 @@ export function homeControls(
       selected = selected === id ? null : id
       controls()
     } else if (selected && x != null) drop(selected, x, y)
+    else if (x != null) {
+      const { hit } = furnitureHit(scene.spec.furniture, ...board.roomPoint(x, y))
+      if (hit) {
+        actions.furniture()
+        editor.select(hit.key)
+      }
+    }
   }
   const actions = {
     furniture: () => {

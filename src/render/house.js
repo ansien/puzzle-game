@@ -1,17 +1,8 @@
 import { itemMesh, modelPalette } from './models.js'
-import { puppy } from './restoration.js'
 
-export function decorateHouse(m, { wins, outfit, party, lit, ornaments, furniture }) {
+export function decorateHouse(m, { wins, outfit, party, lit, furniture }) {
   const { egg: E, rod: R, disc: D } = m
   const white = '#ffefc9'
-  for (const {
-    name,
-    position: { u, v, z },
-    variant,
-  } of ornaments) {
-    if (name === 'Pip') puppy(m, u, v, z)
-    else m.add(itemMesh(name, variant), u, v, z, -0.75, 62)
-  }
   if (wins >= 15) {
     R(22, 303, 263, 22, 466, 263, 8, '#a95536')
     m.add(itemMesh('Shirts', [0, 1, 5][outfit]), 48, 385, 192, Math.PI / 2, 80, -Math.PI / 2)

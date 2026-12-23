@@ -4,4 +4,6 @@ const names =
     ' ',
   )
 
-export { names }
+// Pip has a model and a home inventory icon, but isn't a puzzle category.
+const modelNames = [...names, 'Pip']
+export { names, modelNames }

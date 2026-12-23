@@ -2,7 +2,7 @@ import { roomPixelDensity } from '../render/camera.js'
 import { sparkle, reduced } from './motion.js'
 import { material } from './materials.js'
 import { $, say } from './dom.js'
-import { names } from '../game/collectibles.js'
+import { modelNames as names } from '../game/collectibles.js'
 import { itemLabel } from '../game/story.js'
 import { waitingForFinale } from '../game/rules.js'
 import { contactRadius, piecePose, projectPoint } from '../game/placement.js'
@@ -148,7 +148,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
         ? game.home.editor.pick(e.clientX, e.clientY)
         : board.visibleItem(e.clientX, e.clientY)
       if (game.home && !game.home.editor && !selected && !game.home.placing())
-        selected = board.assistedTap(e.clientX, e.clientY)
+        selected = board.assistedTap(e.clientX, e.clientY) ?? game.home.grabProp(e.clientX, e.clientY)
       if (!selected && game.glint?.isConnected && game.glint.classList.contains('glow')) {
         const b = game.glint.getBoundingClientRect()
         if (Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2) < b.width / 2)

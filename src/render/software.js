@@ -1,4 +1,4 @@
-import { names } from '../game/collectibles.js'
+import { modelNames as names } from '../game/collectibles.js'
 import { meshBuilder, addPieceMesh } from './mesh.js'
 import { pieceMesh } from './models.js'
 import { buildInterior } from './interior.js'
