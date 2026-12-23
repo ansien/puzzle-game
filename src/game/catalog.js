@@ -45,7 +45,7 @@ Harbor Pier|pier sea pier|Boats Anchors Ropes Buoys Maps Compasses Binoculars Ha
 Beach Hut|beach coral ocean|Shells Starfish Crabs Towels Flippers Buoys Glasses Balls Hats Bottles Cones Frisbees Goggles Melons Bags Boats Shorts Shirts Shovels Limes Tubes Fish Cameras Slippers Pearls
 Forest Camp|camp leaf camp|Lanterns Tents Maps Compasses Pines Torches Bottles Bags Mushrooms Leaves Mugs Binoculars Hats Boots Acorns Ropes Books Cameras Shovels Apples Birds Fish Scarves Socks Berries
 Pool Party|pool sky pool|Goggles Buoys Flippers Balls Ducks Shorts Treats Glasses Bottles Balloons Towels Frisbees Cones Melons Slippers Hats Bags Shirts Headbands Whistles Boats Fish Tubes Cherries Limes
-City Gym|gym mint gym|Dumbbells Kettlebells Mats Headbands Whistles Towels Shoes Shirts Socks Bottles Medals Trophies Shorts Watches Bags Headsets Balls Ropes Keys Gloves Scales Badges Apples Bananas Stopwatches
+Fit Club|gym mint gym|Dumbbells Kettlebells Mats Headbands Whistles Towels Shoes Shirts Socks Bottles Medals Trophies Shorts Watches Bags Headsets Balls Ropes Keys Gloves Scales Badges Apples Bananas Stopwatches
 Tennis Club|tennis leaf court|Rackets Balls Trophies Medals Hats Headbands Shoes Socks Shorts Towels Bottles Shirts Whistles Stopwatches Bags Glasses Tickets Badges Flags Tubes Cameras Bananas Notebooks Pencils Keys
 Airport Gate|airport steel runway|Planes Tickets Bags Maps Headsets Watches Cameras Hats Glasses Keys Books Pillows Passports Coins Photos Letters Bottles Shirts Shoes Socks Scarves Notebooks Pencils Badges Mugs
 Bird Hide|hide honey pines|Binoculars Feathers Birds Cameras Seeds Leaves Notebooks Pencils Hats Bottles Maps Pines Acorns Boots Compasses Bags Books Torches Photos Butterflies Bees Flowers Scarves Lanterns Mugs

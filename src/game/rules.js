@@ -25,7 +25,9 @@ function candidateRun(level, random, trial) {
   }
   // Keep the room's signature six on every visit. Rotate the supporting
   // cast while preserving the original number of objects across both wings.
-  const ending = story[room].item ? names.indexOf(story[room].item) : null
+  const { item, single } = story[room]
+  const ending = item ? names.indexOf(item) : null
+  const reserved = item ? (single ? 1 : 2) : 0
   const budget = 85 + level
   const types = Math.ceil(budget / 5.5) - Number(ending != null)
   const core = spec.items.slice(0, 6).filter((k) => k !== ending)
@@ -50,7 +52,7 @@ function candidateRun(level, random, trial) {
   // covers for the required tray peak. Mix short hunts into the queue.
   const short = shuffle(order.slice(4)).slice(0, 3)
   const available = []
-  let remaining = budget - (ending == null ? 0 : 2)
+  let remaining = budget - reserved
   for (const [i, k] of order.entries()) {
     const minimum = i < 2 ? peak + 1 : i < 4 ? peak : 0
     const quick = short.indexOf(k)
@@ -62,7 +64,7 @@ function candidateRun(level, random, trial) {
     const i = Math.floor(random() * available.length)
     if (++totals[available[i]] === 7) available.splice(i, 1)
   }
-  if (ending != null) totals[ending] = 2
+  if (ending != null) totals[ending] = reserved
   for (const k of ending == null ? order : [...order, ending]) {
     const variants = new Set([chapter % 8])
     if (k === order[0]) variants.add(room % 8)

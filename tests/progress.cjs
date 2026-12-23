@@ -13,6 +13,23 @@ const restored = load({ undo: ['bad', JSON.stringify(run)], hintCount: 0 })
 assert.deepEqual(restored.run, run)
 assert.equal(restored.hintCount, 0)
 assert.equal(restored.undo.length, 1)
+// A room saved before single pickups still has both of its original letters.
+const { itemLabel, storyPrompt } = require('../src/game/story.js')
+const oldStudy = structuredClone(run)
+const letter = oldStudy.pieces.find((p) => p.k === oldStudy.ending)
+oldStudy.goals = [letter.k, null]
+oldStudy.queue = []
+oldStudy.pieces = [letter, { ...letter, id: letter.id + 1 }]
+oldStudy.totals[letter.k] = 2
+const letters = load({ run: oldStudy }).run
+assert.equal(itemLabel(letters, letter.k), 'Letters')
+assert.match(storyPrompt(letters), /letters/)
+move(letters, letter.id)
+const last = load({ run: letters, undo: [JSON.stringify(oldStudy)] })
+assert.equal(last.run.pieces.length, 1)
+assert.equal(JSON.parse(last.undo[0]).pieces.length, 2)
+move(last.run, last.run.pieces[0].id)
+assert.deepEqual(last.run.goals, [null, null])
 assert.equal(load({ run: { ...run, edition: 3 }, undo: ['bad'] }).run.edition, edition)
 
 // A pre-fix Lilac Loft save had all ten real pairs away from the back cabinet.

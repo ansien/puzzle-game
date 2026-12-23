@@ -50,18 +50,19 @@ for (let level = first; level <= levels; level += stride) {
     for (const k of catalog[s.room].items.slice(0, 6)) assert(inventory.includes(k))
     for (const k of inventory) {
       const matches = s.pieces.filter((p) => p.k === k)
-      assert(s.totals[k] >= 2 && s.totals[k] <= 7)
+      if (k !== s.ending) assert(s.totals[k] >= 2 && s.totals[k] <= 7)
       assert.equal(matches.length, s.totals[k])
       assert.equal(new Set(matches.map((p) => p.v)).size, matches.length)
     }
-    if (story[level - 1].item) {
-      assert.equal(names[s.ending], story[level - 1].item)
-      const pair = s.pieces.filter((p) => p.k === s.ending)
-      assert.equal(pair.length, 2)
-      assert(pair.every((p) => p.pile == null))
-      move(s, pair[0].id)
+    const page = story[s.room]
+    const specials = s.pieces.filter((p) => p.k === s.ending)
+    if (page.item) {
+      assert.equal(names[s.ending], page.item)
+      assert.equal(specials.length, page.single ? 1 : 2)
+      assert(specials.every((p) => p.pile == null))
+      for (const p of specials) move(s, p.id)
       assert.equal(s.pieces.length, total)
-    }
+    } else assert.equal(s.ending, null)
     assert(
       s.pieces.filter((p) => p.cover != null).length >= 8,
       'buried items in ' + catalog[s.room].title,
@@ -75,8 +76,8 @@ for (let level = first; level <= levels; level += stride) {
     assert(Math.abs(s.pieces.filter((p) => p.pile != null).length - total * fraction) < 3)
     const solution = solve(s, peak)
     assert.equal(solution.length, total)
-    if (story[level - 1].item)
-      for (const id of solution.slice(-2)) assert.equal(s.pieces.find((p) => p.id === id).k, s.ending)
+    if (page.item)
+      assert.deepEqual(new Set(solution.slice(-specials.length)), new Set(specials.map((p) => p.id)))
     assert.equal(solve(s, peak - 1), null)
     const copy = structuredClone(s)
     let occupancy = 0

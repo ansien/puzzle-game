@@ -189,7 +189,7 @@ svg {
   box-shadow: none;
   padding: 0;
 }
-.pair-mark {
+.story-mark {
   position: absolute;
   width: clamp(14px, 36%, 23px);
   right: -6%;

@@ -2,6 +2,7 @@ import { takeFall, release } from '../game/physics.js'
 import { $ } from './dom.js'
 import { ico } from './icons.js'
 import { names } from '../game/collectibles.js'
+import { itemLabel } from '../game/story.js'
 import { catalog } from '../game/catalog.js'
 import { schemes } from '../game/scenes.js'
 import { contactRadius, fitToArea, piecePose, flatItems, smallItems } from '../game/placement.js'
@@ -223,10 +224,10 @@ export function createBoard(data, save, renderRoom, cancelGesture) {
           p.id +
           '" ' +
           (p.cover != null ? 'aria-disabled="true" tabindex="-1" ' : '') +
-          (p.k === s.ending ? 'aria-label="Final pair · ' : 'aria-label="Collect ') +
-          names[p.k] +
+          (p.k === s.ending ? 'aria-label="Story item · ' : 'aria-label="Collect ') +
+          itemLabel(s, p.k) +
           '">' +
-          (p.k === s.ending ? '<span class="pair-mark">' + ico('star') + '</span>' : '') +
+          (p.k === s.ending ? '<span class="story-mark">' + ico('star') + '</span>' : '') +
           '</button>',
       )
       .join('')

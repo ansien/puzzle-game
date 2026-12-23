@@ -2,7 +2,7 @@ import { $, action } from './dom.js'
 import { ico, palette, repeat } from './icons.js'
 import { catalog, titles, levels, roomsPerChapter, chapterNames } from '../game/catalog.js'
 import { names } from '../game/collectibles.js'
-import { story, storyTitle } from '../game/story.js'
+import { story, storyTitle, itemLabel } from '../game/story.js'
 import { art, renderPreviews } from '../render/previews.js'
 import { rating, timeText } from '../game/rules.js'
 import { setupInstall } from './install.js'
@@ -59,8 +59,10 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
         ' · ' +
         game.run.pieces.length +
         ' left</p>' +
-        (game.run.ending != null
-          ? '<p>Save the two starred ' + names[game.run.ending].toLowerCase() + ' for last.</p>'
+        (game.run.ending != null && !game.run.goals.includes(game.run.ending)
+          ? '<p>Save the starred ' +
+            itemLabel(game.run, game.run.ending).toLowerCase() +
+            ' for last.</p>'
           : '') +
         action('Resume', 'resume') +
         action('Settings', 'settings', true) +
@@ -110,11 +112,11 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
   }
   function storyCard(room) {
     const level = room + 1
-    const { item, text } = story[room]
+    const { item, single, text } = story[room]
     const k = item ? names.indexOf(item) : catalog[room].items[0]
     return (
       '<div class="story">' +
-      art({ k, v: Math.floor(room / roomsPerChapter) % 8 }) +
+      art({ k, v: Math.floor(room / roomsPerChapter) % 8 }, single) +
       '<div><small>' +
       storyTitle +
       ' · ' +
@@ -239,7 +241,7 @@ export function createDialogs(game, board, { save, capacity, cancelGesture }) {
     panel(
       'help',
       'How to play',
-      '<p>Swipe sideways or use the arrows to search both ends of the room.</p><p>Take the top item first. Tap a buried item to see what covers it. Tap to collect or hold and drag to its goal or the tray.</p><p>Finish either goal to bring up Next. Stored items then count automatically. Leave one slot free. Earn more after levels 2 and 4.</p><p>See two items with stars? Pick them up last to help Poppy.</p><p>From level 3, choose Move Aside and tap a cover to park it once per room. Undo reverses it. The bulb suggests a move.</p><p>Pinch or scroll to zoom, then swipe to pan.</p><p>' +
+      '<p>Swipe sideways or use the arrows to search both ends of the room.</p><p>Take the top item first. Tap a buried item to see what covers it. Tap to collect or hold and drag to its goal or the tray.</p><p>Finish either goal to bring up Next. Stored items then count automatically. Leave one slot free. Earn more after levels 2 and 4.</p><p>Save starred items for last. Poppy needs one or two for the party.</p><p>From level 3, choose Move Aside and tap a cover to park it once per room. Undo reverses it. The bulb suggests a move.</p><p>Pinch or scroll to zoom, then swipe to pan.</p><p>' +
         ratingIcons(1) +
         ' Finish · ' +
         ratingIcons(2) +

@@ -62,21 +62,25 @@ export async function checkFeedback(app, check) {
   await pause(550)
   check($('target0').textContent.includes('3 /'), 'rapid tap on replacement goal')
   const final = game.run.pieces.find((p) => p.k === other)
-  const pair = game.run.pieces.filter((p) => p.k === game.run.ending)
-  Object.assign(game.run, { pieces: [final, ...pair], goals: [null, other], queue: [], tray: [] })
+  const letter = game.run.pieces.find((p) => p.k === game.run.ending)
+  Object.assign(game.run, { pieces: [final, letter], goals: [null, other], queue: [], tray: [] })
   game.run.counts[other] = game.run.totals[other] - 1
   draw()
-  check(document.querySelectorAll('.pair-mark').length === 2, 'marked story pair')
-  $('p' + pair[0].id).click()
-  check(game.run.pieces.length === 3 && !game.run.tray.length, 'pair waits outside tray')
+  check(document.querySelectorAll('.story-mark').length === 1, 'one marked letter')
+  $('p' + letter.id).click()
+  check(game.run.pieces.length === 2 && !game.run.tray.length, 'letter waits outside tray')
   $('p' + final.id).click()
-  check($('message').textContent.includes('Poppy’s letters'), 'personal story prompt')
+  check($('message').textContent.includes('Poppy’s letter'), 'personal story prompt')
   await pause(650)
-  check($('target1').textContent.includes('Letters'), 'story goal replaces last card')
+  check(
+    $('target1').querySelector('b').textContent === 'Letter' &&
+      $('target1').textContent.includes('0 / 1'),
+    'singular story goal replaces last card',
+  )
   back()
   check(game.run.goals[1] === other, 'undo story reveal')
   $('p' + final.id).click()
-  for (const p of pair) $('p' + p.id).click()
+  $('p' + letter.id).click()
   check(JSON.parse(localStorage.getItem(storeKey)).best[1], 'win saved before reveal')
   if (motion) {
     check(game.modal === 'finish', 'clean room reveal')

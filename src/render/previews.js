@@ -68,14 +68,14 @@ function renderPreviews(root) {
     el.getContext('2d').drawImage(image, 0, 0)
   }
 }
-function art({ k, v }) {
+function art({ k, v }, label = names[k]) {
   return (
     '<canvas class="preview" data-model="' +
     k +
     '-' +
     v +
     '" role="img" aria-label="' +
-    names[k] +
+    label +
     '"></canvas>'
   )
 }

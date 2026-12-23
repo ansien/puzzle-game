@@ -3,6 +3,7 @@ import { sparkle, reduced } from './motion.js'
 import { material } from './materials.js'
 import { $, say } from './dom.js'
 import { names } from '../game/collectibles.js'
+import { itemLabel } from '../game/story.js'
 import { waitingForFinale } from '../game/rules.js'
 import { contactRadius, piecePose, projectPoint } from '../game/placement.js'
 import { meshBuilder, addPieceMesh } from '../render/mesh.js'
@@ -94,7 +95,7 @@ export function bindGestures(game, board, { collect, cues, sync }) {
     drag = true
     game.started = true
     const below = game.run.pieces.filter((q) => q.cover === held.p.id)
-    const target = idx < 0 ? 'Tray' : names[held.p.k]
+    const target = idx < 0 ? 'Tray' : itemLabel(game.run, held.p.k)
     const peek = below.length
       ? ' · Underneath — ' + [...new Set(below.map((q) => names[q.k]))].join(' & ')
       : ''

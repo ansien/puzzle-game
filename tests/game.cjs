@@ -107,7 +107,11 @@ for (let k = 0; k < names.length; k++) {
 assert(levels >= 60, 'Keep all released rooms')
 assert.equal(story.length, levels)
 assert.equal(new Set(catalog.flatMap((s) => s.items)).size, names.length)
-for (const [room, { item, prompt, text }] of story.entries()) {
+assert.equal(story[12].single, 'Cake')
+assert.equal(story[59].single, 'Candle')
+assert.equal(story[44].item, 'Tickets')
+assert(!story[44].single)
+for (const [room, { item, single, prompt, text }] of story.entries()) {
   const title = catalog[room].title
   assert(text && text.split(/\s+/).length <= 12, title + ' short story page')
   if (room >= 2)
@@ -117,7 +121,7 @@ for (const [room, { item, prompt, text }] of story.entries()) {
     )
   if (item) {
     assert(catalog[room].items.includes(names.indexOf(item)), title + ' has ' + item)
-    assert(prompt?.toLowerCase().includes(item.toLowerCase()), title + ' pickup prompt')
+    assert(prompt?.toLowerCase().includes((single ?? item).toLowerCase()), title + ' pickup prompt')
   }
 }
 assert(

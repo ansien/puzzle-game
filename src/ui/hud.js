@@ -1,6 +1,7 @@
 import { $ } from './dom.js'
 import { ico, repeat } from './icons.js'
 import { names } from '../game/collectibles.js'
+import { itemLabel } from '../game/story.js'
 import { titles } from '../game/catalog.js'
 import { timeText } from '../game/rules.js'
 import { art, renderPreviews } from '../render/previews.js'
@@ -9,7 +10,7 @@ export function renderHud(s, capacity, undo, hintCount) {
   $('timer').innerHTML = ico('timer') + timeText(s.time)
 
   $('aside').hidden = s.level < 3 || !!s.asideUsed
-  const key = [s.chapter, ...s.goals, s.queue[0]].join(':')
+  const key = [s.room, s.totals[s.ending], ...s.goals, s.queue[0]].join(':')
   if ($('goals').dataset.key !== key) {
     $('goals').dataset.key = key
     $('goals').innerHTML = s.goals
@@ -20,11 +21,11 @@ export function renderHud(s, capacity, undo, hintCount) {
           '" class="goal">' +
           (k === null
             ? art({ k: names.indexOf('Stars'), v: 2 }) + '<b>Sorted!</b>'
-            : art({ k, v: s.chapter % 8 }) +
+            : art({ k, v: s.chapter % 8 }, itemLabel(s, k)) +
               '<div><b class="' +
-              (names[k].length > 9 ? 'long' : '') +
+              (itemLabel(s, k).length > 9 ? 'long' : '') +
               '">' +
-              names[k] +
+              itemLabel(s, k) +
               '</b><div class="progress"><i></i><span></span></div></div>') +
           '</div>',
       )

@@ -59,7 +59,7 @@ export function createFeedback(game, cues, hud) {
     return { idx, slot: s.tray.length }
   }
   function advance(idx) {
-    // The final pair opens only once both regular goals have cleared.
+    // The story goal opens once both regular goals have cleared.
     const next = view.queue.shift() ?? game.run.goals[idx]
     view.goals[idx] = next
     hud()

@@ -210,6 +210,7 @@ async function exercise() {
     'undo move aside',
   )
   start(6)
+  check(document.querySelectorAll('.story-mark').length === 2, 'two starred pickups in Lilac Loft')
   const pair = game.run.pieces.find((p) => p.position.support === 'hero')
   check(names[pair.k] === 'Socks', 'Lilac Loft cabinet pair')
   for (const offset of [-0.2, 0, 0.2]) {

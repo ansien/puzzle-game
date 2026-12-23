@@ -10,7 +10,7 @@ import { topOf, uncover } from './game/piles.js'
 import { dropTargets, piecePose } from './game/placement.js'
 import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
-import { story } from './game/story.js'
+import { itemLabel, storyPrompt } from './game/story.js'
 import { createRun, move, hintTarget, timeText, waitingForFinale } from './game/rules.js'
 import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from './game/progress.js'
 
@@ -171,7 +171,7 @@ export function createGame(renderRoom) {
       return
     }
     if (waitingForFinale(game.run, p)) {
-      say('Save the starred ' + names[p.k].toLowerCase() + ' for last.')
+      say('Save the starred ' + itemLabel(game.run, p.k).toLowerCase() + ' for last.')
       return
     }
     const below = game.run.pieces.filter((q) => q.cover === id)
@@ -191,7 +191,7 @@ export function createGame(renderRoom) {
     if (destination.idx < 0) say('Saved until ' + names[p.k].toLowerCase() + ' appear', 1600)
     const duration = feedback.collect(p, from, destination)
     if (game.run.ending != null && p.k !== game.run.ending && game.run.goals.includes(game.run.ending)) {
-      say(story[game.run.room].prompt, 4200)
+      say(storyPrompt(game.run), 4200)
       board.reveal($('p' + game.run.pieces[0].id))
     }
     $('undo').style.opacity = '1'
