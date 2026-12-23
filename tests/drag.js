@@ -17,6 +17,26 @@ async function exercise() {
       : gameRenderer,
   )
   const { game, board, gestures, start, draw, back } = app
+  if (location.search.includes('reset')) {
+    if (sessionStorage.getItem('confirmingReset')) {
+      sessionStorage.removeItem('confirmingReset')
+      const saved = JSON.parse(localStorage.getItem(storeKey))
+      check(saved.run.level === 1 && !Object.keys(saved.best).length, 'reset progress')
+      check(saved.sound && saved.darkMode == null, 'reset preferences')
+      document.body.textContent = 'PASS save reset after reload'
+      return
+    }
+    game.data.best[1] = 45
+    game.data.sound = false
+    game.data.darkMode = true
+    start(2)
+    $('pause').click()
+    document.querySelector('[data-cmd="settings"]').click()
+    document.querySelector('[data-cmd="resetSave"]').click()
+    sessionStorage.setItem('confirmingReset', 'yes')
+    document.querySelector('[data-cmd="confirmReset"]').click()
+    return
+  }
   const space = $('space')
   const frame = space.getBoundingClientRect()
   check(Math.abs(frame.left + frame.right - innerWidth) < 1, 'centered game')
@@ -83,6 +103,11 @@ async function exercise() {
   document.querySelector('[data-cmd="track"]').click()
   check($('songName').textContent !== song, 'skip track')
   check(JSON.parse(localStorage.getItem(storeKey)).track === game.data.track, 'save track')
+  const beforeReset = localStorage.getItem(storeKey)
+  document.querySelector('[data-cmd="resetSave"]').click()
+  check(game.modal === 'resetSave' && document.activeElement.textContent === 'Cancel', 'confirm reset')
+  document.activeElement.click()
+  check(game.modal === 'settings' && localStorage.getItem(storeKey) === beforeReset, 'cancel reset')
   document.querySelector('[data-cmd="pause"]').click()
   document.querySelector('[data-cmd="levels"]').click()
   document.querySelector('[data-cmd="more"]').click()

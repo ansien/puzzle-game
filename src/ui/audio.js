@@ -149,7 +149,8 @@ export function createAudio(data, save, panel) {
         action('Dark mode', 'darkMode', true) +
         (typeof navigator.vibrate === 'function' ? action('Haptics', 'haptics', true) : '') +
         action('Back', 'pause') +
-        action('Reset audio', 'resetAudio', true),
+        action('Reset audio', 'resetAudio', true) +
+        action('Reset save', 'resetSave'),
       'pause',
     )
     const haptic = document.querySelector('[data-cmd="haptics"]')

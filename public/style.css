@@ -567,6 +567,11 @@ dialog > .line {
 .secondary {
   background: #ffda8b;
 }
+.action[data-cmd='resetSave'],
+.action[data-cmd='confirmReset'] {
+  background-color: #bd2739;
+  color: white;
+}
 .line {
   gap: 9px;
 }

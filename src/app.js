@@ -18,6 +18,7 @@ import {
   capacity as trayCapacity,
   loadProgress,
   saveProgress,
+  storeKey,
   nextLevel,
   shouldResume,
 } from './game/progress.js'
@@ -76,7 +77,10 @@ export function createGame(renderRoom) {
   const { cues } = dialogs.audio
   const feedback = createFeedback(game, cues, hud)
   const gestures = bindGestures(game, board, { collect, cues, sync: feedback.sync })
+  let resetting = false
   function save() {
+    // Both visibilitychange and pagehide can save the old game during reload.
+    if (resetting) return
     saveProgress(data, game.run, undo, hintCount, board.view)
   }
   function hud() {
@@ -288,6 +292,32 @@ export function createGame(renderRoom) {
       save()
     },
     resetAudio,
+    resetSave() {
+      panel(
+        'resetSave',
+        'Reset save?',
+        '<p>This permanently deletes your current game, all progress, collections and settings on this device. You’ll start again at level 1.</p>' +
+          action('Cancel', 'settings') +
+          action('Delete save', 'confirmReset'),
+        'settings',
+      )
+      $('panel').querySelector('[data-cmd="settings"].action').focus()
+    },
+    confirmReset() {
+      try {
+        localStorage.removeItem(storeKey)
+      } catch {
+        panel(
+          'resetFailed',
+          'Couldn’t reset save',
+          '<p>Check your browser’s storage permissions and try again.</p>' + action('Back', 'settings'),
+          'settings',
+        )
+        return
+      }
+      resetting = true
+      location.reload()
+    },
     music: () => toggleAudio('music'),
     sound: () => toggleAudio('sound'),
     track: changeSong,
