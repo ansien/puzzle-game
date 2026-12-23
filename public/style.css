@@ -953,6 +953,7 @@ dialog:has(.guide) h1 {
   animation: anticipatePickup 0.3s ease-in-out both;
 }
 .lifted {
+  z-index: 10;
   transform: translateY(-32px) scale(1.09);
   filter: drop-shadow(2px 12px #40201755);
   animation: pickup 0.16s ease-out;

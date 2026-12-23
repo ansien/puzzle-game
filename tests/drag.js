@@ -168,6 +168,12 @@ async function exercise() {
     const dx = r.left + r.width / 2 - x,
       dy = r.top + r.height / 2 - y
     event('move', dx, dy)
+    const { image } = gestures.held
+    check(getComputedStyle(image).pointerEvents === 'none', 'drag allows input through')
+    // Temporarily include the drag canvas in browser hit testing to check paint order.
+    image.style.pointerEvents = 'auto'
+    check(document.elementFromPoint(x + dx, y + dy) === image, 'drag above ' + target.id)
+    image.style.pointerEvents = ''
     event('up', dx, dy)
   }
   await drop($('target0'))
