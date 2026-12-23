@@ -4,7 +4,7 @@ const { nearbyTouch, touchPadding } = require('../src/ui/touch.js')
 const { deal, move, hintPiece, rating } = require('../src/game/rules.js')
 const { levels, catalog } = require('../src/game/catalog.js')
 const { names } = require('../src/game/collectibles.js')
-const { endings, story } = require('../src/game/story.js')
+const { story } = require('../src/game/story.js')
 const {
   piecePose,
   fitToArea,
@@ -107,8 +107,19 @@ for (let k = 0; k < names.length; k++) {
 assert(levels >= 60, 'Keep all released rooms')
 assert.equal(story.length, levels)
 assert.equal(new Set(catalog.flatMap((s) => s.items)).size, names.length)
-for (const [level, name] of Object.entries(endings))
-  assert(catalog[level - 1].items.includes(names.indexOf(name)), name)
+for (const [room, { item, prompt, text }] of story.entries()) {
+  const title = catalog[room].title
+  assert(text && text.split(/\s+/).length <= 12, title + ' short story page')
+  if (room >= 2)
+    assert(
+      story.slice(room - 2, room + 1).some((page) => page.item),
+      'Missing story pickup by ' + title,
+    )
+  if (item) {
+    assert(catalog[room].items.includes(names.indexOf(item)), title + ' has ' + item)
+    assert(prompt?.toLowerCase().includes(item.toLowerCase()), title + ' pickup prompt')
+  }
+}
 assert(
   catalog
     .find((s) => s.layout === 'gym')

@@ -70,6 +70,7 @@ export async function checkFeedback(app, check) {
   $('p' + pair[0].id).click()
   check(game.run.pieces.length === 3 && !game.run.tray.length, 'pair waits outside tray')
   $('p' + final.id).click()
+  check($('message').textContent.includes('Poppy’s letters'), 'personal story prompt')
   await pause(650)
   check($('target1').textContent.includes('Letters'), 'story goal replaces last card')
   back()
@@ -87,7 +88,7 @@ export async function checkFeedback(app, check) {
     game.modal === 'won' && !$('space').inert && !$('game').classList.contains('admiring'),
     'win dialog',
   )
-  check(document.querySelector('.story').textContent.includes('Pip'), 'story page')
+  check(document.querySelector('.story').textContent.includes('surprise birthday party'), 'story page')
   document.querySelector('[data-cmd="levels"]').click()
   document.querySelector('[data-cmd="story"]').click()
   check(document.querySelector('.story').textContent.includes('Pip'), 'read completed story')

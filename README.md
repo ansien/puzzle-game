@@ -32,7 +32,7 @@ Select objects matching either goal. The tray holds other items until their cate
 
 Choose the level name to replay an unlocked room with a shuffled layout. The 60 named rooms span five chapters. New layouts have 16–27 categories drawn from 194 collectibles. Find two to seven of each. The room keeps six signature categories and rotates the rest on replay. Look for piles on the picnic blanket, gym mats, hotel sofa and even the drum kit. Upgrading from a six-room version keeps unlocked levels, best scores and audio preferences, and deals a new pile for an unfinished room. Unfinished rooms from the previous release keep their original counts and piles. Choose **New layout** in Pause to switch immediately. Later stages increase variety and pile depth. Saved times and stars are personal bests.
 
-Follow Pip, a wind-up bird, through **Midnight Duet**. Fourteen rooms have a pair marked with gold stars. Leave those two items until both regular goals clear, then collect them to finish. Each win reveals another story page. Open the level list and choose **Read the story** to revisit completed rooms in that chapter.
+Help Poppy plan a surprise birthday party in **Pip’s party**. Every three rooms or sooner, you’ll find a pair marked with gold stars. Leave those two items until both regular goals clear, then collect them to finish. Each win reveals another story page. Open the level list and choose **Read the story** to revisit completed rooms in that chapter.
 
 ## Development
 
@@ -52,7 +52,7 @@ Use Node.js 24 and run `npm ci` in this directory. The checked-in files in `publ
 ### Where to make changes
 
 - `src/main.js` starts the game and registers the service worker. `src/app.js` connects the active run, undo history, timer and UI commands.
-- `src/game/catalog.js` lists the rooms in level order. Append rooms to preserve saved level numbers. Each line contains a title, scene settings and inventory separated by pipes. The first six items always appear. The first two available items are the preferred opening goals. Reserve a pair for the end with `endings` in `src/game/story.js` and keep the story pages in level order. A deal that repeatedly tumbles apart can use flatter items from the same inventory instead. Add chapter labels as needed.
+- `src/game/catalog.js` lists the rooms in level order. Append rooms to preserve saved level numbers. Each line contains a title, scene settings and inventory separated by pipes. The first six items always appear. The first two available items are the preferred opening goals. Keep pages in `src/game/story.js` in level order. Give at least one page in every three an `item` from that room and a `prompt` to collect the final pair. A deal that repeatedly tumbles apart can use flatter items from the same inventory instead. Add chapter labels as needed.
 - `src/game/rooms.js` defines each plan in floor coordinates. Use a unique layout key in the catalog. Furniture tops can hold piles, and blocked footprints reserve space for scenery. `src/render/environments.js`, `furnishings.js` and `landmarks.js` draw the settings, playable furniture and scenery.
 - `src/game/collectibles.js` defines persistent numeric item IDs by array position. Append new names, add their meshes in `src/render/models.js` and review their size and handling in `src/game/placement.js`.
 - `src/game/piles.js` builds the cover relationships and sets tray pressure. `src/game/placement.js` places each pile as a group and preserves its geometry on resize.

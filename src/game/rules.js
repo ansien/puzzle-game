@@ -1,7 +1,7 @@
 import { roomWidth } from '../render/camera.js'
 import { names } from './collectibles.js'
 import { catalog, roomsPerChapter } from './catalog.js'
-import { endings } from './story.js'
+import { story } from './story.js'
 import { settlePiles, height, fitToArea, furnish } from './placement.js'
 import { buildPiles, difficulty, topOf, uncover } from './piles.js'
 const edition = 10
@@ -25,7 +25,7 @@ function candidateRun(level, random, trial) {
   }
   // Keep the room's signature six on every visit. Rotate the supporting
   // cast while preserving the original number of objects across both wings.
-  const ending = endings[level] ? names.indexOf(endings[level]) : null
+  const ending = story[room].item ? names.indexOf(story[room].item) : null
   const budget = 85 + level
   const types = Math.ceil(budget / 5.5) - Number(ending != null)
   const core = spec.items.slice(0, 6).filter((k) => k !== ending)

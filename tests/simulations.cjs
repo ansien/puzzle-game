@@ -4,7 +4,7 @@ const { difficulty, topOf } = require('../src/game/piles.js')
 const { deal, move, solve, hintPiece, upgradeDeal, edition } = require('../src/game/rules.js')
 const { levels, catalog } = require('../src/game/catalog.js')
 const { names } = require('../src/game/collectibles.js')
-const { endings } = require('../src/game/story.js')
+const { story } = require('../src/game/story.js')
 const {
   piecePose,
   roomGeometry,
@@ -54,8 +54,8 @@ for (let level = first; level <= levels; level += stride) {
       assert.equal(matches.length, s.totals[k])
       assert.equal(new Set(matches.map((p) => p.v)).size, matches.length)
     }
-    if (endings[level]) {
-      assert.equal(names[s.ending], endings[level])
+    if (story[level - 1].item) {
+      assert.equal(names[s.ending], story[level - 1].item)
       const pair = s.pieces.filter((p) => p.k === s.ending)
       assert.equal(pair.length, 2)
       assert(pair.every((p) => p.pile == null))
@@ -75,7 +75,7 @@ for (let level = first; level <= levels; level += stride) {
     assert(Math.abs(s.pieces.filter((p) => p.pile != null).length - total * fraction) < 3)
     const solution = solve(s, peak)
     assert.equal(solution.length, total)
-    if (endings[level])
+    if (story[level - 1].item)
       for (const id of solution.slice(-2)) assert.equal(s.pieces.find((p) => p.id === id).k, s.ending)
     assert.equal(solve(s, peak - 1), null)
     const copy = structuredClone(s)

@@ -10,6 +10,7 @@ import { topOf, uncover } from './game/piles.js'
 import { dropTargets, piecePose } from './game/placement.js'
 import { catalog } from './game/catalog.js'
 import { names } from './game/collectibles.js'
+import { story } from './game/story.js'
 import { createRun, move, hintTarget, timeText, waitingForFinale } from './game/rules.js'
 import { capacity as trayCapacity, loadProgress, saveProgress, nextLevel } from './game/progress.js'
 
@@ -190,7 +191,7 @@ export function createGame(renderRoom) {
     if (destination.idx < 0) say('Saved until ' + names[p.k].toLowerCase() + ' appear', 1600)
     const duration = feedback.collect(p, from, destination)
     if (game.run.ending != null && p.k !== game.run.ending && game.run.goals.includes(game.run.ending)) {
-      say('Final pair! Find the starred ' + names[game.run.ending].toLowerCase() + '.', 4200)
+      say(story[game.run.room].prompt, 4200)
       board.reveal($('p' + game.run.pieces[0].id))
     }
     $('undo').style.opacity = '1'
